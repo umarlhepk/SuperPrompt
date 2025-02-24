@@ -1,0 +1,155 @@
+---
+description: Cursor AI Rules for Chrome Extension Dev Project
+globs: *.tsx, *.ts, *.css, *.scss
+---
+This document outlines the rules, best practices, and standards for developing Chrome extension project using the WXT framework and your specified tech stack. It covers project structure, code style, architecture, integration patterns, theme management, icon integration, and more.
+
+Use pnpm (Recommended for this project)
+
+Project Structure & Configuration
+Default Flat Structure:
+Keep the following structure:
+{rootDir}/
+  ├── .output/           # Build artifacts
+  ├── .wxt/              # WXT-generated TypeScript configuration
+  ├── assets/            # CSS, images, icons, etc.
+  ├── components/        # Auto-imported UI components
+  ├── composables/       # Auto-imported composable functions
+  ├── entrypoints/       # Bundled extension entry points
+  ├── hooks/             # Auto-imported React/Solid hooks
+  ├── modules/           # Extension logic and modules
+  ├── public/            # Files to be copied as-is into the output
+  ├── utils/             # Auto-imported generic utilities
+  ├── .env               # Environment Variables
+  ├── .env.publish       # Publishing Environment Variables
+  ├── app.config.ts      # Runtime configuration
+  ├── package.json       # Package manager configuration
+  ├── tsconfig.json      # TypeScript configuration
+  ├── web-ext.config.ts  # Browser startup configuration
+  └── wxt.config.ts      # Main WXT project configuration
+
+Use TypeScript exclusively; leverage interfaces over types.
+Adopt functional and declarative programming patterns.
+Write concise, modular code with descriptive variable names (e.g., isLoading, hasError).
+File Organization:
+Structure files with the following order:
+Exported component
+Subcomponents
+Helpers
+Static content
+Types and interfaces
+Naming Conventions:
+
+Directories: use lowercase with dashes (e.g., components/auth-wizard).
+Components: favor named exports.
+Avoid class-based components; use functional components with the function keyword.
+Formatting:
+
+Use declarative JSX.
+Minimize unnecessary curly braces in conditionals.
+Document your code with JSDoc comments that follow WXT’s type system.
+WXT Architecture & Development Workflow
+WXT Framework Conventions:
+
+Leverage WXT’s built-in utilities for extension development.
+Enable Hot Module Replacement (HMR) for a seamless development experience.
+Configure WXT’s auto-importers for React (or Vue) components.
+Manifest V3 Generation:
+
+Utilize WXT’s opinionated manifest generation for background services and content script injection.
+Use WXT’s entrypoint system to set up background services:
+typescript
+
+export default defineBackground(() => {
+  chrome.runtime.onInstalled.addListener(() => {
+    // WXT-optimized installation logic
+  });
+});
+Cross-Component Communication:
+
+Use WXT’s virtual modules for consistent messaging across components.
+Rely on WXT’s promise-based wrappers for Chrome APIs.
+Chrome API Integration
+API Wrapping:
+
+Wrap all chrome.* APIs using WXT’s promise-based utilities for cleaner asynchronous code.
+Use WXT’s typed storage wrapper:
+typescript
+
+const storage = useStorage(storageLocal);
+const data = await storage.getItem('key');
+Permission Handling:
+
+Utilize WXT’s declarative permission system to manage extension permissions.
+Message Passing:
+
+Apply WXT’s message passing abstraction to ensure secure and efficient communication between background scripts and content scripts.
+Security Enhancements
+Content Security Policy (CSP):
+Enforce WXT’s default CSP configurations to prevent malicious script injections.
+Encryption & Crypto Utilities:
+Use WXT’s built-in crypto utilities for sensitive data operations.
+Type-Safe Configurations:
+Leverage WXT’s type-safe web_accessible_resources configuration to minimize exposure of internal resources.
+Performance Optimization
+Tree-Shaking & Code Splitting:
+
+Ensure unused code is eliminated via tree-shaking.
+Implement code splitting to reduce bundle sizes, especially for large extensions.
+Modern Output Format:
+
+Use ESModules for the modern output format.
+
+UI Development
+Framework & Styling:
+
+Use React 19 with functional components.
+Employ Tailwind CSS v4 for styling and responsive design.
+Prioritize the use of Shadcn UI and Radix UI components.
+Integrate Framer Motion for smooth animations.
+Component Organization:
+
+Organize UI components under components/ui.
+Auto-import components through WXT’s configuration.
+Use descriptive, declarative JSX for component structures.
+Icon Usage:
+
+Customizations:
+Adjust size and color to fit your design system.
+
+
+Performance Tips:
+
+Use named imports to ensure tree-shaking.
+Implement code splitting for sections that use icons dynamically.
+Troubleshooting:
+
+Verify that both Hugeicons packages are installed.
+Ensure icon names are imported correctly.
+Confirm TypeScript configurations include necessary type definitions.
+Theme & Color Schemes
+Defining Color Variables
+For a consistent UI, define the following CSS custom properties:
+
+Light Mode
+--primary-100: #d4eaf7;
+--primary-200: #b6ccd8;
+--primary-300: #3b3c3d;
+--accent-100: #71c4ef;
+--accent-200: #00668c;
+--text-100: #1d1c1c;
+--text-200: #313d44;
+--bg-100: #fffefb;
+--bg-200: #f5f4f1;
+--bg-300: #cccbc8;
+Dark Mode
+--primary-100: #1F3A5F;
+--primary-200: #4d648d;
+--primary-300: #acc2ef;
+--accent-100: #3D5A80;
+--accent-200: #cee8ff;
+--text-100: #FFFFFF;
+--text-200: #e0e0e0;
+--bg-100: #0F1C2E;
+--bg-200: #1f2b3e;
+--bg-300: #374357;
