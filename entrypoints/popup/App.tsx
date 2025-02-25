@@ -204,7 +204,7 @@ const App = () => {
                           <span className="text-xs font-medium mb-1">Credits</span>
                           <div>
                             <span className="text-sm font-medium">100</span>
-                            <span className="text-xs text-muted-foreground">/500</span>
+                            <span className="text-xs text-muted-foreground"> out of 500</span>
                           </div>
                         </div>
                       </div>
@@ -231,7 +231,7 @@ const App = () => {
                           <span className="text-xs font-medium mb-1">Additional Credits</span>
                           <div>
                             <span className="text-sm font-medium">04</span>
-                            <span className="text-xs text-muted-foreground">/40</span>
+                            <span className="text-xs text-muted-foreground"> out of 40</span>
                           </div>
                         </div>
                       </div>
@@ -258,7 +258,7 @@ const App = () => {
                           <span className="text-xs font-medium mb-1">Total Credits</span>
                           <div>
                             <span className="text-sm font-medium">104</span>
-                            <span className="text-xs text-muted-foreground">/540</span>
+                            <span className="text-xs text-muted-foreground"> out of 540</span>
                           </div>
                         </div>
                       </div>
