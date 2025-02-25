@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Bell,
   ChevronDown,
+  ChevronUp,
   GemIcon,
   LogOut,
   ChevronRight,
@@ -13,7 +14,8 @@ import {
   Layers,
   Star,
   ArrowUpCircle,
-  ArrowDownCircle
+  ArrowDownCircle,
+  DollarSign
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -43,6 +45,7 @@ const App = () => {
   const [promptEnabled, setPromptEnabled] = useState(true);
   const [personaEnabled, setPersonaEnabled] = useState(true);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+  const [showUsageDetails, setShowUsageDetails] = useState(false);
 
   const tabs = [
     { title: "Dashboard", icon: Home },
@@ -169,100 +172,124 @@ const App = () => {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-medium">Usage</h3>
+                        <h3 className="text-sm font-medium">Remaining</h3>
                         <div className="bg-muted rounded-full px-2 py-0.5 text-xs font-medium">
-                          20%
+                          80%
                         </div>
                       </div>
-                      <Button variant="ghost" size="sm" className="text-xs h-8 px-2">
-                        Manage plan
-                        <ChevronRight className="ml-1 h-3 w-3" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-xs h-8 px-2"
+                          onClick={() => setShowUsageDetails(!showUsageDetails)}
+                        >
+                          {showUsageDetails ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button variant="ghost" size="sm" className="text-xs h-8 px-2">
+                          Manage plan
+                          <ChevronRight className="ml-1 h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                     
                     {/* Circular Progress Bars */}
-                    <div className="flex flex-col gap-4 mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-8 h-8">
-                          <svg className="w-full h-full" viewBox="0 0 36 36">
-                            <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
-                            <circle 
-                              cx="18" 
-                              cy="18" 
-                              r="15" 
-                              fill="none" 
-                              className="stroke-[#11A26C]" 
-                              strokeWidth="3" 
-                              strokeDasharray="94.2" 
-                              strokeDashoffset="47.1" 
-                              strokeLinecap="round" 
-                              transform="rotate(-90 18 18)" 
-                            />
-                          </svg>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium mb-1">Credits</span>
-                          <div>
-                            <span className="text-sm font-medium">100</span>
-                            <span className="text-xs text-muted-foreground"> out of 500</span>
+                    <AnimatePresence>
+                      {showUsageDetails && (
+                        <motion.div 
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="flex flex-col gap-4 mb-4 overflow-hidden"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-8 h-8">
+                              <svg className="w-full h-full" viewBox="0 0 36 36">
+                                <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
+                                <circle 
+                                  cx="18" 
+                                  cy="18" 
+                                  r="15" 
+                                  fill="none" 
+                                  className="stroke-[#11A26C]" 
+                                  strokeWidth="3" 
+                                  strokeDasharray="94.2" 
+                                  strokeDashoffset="47.1" 
+                                  strokeLinecap="round" 
+                                  transform="rotate(-90 18 18)" 
+                                />
+                              </svg>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-medium mb-1">Credits</span>
+                              <div>
+                                <span className="text-sm font-medium">100</span>
+                                <span className="text-xs text-muted-foreground"> out of 500</span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-8 h-8">
-                          <svg className="w-full h-full" viewBox="0 0 36 36">
-                            <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
-                            <circle 
-                              cx="18" 
-                              cy="18" 
-                              r="15" 
-                              fill="none" 
-                              className="stroke-[#D39A3F]" 
-                              strokeWidth="3" 
-                              strokeDasharray="94.2" 
-                              strokeDashoffset="84.78" 
-                              strokeLinecap="round" 
-                              transform="rotate(-90 18 18)" 
-                            />
-                          </svg>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium mb-1">Additional Credits</span>
-                          <div>
-                            <span className="text-sm font-medium">04</span>
-                            <span className="text-xs text-muted-foreground"> out of 40</span>
+                          
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-8 h-8">
+                              <svg className="w-full h-full" viewBox="0 0 36 36">
+                                <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
+                                <circle 
+                                  cx="18" 
+                                  cy="18" 
+                                  r="15" 
+                                  fill="none" 
+                                  className="stroke-[#D39A3F]" 
+                                  strokeWidth="3" 
+                                  strokeDasharray="94.2" 
+                                  strokeDashoffset="84.78" 
+                                  strokeLinecap="round" 
+                                  transform="rotate(-90 18 18)" 
+                                />
+                              </svg>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-medium mb-1">Additional Credits</span>
+                              <div>
+                                <span className="text-sm font-medium">04</span>
+                                <span className="text-xs text-muted-foreground"> out of 40</span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-8 h-8">
-                          <svg className="w-full h-full" viewBox="0 0 36 36">
-                            <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
-                            <circle 
-                              cx="18" 
-                              cy="18" 
-                              r="15" 
-                              fill="none" 
-                              className="stroke-[#9B82DB]" 
-                              strokeWidth="3" 
-                              strokeDasharray="94.2" 
-                              strokeDashoffset="16.956" 
-                              strokeLinecap="round" 
-                              transform="rotate(-90 18 18)" 
-                            />
-                          </svg>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium mb-1">Total Credits</span>
-                          <div>
-                            <span className="text-sm font-medium">104</span>
-                            <span className="text-xs text-muted-foreground"> out of 540</span>
+                          
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-8 h-8">
+                              <svg className="w-full h-full" viewBox="0 0 36 36">
+                                <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
+                                <circle 
+                                  cx="18" 
+                                  cy="18" 
+                                  r="15" 
+                                  fill="none" 
+                                  className="stroke-[#9B82DB]" 
+                                  strokeWidth="3" 
+                                  strokeDasharray="94.2" 
+                                  strokeDashoffset="16.956" 
+                                  strokeLinecap="round" 
+                                  transform="rotate(-90 18 18)" 
+                                />
+                              </svg>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-medium mb-1">Total Credits</span>
+                              <div>
+                                <span className="text-sm font-medium">104</span>
+                                <span className="text-xs text-muted-foreground"> out of 540</span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     
                     {/* Buttons */}
                     <div className="flex flex-col gap-2">
@@ -271,7 +298,7 @@ const App = () => {
                         size="sm" 
                         className="text-xs h-8 px-2 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 border-primary/20"
                       >
-                        <GemIcon className="mr-1.5 h-3.5 w-3.5" />
+                        <DollarSign className="mr-1.5 h-3.5 w-3.5" />
                         Buy Credits
                         <ChevronRight className="ml-1.5 h-3 w-3" />
                       </Button>
