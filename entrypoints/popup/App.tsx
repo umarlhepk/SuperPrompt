@@ -39,6 +39,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../../components/ui/popover";
+import { PersonasTab } from "../../components/ui/personas-tab";
+import { IntegrationsTab } from "../../components/ui/integrations-tab";
 
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -170,26 +172,26 @@ const App = () => {
               <motion.div {...fadeInUp}>
                 <Card>
                   <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-medium">Remaining</h3>
-                        <div className="bg-muted rounded-full px-2 py-0.5 text-xs font-medium">
+                        <div className="bg-muted rounded-full px-2 py-0.5 text-xs font-medium flex items-center">
                           80%
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-xs h-6 w-6 p-0 ml-1"
+                            onClick={() => setShowUsageDetails(!showUsageDetails)}
+                          >
+                            {showUsageDetails ? (
+                              <ChevronUp className="h-3 w-3" />
+                            ) : (
+                              <ChevronDown className="h-3 w-3" />
+                            )}
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-xs h-8 px-2"
-                          onClick={() => setShowUsageDetails(!showUsageDetails)}
-                        >
-                          {showUsageDetails ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </Button>
+                      <div className="flex items-center">
                         <Button variant="ghost" size="sm" className="text-xs h-8 px-2">
                           Manage plan
                           <ChevronRight className="ml-1 h-3 w-3" />
@@ -205,7 +207,7 @@ const App = () => {
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
                           transition={{ duration: 0.2 }}
-                          className="flex flex-col gap-4 mb-4 overflow-hidden"
+                          className="flex flex-col gap-4 my-4 overflow-hidden"
                         >
                           <div className="flex items-center gap-3">
                             <div className="relative w-8 h-8">
@@ -292,7 +294,7 @@ const App = () => {
                     </AnimatePresence>
                     
                     {/* Buttons */}
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-2 mt-3">
                       <Button 
                         variant="outline" 
                         size="sm" 
@@ -355,95 +357,15 @@ const App = () => {
           {activeTab === "personas" && (
             <div className="space-y-6">
               <motion.div {...fadeInUp}>
-                <Card>
-                  <CardContent className="p-6 space-y-4">
-                    <Select>
-                      <SelectTrigger className="w-full bg-background">
-                        <SelectValue placeholder="Select saved persona" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="dev">Professional Developer</SelectItem>
-                        <SelectItem value="designer">UI Designer</SelectItem>
-                      </SelectContent>
-                    </Select>
-
-                    <Textarea
-                      placeholder='Example: "I want you to act as a professional developer with 10 years of experience..."'
-                      className="min-h-[100px] bg-background"
-                    />
-
-                    <div className="flex justify-end gap-3">
-                      <motion.div {...springScale}>
-                        <Button
-                          variant="outline"
-                          className="border-primary text-primary"
-                        >
-                          Save
-                        </Button>
-                      </motion.div>
-                      <motion.div {...springScale}>
-                        <Button>Add</Button>
-                      </motion.div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <PersonasTab />
               </motion.div>
             </div>
           )}
 
           {activeTab === "integrations" && (
             <div className="space-y-6">
-              <motion.h2 
-                className="text-xl font-inter font-medium text-foreground"
-                {...fadeInUp}
-              >
-                Supported Platforms
-              </motion.h2>
               <motion.div {...fadeInUp}>
-                <Card>
-                  <CardContent className="p-6 space-y-4">
-                    <div className="grid grid-cols-3 gap-3">
-                      {platforms.map((platform) => (
-                        <motion.div
-                          key={platform}
-                          {...springScale}
-                        >
-                          <Button
-                            variant={selectedPlatforms.includes(platform) ? "default" : "outline"}
-                            className={`w-full h-auto py-2 px-3 font-inter transition-all duration-150 ${
-                              selectedPlatforms.includes(platform)
-                                ? ""
-                                : "bg-background hover:bg-accent"
-                            }`}
-                            onClick={() => togglePlatform(platform)}
-                          >
-                            {platform}
-                          </Button>
-                        </motion.div>
-                      ))}
-                    </div>
-                    {selectedPlatforms.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                      >
-                        <Button
-                          variant="outline"
-                          className="text-destructive hover:text-destructive/90 w-full font-inter"
-                          onClick={() => setSelectedPlatforms([])}
-                        >
-                          Remove Selected
-                        </Button>
-                      </motion.div>
-                    )}
-                    <motion.div {...springScale}>
-                      <Button className="w-full font-inter">
-                        Add Current website
-                      </Button>
-                    </motion.div>
-                  </CardContent>
-                </Card>
+                <IntegrationsTab />
               </motion.div>
             </div>
           )}

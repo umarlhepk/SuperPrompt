@@ -142,45 +142,54 @@ export function NotificationPopover() {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-1">
-        <div className="flex items-baseline justify-between gap-4 px-3 py-2">
+        <div className="flex items-center justify-between px-3 py-2">
           <div className="text-sm font-semibold">Notifications</div>
-          <div className="flex items-center gap-2">
-            {notifications.length > 0 && (
-              <>
+          {notifications.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button 
+                className="text-xs font-medium hover:underline text-muted-foreground hover:text-foreground" 
+                onClick={toggleSelectionMode}
+              >
+                {selectionMode ? "Cancel" : "Select"}
+              </button>
+              {!selectionMode && unreadCount > 0 && (
+                <button 
+                  className="text-xs font-medium hover:underline" 
+                  onClick={handleMarkAllAsRead}
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        
+        {notifications.length > 0 && (
+          <div className="flex items-center justify-between px-3 pb-2">
+            <div className="text-xs text-muted-foreground">
+              {unreadCount > 0 ? `${unreadCount} unread` : "All read"}
+            </div>
+            <div className="flex items-center gap-2">
+              {selectionMode && selectedNotifications.length > 0 && (
+                <button 
+                  className="text-xs font-medium hover:underline text-red-500" 
+                  onClick={handleDeleteSelected}
+                >
+                  Delete selected
+                </button>
+              )}
+              {!selectionMode && (
                 <button 
                   className="text-xs font-medium hover:underline text-muted-foreground hover:text-foreground" 
-                  onClick={toggleSelectionMode}
+                  onClick={handleClearAll}
                 >
-                  {selectionMode ? "Cancel" : "Select"}
+                  Clear all
                 </button>
-                {selectionMode && selectedNotifications.length > 0 && (
-                  <button 
-                    className="text-xs font-medium hover:underline text-red-500" 
-                    onClick={handleDeleteSelected}
-                  >
-                    Delete
-                  </button>
-                )}
-                {!selectionMode && unreadCount > 0 && (
-                  <button 
-                    className="text-xs font-medium hover:underline" 
-                    onClick={handleMarkAllAsRead}
-                  >
-                    Mark all read
-                  </button>
-                )}
-                {!selectionMode && (
-                  <button 
-                    className="text-xs font-medium hover:underline text-muted-foreground hover:text-foreground" 
-                    onClick={handleClearAll}
-                  >
-                    Clear all
-                  </button>
-                )}
-              </>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        )}
+        
         <div
           role="separator"
           aria-orientation="horizontal"
@@ -194,7 +203,7 @@ export function NotificationPopover() {
           notifications.map((notification) => (
             <div
               key={notification.id}
-              className={`rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent ${
+              className={`relative rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent group ${
                 selectionMode && selectedNotifications.includes(notification.id) ? "bg-accent/50" : ""
               }`}
             >
@@ -243,7 +252,7 @@ export function NotificationPopover() {
                       e.stopPropagation();
                       setNotifications(notifications.filter(n => n.id !== notification.id));
                     }}
-                    className="absolute right-0 top-0 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+                    className="absolute right-1 top-1 p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
                   >
                     <X className="h-3 w-3" />
                   </button>
