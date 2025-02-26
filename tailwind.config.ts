@@ -121,10 +121,28 @@ const config = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        shine: {
+          "0%": {
+            "background-position": "0% 0%",
+          },
+          "50%": {
+            "background-position": "100% 100%",
+          },
+          to: {
+            "background-position": "0% 0%",
+          },
+        },
+        shimmer: {
+          "100%": {
+            "background-position": "200% 0",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        shine: "shine var(--duration) infinite linear",
+        shimmer: "shimmer 3s infinite linear",
       },
       lineHeight: {
         3: '12px',
@@ -135,6 +153,9 @@ const config = {
         8: '32px',
         9: '36px',
         10: '40px',
+      },
+      backgroundSize: {
+        'shine-size': '300% 300%',
       },
     },
   },

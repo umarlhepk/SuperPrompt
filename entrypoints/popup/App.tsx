@@ -3,7 +3,7 @@ import {
   Bell,
   ChevronDown,
   ChevronUp,
-  GemIcon,
+  Crown,
   LogOut,
   ChevronRight,
   Plus,
@@ -12,12 +12,16 @@ import {
   User,
   Settings,
   Layers,
-  Star,
   ArrowUpCircle,
   ArrowDownCircle,
   CircleDollarSign,
   Clock9,
-  Crown
+  Twitter,
+  Linkedin,
+  PlayCircle,
+  AlertCircle,
+  PlusCircle,
+  Globe,
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -50,7 +54,6 @@ const App = () => {
   const [personaEnabled, setPersonaEnabled] = useState(true);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [showUsageDetails, setShowUsageDetails] = useState(true);
-  const [showUsageHistory, setShowUsageHistory] = useState(false);
 
   const tabs = [
     { title: "Dashboard", icon: Home },
@@ -82,7 +85,7 @@ const App = () => {
     initial: { opacity: 0, y: 10 },
     animate: { opacity: 1, y: 0 },
     exit: { opacity: 0, y: -10 },
-    transition: { duration: 0.2 },
+    transition: { duration: 0.3 },
   };
 
   const springScale = {
@@ -102,21 +105,26 @@ const App = () => {
     <div className="w-[400px] min-h-[600px] bg-background text-foreground relative font-inter">
       {/* Header */}
       <motion.div 
-        className="flex items-center justify-between px-6 py-4 border-b border-border"
+        className="flex items-center justify-between px-6 py-3 border-b border-border bg-gradient-to-r from-background to-primary/5"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-        <div className="flex items-center gap-3">
-          <motion.img
-            src="/icon.png"
-            alt="SuperPrompt Logo"
-            className="w-10 h-10"
-            whileHover={{ scale: 1.1, rotate: 5 }}
+        <div className="flex items-center gap-2">
+          <motion.div
+            className="relative"
+            whileHover={{ scale: 1.05, rotate: 5 }}
             transition={{ type: "spring", stiffness: 400 }}
-          />
+          >
+            <img
+              src="/icon.png"
+              alt="SuperPrompt Logo"
+              className="w-8 h-8"
+            />
+            <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse"></div>
+          </motion.div>
 
-          <h1 className="text-base font-inter font-semibold text-foreground">
+          <h1 className="text-lg font-inter font-semibold text-foreground bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
             SuperPrompt
           </h1>
         </div>
@@ -144,10 +152,10 @@ const App = () => {
         <motion.div
           key={activeTab}
           {...fadeInUp}
-          className="p-4"
+          className="p-4 pt-1"
         >
           {activeTab === "dashboard" && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* User Profile Card */}
               <motion.div {...fadeInUp}>
                 <Card className="overflow-hidden">
@@ -159,8 +167,8 @@ const App = () => {
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <h3 className="text-base font-semibold">John Smith</h3>
-                          <Badge className="gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 px-2.5 py-1 h-5 font-medium">
-                            <Crown className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                          <Badge className="gap-1 bg-primary/10 text-primary border-0 font-semibold">
+                            <Crown className="-ms-0.5 opacity-80" size={12} strokeWidth={2.5} aria-hidden="true" />
                             PRO
                           </Badge>
                         </div>
@@ -195,7 +203,7 @@ const App = () => {
                         </div>
                       </div>
                       <div className="flex items-center">
-                        <Button variant="outline" size="sm" className="text-xs h-8 px-3 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
+                        <Button variant="ghost" size="sm" className="text-xs h-8 px-2 text-primary hover:text-primary/90 hover:bg-primary/10">
                           Manage plan
                           <ChevronRight className="ml-1 h-3 w-3" />
                         </Button>
@@ -203,13 +211,11 @@ const App = () => {
                     </div>
                     
                     {/* Progress Bar */}
-                    <div className="mt-3 mb-4">
-                      <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-primary rounded-full" 
-                          style={{ width: '80%' }}
-                        ></div>
-                      </div>
+                    <div className="mt-3 h-2 w-full bg-muted rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-primary rounded-full" 
+                        style={{ width: '80%' }}
+                      ></div>
                     </div>
                     
                     {/* Circular Progress Bars */}
@@ -219,8 +225,8 @@ const App = () => {
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="flex flex-col gap-4 mb-4 overflow-hidden"
+                          transition={{ duration: 0.3 }}
+                          className="flex flex-col gap-4 my-4 overflow-hidden"
                         >
                           <div className="flex items-center gap-3">
                             <div className="relative w-8 h-8">
@@ -307,73 +313,59 @@ const App = () => {
                     </AnimatePresence>
                     
                     {/* Buttons */}
-                    <div className="flex flex-col gap-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="text-xs h-8 px-2 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 border-primary/20"
-                      >
-                        <CircleDollarSign className="mr-1.5 h-3.5 w-3.5" />
-                        Buy Credits
-                      </Button>
-                      
-                      <div className="relative">
+                    <div className="flex flex-col gap-2 mt-3">
+                      <div className="grid grid-cols-2 gap-2">
                         <Button 
-                          variant="ghost" 
+                          variant="outline" 
                           size="sm" 
-                          className="text-xs h-8 px-2 flex items-center justify-center w-full"
-                          onClick={() => setShowUsageHistory(!showUsageHistory)}
+                          className="text-xs h-8 px-2 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 border-primary/20"
                         >
-                          <Clock9 className="mr-1.5 h-3.5 w-3.5" />
-                          Usage History
-                          {showUsageHistory ? (
-                            <ChevronUp className="ml-1.5 h-3 w-3" />
-                          ) : (
-                            <ChevronDown className="ml-1.5 h-3 w-3" />
-                          )}
+                          <CircleDollarSign className="mr-1.5 h-3.5 w-3.5" />
+                          Buy Credits
                         </Button>
-                        
-                        <AnimatePresence>
-                          {showUsageHistory && (
-                            <motion.div 
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="mt-2 p-3 bg-muted/30 rounded-lg overflow-hidden space-y-2"
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="text-xs h-8 px-2 flex items-center justify-center"
                             >
-                              <h4 className="text-sm font-medium mb-3">Recent Activity</h4>
-                              
-                              {/* API Request Activity */}
-                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg mb-2">
-                                <div className="flex items-center gap-3">
-                                  <div className="p-2 rounded-full bg-muted">
-                                    <ArrowDownCircle className="w-4 h-4 text-red-500" />
-                                  </div>
-                                  <div>
-                                    <p className="text-sm font-medium">API Request</p>
-                                    <p className="text-xs text-muted-foreground">Today, 2:30 PM</p>
-                                  </div>
+                              <Clock9 className="mr-1.5 h-3.5 w-3.5" />
+                              Usage History
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-80 p-4" align="end">
+                            <h4 className="text-xs font-medium mb-3 text-muted-foreground uppercase">Recent Activity</h4>
+                            
+                            {/* API Request Activity */}
+                            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg mb-2">
+                              <div className="flex items-center gap-3">
+                                <div className="p-2 rounded-full bg-muted">
+                                  <ArrowDownCircle className="w-4 h-4 text-primary" />
                                 </div>
-                                <span className="text-sm font-medium text-red-500">-4</span>
-                              </div>
-                              
-                              {/* Credit Purchase Activity */}
-                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                                <div className="flex items-center gap-3">
-                                  <div className="p-2 rounded-full bg-muted">
-                                    <ArrowUpCircle className="w-4 h-4 text-green-500" />
-                                  </div>
-                                  <div>
-                                    <p className="text-sm font-medium">Credit Purchase</p>
-                                    <p className="text-xs text-muted-foreground">Yesterday, 5:45 PM</p>
-                                  </div>
+                                <div>
+                                  <p className="text-sm font-medium">API Request</p>
+                                  <p className="text-xs text-muted-foreground">Today, 2:30 PM</p>
                                 </div>
-                                <span className="text-sm font-medium text-green-500">+100</span>
                               </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                              <span className="text-sm font-medium text-primary">-4</span>
+                            </div>
+                            
+                            {/* Credit Purchase Activity */}
+                            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                              <div className="flex items-center gap-3">
+                                <div className="p-2 rounded-full bg-muted">
+                                  <ArrowUpCircle className="w-4 h-4 text-primary" />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium">Credit Purchase</p>
+                                  <p className="text-xs text-muted-foreground">Yesterday, 5:45 PM</p>
+                                </div>
+                              </div>
+                              <span className="text-sm font-medium text-primary">+100</span>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
                   </CardContent>
@@ -403,53 +395,99 @@ const App = () => {
               className="space-y-4"
               {...fadeInUp}
             >
-              {/* Prompt Refinement Toggle */}
+              {/* AI Features Section */}
               <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-inter font-medium text-foreground">
-                      Prompt Refinement
-                    </h2>
-                    <Switch
-                      checked={promptEnabled}
-                      onCheckedChange={setPromptEnabled}
-                    />
+                <CardHeader className="px-4 py-3 bg-primary/10 border-b border-primary/20">
+                  <h3 className="font-medium text-primary text-sm">AI Features</h3>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-border">
+                    {/* Prompt Refinement Toggle */}
+                    <div className="p-4 flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-medium">Prompt Refinement</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Enable selecting text on the integrated website for prompt-enhanced functionality</p>
+                      </div>
+                      <Switch
+                        checked={promptEnabled}
+                        onCheckedChange={setPromptEnabled}
+                      />
+                    </div>
+                    
+                    {/* Auto Persona Detection Toggle */}
+                    <div className="p-4 flex items-center justify-between">
+                      <div>
+                        <h4 className="text-sm font-medium">Auto Persona Detection</h4>
+                        <p className="text-xs text-muted-foreground mt-1">Automatically detect the best persona based on context</p>
+                      </div>
+                      <Switch
+                        checked={personaEnabled}
+                        onCheckedChange={setPersonaEnabled}
+                      />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
-
-              {/* Auto Persona Detection Toggle */}
+              
+              {/* Connect With Us Section */}
               <Card>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-base font-inter font-medium text-foreground">
-                      Auto Persona Detection
-                    </h2>
-                    <Switch
-                      checked={personaEnabled}
-                      onCheckedChange={setPersonaEnabled}
-                    />
+                <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
+                  <h3 className="font-medium text-foreground text-sm">Connect With Us</h3>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-border">
+                    <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center">
+                        <Twitter size={18} className="text-blue-400 mr-3" />
+                        <span className="text-sm font-medium">Follow us on X</span>
+                      </div>
+                      <ChevronRight size={16} className="text-muted-foreground" />
+                    </a>
+                    
+                    <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center">
+                        <Linkedin size={18} className="text-blue-600 mr-3" />
+                        <span className="text-sm font-medium">Connect on LinkedIn</span>
+                      </div>
+                      <ChevronRight size={16} className="text-muted-foreground" />
+                    </a>
                   </div>
                 </CardContent>
               </Card>
-
-              {/* Other Settings */}
-              {["View Tutorial", "Report an Issue", "Submit Feature Request"].map(
-                (item) => (
-                  <motion.div
-                    key={item}
-                    {...springScale}
-                  >
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-between text-foreground hover:text-primary h-12 font-inter"
-                    >
-                      {item}
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </motion.div>
-                ),
-              )}
+              
+              {/* Help & Support Section */}
+              <Card>
+                <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
+                  <h3 className="font-medium text-foreground text-sm">Help & Support</h3>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-border">
+                    <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center">
+                        <PlayCircle size={18} className="text-blue-500 mr-3" />
+                        <span className="text-sm font-medium">View Tutorial</span>
+                      </div>
+                      <ChevronRight size={16} className="text-muted-foreground" />
+                    </button>
+                    
+                    <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center">
+                        <AlertCircle size={18} className="text-red-500 mr-3" />
+                        <span className="text-sm font-medium">Report an Issue</span>
+                      </div>
+                      <ChevronRight size={16} className="text-muted-foreground" />
+                    </button>
+                    
+                    <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center">
+                        <PlusCircle size={18} className="text-green-500 mr-3" />
+                        <span className="text-sm font-medium">Submit Feature Request</span>
+                      </div>
+                      <ChevronRight size={16} className="text-muted-foreground" />
+                    </button>
+                  </div>
+                </CardContent>
+              </Card>
             </motion.div>
           )}
         </motion.div>

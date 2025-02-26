@@ -199,6 +199,59 @@ export function IntegrationsTab() {
         )}
       </div>
 
+      {/* Add Website Button */}
+      <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
+        <PopoverTrigger asChild>
+          <Button
+            className="w-full mb-4 flex items-center justify-center gap-2"
+          >
+            <Globe className="w-4 h-4" />
+            <span>Add Current Website</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-80 p-4">
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium">Add Website</h3>
+            <div className="space-y-2">
+              <label className="text-xs text-muted-foreground">Website Name</label>
+              <Input
+                type="text"
+                className="border rounded-md"
+                placeholder="e.g., My Website"
+                value={newWebsiteName}
+                onChange={(e) => setNewWebsiteName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs text-muted-foreground">Website URL</label>
+              <Input
+                type="text"
+                className="border rounded-md"
+                placeholder="e.g., https://example.com"
+                value={newWebsiteUrl}
+                onChange={(e) => setNewWebsiteUrl(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setShowAddWebsiteForm(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                size="sm"
+                onClick={handleAddWebsite}
+                disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
+              >
+                Add
+              </Button>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+
       {/* Selected Platforms */}
       {platforms.filter(p => p.enabled).length > 0 && (
         <div className="space-y-2 mb-4">
@@ -310,59 +363,6 @@ export function IntegrationsTab() {
           </div>
         </div>
       )}
-
-      {/* Add Website Button */}
-      <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
-        <PopoverTrigger asChild>
-          <Button
-            className="w-full mt-4 flex items-center justify-center gap-2"
-          >
-            <Globe className="w-4 h-4" />
-            <span>Add Current Website</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-80 p-4">
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium">Add Website</h3>
-            <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Website Name</label>
-              <Input
-                type="text"
-                className="border rounded-md"
-                placeholder="e.g., My Website"
-                value={newWebsiteName}
-                onChange={(e) => setNewWebsiteName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Website URL</label>
-              <Input
-                type="text"
-                className="border rounded-md"
-                placeholder="e.g., https://example.com"
-                value={newWebsiteUrl}
-                onChange={(e) => setNewWebsiteUrl(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setShowAddWebsiteForm(false)}
-              >
-                Cancel
-              </Button>
-              <Button 
-                size="sm"
-                onClick={handleAddWebsite}
-                disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
-              >
-                Add
-              </Button>
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
     </div>
   );
 }

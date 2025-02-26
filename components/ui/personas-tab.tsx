@@ -10,43 +10,54 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "./popover";
+import { ShineBorder } from "./shine-border";
+import { HelpPopover } from "./help-popover";
+import { cn } from "@/lib/utils";
+import { Wand2, Sparkles, Zap, Brain, Bot } from "lucide-react";
 
 type PersonaType = {
   id: string;
   name: string;
   prompt: string;
-  icon: string;
+  icon: any;
   color: string;
 };
 
 const savedPersonas: PersonaType[] = [
   {
-    id: "auto",
-    name: "Auto-detect",
-    prompt: "Adapt to the context of the conversation.",
-    icon: "A",
-    color: "bg-neutral-500",
+    id: "auto-detect",
+    name: "Auto Detect",
+    prompt: "Analyze the context and choose the most appropriate persona automatically.",
+    icon: Sparkles,
+    color: "#3B82F6",
   },
   {
-    id: "writer",
-    name: "Writer",
-    prompt: "Act as a professional writer with expertise in creative content, storytelling, and engaging narratives.",
-    icon: "W",
-    color: "bg-green-500",
+    id: "creative",
+    name: "Creative",
+    prompt: "Be imaginative, think outside the box, and provide unique perspectives.",
+    icon: Wand2,
+    color: "#8B5CF6",
   },
   {
-    id: "developer",
-    name: "Developer",
-    prompt: "Act as a professional developer with 10 years of experience in software engineering, architecture, and best practices.",
-    icon: "D",
-    color: "bg-yellow-500",
+    id: "efficient",
+    name: "Efficient",
+    prompt: "Be concise, direct, and focused on delivering solutions quickly.",
+    icon: Zap,
+    color: "#10B981",
   },
   {
-    id: "analyst",
-    name: "Analyst",
-    prompt: "Act as a data analyst with expertise in interpreting complex datasets, creating visualizations, and extracting meaningful insights.",
-    icon: "A",
-    color: "bg-blue-500",
+    id: "analytical",
+    name: "Analytical",
+    prompt: "Provide detailed analysis, consider multiple perspectives, and be thorough.",
+    icon: Brain,
+    color: "#F59E0B",
+  },
+  {
+    id: "helpful",
+    name: "Helpful",
+    prompt: "Focus on being supportive, understanding, and providing practical assistance.",
+    icon: Bot,
+    color: "#EC4899",
   },
 ];
 
@@ -60,10 +71,12 @@ const colorOptions = [
 ];
 
 export function PersonasTab() {
-  const [personas, setPersonas] = useState<PersonaType[]>(savedPersonas);
-  const [selectedPersona, setSelectedPersona] = useState("auto");
-  const [prompt, setPrompt] = useState("");
-  const [isCreationMode, setIsCreationMode] = useState(false);
+  const [autoDetect, setAutoDetect] = useState(true);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(
+    savedPersonas.find((p) => p.id === "auto-detect") || null
+  );
+  const [prompt, setPrompt] = useState(selectedPersona?.prompt || "");
+  const [creatingPersona, setCreatingPersona] = useState(false);
   const [newPersonaName, setNewPersonaName] = useState("");
   const [newPersonaPrompt, setNewPersonaPrompt] = useState("");
   const [selectedColor, setSelectedColor] = useState("blue");
@@ -72,364 +85,275 @@ export function PersonasTab() {
   const [editPrompt, setEditPrompt] = useState("");
   const [editColor, setEditColor] = useState("");
 
-  const handlePersonaSelect = (id: string) => {
-    if (editingPersona) return; // Don't allow selection while editing
+  const handlePersonaSelect = (persona: PersonaType) => {
+    setSelectedPersona(persona);
+    setPrompt(persona.prompt);
+  };
+
+  const handlePersonaDelete = (id: string) => {
+    if (id === "auto-detect") return; // Prevent deleting auto-detect
     
-    setSelectedPersona(id);
-    const persona = personas.find((p) => p.id === id);
-    if (persona) {
-      setPrompt(persona.prompt);
+    // If the deleted persona is selected, select auto-detect
+    if (selectedPersona?.id === id) {
+      const autoDetectPersona = savedPersonas.find(p => p.id === "auto-detect");
+      if (autoDetectPersona) {
+        setSelectedPersona(autoDetectPersona);
+        setPrompt(autoDetectPersona.prompt);
+      }
     }
+    
+    // Remove from savedPersonas (in a real app, this would update state or call an API)
+    console.log(`Deleting persona: ${id}`);
   };
 
   const handleCreatePersona = () => {
     if (!newPersonaName.trim()) return;
     
-    const newPersona: PersonaType = {
-      id: Date.now().toString(),
-      name: newPersonaName,
-      prompt: newPersonaPrompt || "Custom persona prompt",
-      icon: newPersonaName.charAt(0).toUpperCase(),
-      color: `bg-${selectedColor}-500`,
-    };
+    // In a real app, this would add to state or call an API
+    console.log(`Creating new persona: ${newPersonaName}`);
     
-    setPersonas([...personas, newPersona]);
-    setIsCreationMode(false);
+    // Reset form
     setNewPersonaName("");
-    setNewPersonaPrompt("");
+    setCreatingPersona(false);
   };
-  
-  const handleDeletePersona = (id: string) => {
-    if (id === "auto") return; // Prevent deleting auto-detect
-    setPersonas(personas.filter(p => p.id !== id));
-    if (selectedPersona === id) {
-      setSelectedPersona("auto");
-      const autoPersona = personas.find(p => p.id === "auto");
-      if (autoPersona) setPrompt(autoPersona.prompt);
-    }
-  };
-  
-  const startEditing = (persona: PersonaType) => {
-    if (persona.id === "auto") return; // Prevent editing auto-detect
+
+  const startEditingPersona = (persona: PersonaType) => {
+    if (persona.id === "auto-detect") return; // Prevent editing auto-detect
     
     setEditingPersona(persona.id);
     setEditName(persona.name);
     setEditPrompt(persona.prompt);
-    setEditColor(persona.color.replace('bg-', '').replace('-500', ''));
+    setEditColor(persona.color);
   };
-  
-  const saveEditing = () => {
-    if (!editingPersona || !editName.trim()) return;
+
+  const savePersonaEdit = (id: string) => {
+    if (!editName.trim()) return;
     
-    setPersonas(personas.map(p => 
-      p.id === editingPersona 
-        ? {
-            ...p, 
-            name: editName,
-            prompt: editPrompt,
-            icon: editName.charAt(0).toUpperCase(),
-            color: `bg-${editColor}-500`
-          } 
-        : p
-    ));
+    // In a real app, this would update state or call an API
+    console.log(`Updating persona ${id}: ${editName}`);
     
-    setEditingPersona(null);
-  };
-  
-  const cancelEditing = () => {
+    // Reset editing state
     setEditingPersona(null);
   };
 
   return (
     <div className="space-y-4">
-      <AnimatePresence mode="wait">
-        {!isCreationMode ? (
-          <motion.div
-            key="selection-mode"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-medium">Select a Persona</h3>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6">
-                      <HelpCircle className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-80 p-4" align="start">
-                    <div className="space-y-2">
-                      <h4 className="font-medium text-sm">What's a Persona?</h4>
-                      <p className="text-sm text-muted-foreground">
-                        A persona is a predefined set of characteristics and instructions that shape how AI responds to your queries. Each persona represents a unique role or expertise that enhances your conversations with specialized knowledge and tone.
-                      </p>
-                      <div className="bg-muted p-2 rounded-md text-xs italic text-muted-foreground mt-2">
-                        "For example, a 'Developer' persona will respond with code examples and technical explanations, while a 'Writer' persona will focus on language quality and creative expression."
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium">Personas</h3>
+        <HelpPopover
+          content={
+            <div className="space-y-2 p-1">
+              <p className="text-sm">
+                Personas shape how AI responds to your prompts. Each persona has a unique style and tone.
+              </p>
+              <p className="text-sm">
+                Select a persona before sending a prompt to get responses tailored to that persona's style.
+              </p>
             </div>
+          }
+        />
+      </div>
 
-            {/* Persona Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              {personas.map((persona) => (
-                <div
-                  key={persona.id}
-                  className={`relative p-3 border rounded-md cursor-pointer transition-all duration-150 hover:border-primary/50 hover:bg-primary/5 ${
-                    selectedPersona === persona.id && !editingPersona
-                      ? "border-primary bg-primary/10"
-                      : "border-border bg-background"
-                  } ${editingPersona === persona.id ? "border-primary/50 bg-primary/5" : ""}`}
-                  onClick={() => handlePersonaSelect(persona.id)}
-                >
-                  {selectedPersona === persona.id && !editingPersona && (
-                    <div className="absolute top-2 right-2 h-4 w-4 bg-primary rounded-full flex items-center justify-center">
-                      <Check className="h-3 w-3 text-white" />
-                    </div>
-                  )}
-                  
-                  {editingPersona === persona.id ? (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="w-full p-1 text-sm border rounded"
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                      </div>
-                      
-                      <div className="flex gap-1 mt-2">
-                        {colorOptions.map((color) => (
-                          <button
-                            key={color.id}
-                            className={`h-4 w-4 rounded-full ${color.class} ${
-                              editColor === color.id ? "ring-1 ring-offset-1 ring-primary" : ""
-                            }`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditColor(color.id);
-                            }}
-                          />
-                        ))}
-                      </div>
-                      
-                      <textarea
-                        value={editPrompt}
-                        onChange={(e) => setEditPrompt(e.target.value)}
-                        className="w-full p-1 text-xs border rounded mt-2 min-h-[60px]"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                      
-                      <div className="flex justify-end gap-1 mt-2">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-7 px-2 text-xs"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            cancelEditing();
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
-                          variant="default" 
-                          size="sm" 
-                          className="h-7 px-2 text-xs"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            saveEditing();
-                          }}
-                        >
-                          <Save className="h-3 w-3 mr-1" />
-                          Save
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex flex-col gap-1">
-                        <div className={`h-6 w-6 rounded-md ${persona.color} text-white flex items-center justify-center text-xs font-medium`}>
-                          {persona.icon}
-                        </div>
-                        <div className="text-sm font-medium mt-1">{persona.name}</div>
-                        <div className="text-xs text-muted-foreground line-clamp-1">
-                          {persona.id === "auto" ? "Adapt to context" : persona.prompt.substring(0, 30) + "..."}
-                        </div>
-                      </div>
-                      
-                      {persona.id !== "auto" && (
-                        <div className="absolute top-2 right-2 flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:opacity-100 focus:opacity-100"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              startEditing(persona);
-                            }}
-                          >
-                            <Edit className="h-3 w-3 text-muted-foreground" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 opacity-0 hover:opacity-100 focus:opacity-100 hover:text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeletePersona(persona.id);
-                            }}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Create New Button */}
-            <Button
-              variant="outline"
-              className="w-full border-dashed flex items-center justify-center gap-2 h-10"
-              onClick={() => setIsCreationMode(true)}
+      <div className="grid grid-cols-2 gap-3">
+        {savedPersonas.map((persona) => (
+          persona.id === "auto-detect" ? (
+            <ShineBorder 
+              key={persona.id}
+              borderRadius="0.5rem"
+              color="rgba(59, 130, 246, 0.5)"
+              animate={true}
+              onClick={() => handlePersonaSelect(persona)}
             >
-              <Plus className="h-4 w-4" />
-              Create new persona
-            </Button>
-
-            <div className="h-px bg-border my-4" />
-
-            {/* Prompt Refinement */}
-            <div className="space-y-2">
-              <div className="relative">
-                <Textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder='Example: "I want you to act as a professional developer with 10 years of experience..."'
-                  className="min-h-[100px] pt-6"
-                />
-                <div className="absolute top-2 left-3 text-xs text-muted-foreground">
-                  Prompt refinement
-                </div>
-              </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-muted-foreground">
-                    What's this?
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-4" align="start">
-                  <p className="text-sm text-muted-foreground">
-                    The "Prompt refinement" section allows you to customize how the selected persona responds to your specific needs. You can add details, specify expertise areas, or adjust the tone while maintaining the core characteristics of the persona.
-                  </p>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-2 mt-4">
-              <Button variant="outline" size="sm">
-                Save
-              </Button>
-              <Button size="sm">
-                Apply
-                <ChevronRight className="ml-1 h-4 w-4" />
-              </Button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="creation-mode"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">Create New Persona</h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-7 w-7 p-0"
-                onClick={() => setIsCreationMode(false)}
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center rounded-lg p-3 text-center transition-all",
+                  selectedPersona?.id === persona.id
+                    ? "bg-primary/10 text-primary"
+                    : "bg-card hover:bg-accent/50"
+                )}
               >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* Form Fields */}
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Name</label>
-                <input
-                  type="text"
-                  value={newPersonaName}
-                  onChange={(e) => setNewPersonaName(e.target.value)}
-                  className="w-full p-2 border rounded-md text-sm"
-                  placeholder="e.g., Product Manager"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Icon Color</label>
-                <div className="flex gap-2">
-                  {colorOptions.map((color) => (
-                    <button
-                      key={color.id}
-                      className={`h-6 w-6 rounded-full ${color.class} ${
-                        selectedColor === color.id
-                          ? "ring-2 ring-offset-2 ring-primary"
-                          : ""
-                      }`}
-                      onClick={() => setSelectedColor(color.id)}
-                    />
-                  ))}
+                <div
+                  className="mb-2 flex h-8 w-8 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor: persona.color,
+                  }}
+                >
+                  <persona.icon className="h-4 w-4 text-white" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium">{persona.name}</h4>
                 </div>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Prompt</label>
-                <Textarea
-                  value={newPersonaPrompt}
-                  onChange={(e) => setNewPersonaPrompt(e.target.value)}
-                  className="min-h-[120px]"
-                  placeholder="Describe how this persona should respond. For example: Act as a product manager with expertise in agile methodologies and user-centered design..."
-                />
-              </div>
+            </ShineBorder>
+          ) : (
+            <div
+              key={persona.id}
+              className={cn(
+                "group relative flex cursor-pointer flex-col items-center justify-center rounded-lg p-3 text-center transition-all",
+                selectedPersona?.id === persona.id
+                  ? "bg-primary/10 text-primary"
+                  : "bg-card hover:bg-accent/50"
+              )}
+              onClick={() => handlePersonaSelect(persona)}
+            >
+              {editingPersona === persona.id ? (
+                <>
+                  <input
+                    type="text"
+                    className="mb-2 w-full rounded border p-1 text-sm"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                  <input
+                    type="color"
+                    className="mb-2 h-8 w-8 cursor-pointer rounded-full border-0"
+                    value={editColor}
+                    onChange={(e) => setEditColor(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      savePersonaEdit(persona.id);
+                    }}
+                  >
+                    <Save className="mr-1 h-3 w-3" />
+                    Save
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="absolute right-1 top-1 flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startEditingPersona(persona);
+                      }}
+                    >
+                      <Edit className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePersonaDelete(persona.id);
+                      }}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                  <div
+                    className="mb-2 flex h-8 w-8 items-center justify-center rounded-full"
+                    style={{
+                      backgroundColor: persona.color,
+                    }}
+                  >
+                    <persona.icon className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-medium">{persona.name}</h4>
+                  </div>
+                </>
+              )}
             </div>
+          )
+        ))}
+        <Button
+          variant="outline"
+          className="flex h-[88px] flex-col items-center justify-center rounded-lg border border-dashed bg-primary text-primary-foreground p-3 text-center hover:bg-primary/90"
+          onClick={() => setCreatingPersona(true)}
+        >
+          <Plus className="mb-2 h-4 w-4" />
+          <span className="text-xs">Create new persona</span>
+        </Button>
+      </div>
 
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-2 mt-4">
-              <Button 
-                variant="outline" 
+      {creatingPersona && (
+        <Card className="p-4">
+          <h4 className="mb-3 text-sm font-medium">Create New Persona</h4>
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">
+                Name
+              </label>
+              <input
+                type="text"
+                className="w-full rounded-md border p-2 text-sm"
+                placeholder="e.g., Professional"
+                value={newPersonaName}
+                onChange={(e) => setNewPersonaName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">
+                Prompt
+              </label>
+              <Textarea
+                placeholder="Describe how this persona should respond..."
+                className="min-h-[100px] resize-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">
+                Color
+              </label>
+              <input type="color" className="h-8 rounded" defaultValue="#6366F1" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
                 size="sm"
-                onClick={() => setIsCreationMode(false)}
+                onClick={() => setCreatingPersona(false)}
               >
                 Cancel
               </Button>
-              <Button 
-                size="sm"
-                onClick={handleCreatePersona}
-                disabled={!newPersonaName.trim()}
-              >
+              <Button size="sm" onClick={handleCreatePersona}>
                 Create
               </Button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </Card>
+      )}
+
+      {selectedPersona && !creatingPersona && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-medium">Refine Prompt</h4>
+            <HelpPopover
+              content={
+                <div className="space-y-2 p-1">
+                  <p className="text-sm">
+                    Customize how the AI responds by editing the persona prompt.
+                  </p>
+                  <p className="text-sm">
+                    Be specific about the tone, style, and approach you want.
+                  </p>
+                </div>
+              }
+            />
+          </div>
+          <Textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Describe how you want the AI to respond..."
+            className="min-h-[120px] resize-none"
+          />
+          <div className="flex justify-end">
+            <Button size="sm" className="w-full sm:w-auto">
+              Save Changes
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

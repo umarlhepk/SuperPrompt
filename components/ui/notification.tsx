@@ -3,7 +3,7 @@
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-import { Bell, Trash2, Check, X, Filter, Clock, AlertCircle, Info, Settings, MoreHorizontal } from "lucide-react";
+import { Bell, Trash2, Check, X, Filter, Clock, AlertCircle, Info, Settings, MoreHorizontal, Download, CreditCard, Zap, Star, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Separator } from "./separator";
@@ -11,57 +11,57 @@ import { Separator } from "./separator";
 const initialNotifications = [
   {
     id: 1,
-    user: "Chris Tompson",
-    action: "requested review on",
-    target: "PR #42: Feature implementation",
+    title: "Subscription Renewed",
+    message: "Your PRO subscription has been successfully renewed for the next month.",
     timestamp: "15 minutes ago",
     unread: true,
-    type: "mention",
+    type: "subscription",
+    icon: CreditCard,
   },
   {
     id: 2,
-    user: "Emma Davis",
-    action: "shared",
-    target: "New component library",
+    title: "Low Credits Warning",
+    message: "You're running low on credits. Consider purchasing more to continue using all features.",
     timestamp: "45 minutes ago",
     unread: true,
-    type: "share",
+    type: "warning",
+    icon: AlertCircle,
   },
   {
     id: 3,
-    user: "James Wilson",
-    action: "assigned you to",
-    target: "API integration task",
+    title: "New Update Available",
+    message: "SuperPrompt v2.4.0 is now available with new features and improvements.",
     timestamp: "4 hours ago",
     unread: false,
-    type: "assignment",
+    type: "update",
+    icon: Download,
   },
   {
     id: 4,
-    user: "Alex Morgan",
-    action: "replied to your comment in",
-    target: "Authentication flow",
+    title: "Security Enhancement",
+    message: "We've added new security features to protect your data and privacy.",
     timestamp: "12 hours ago",
     unread: false,
-    type: "comment",
+    type: "security",
+    icon: ShieldCheck,
   },
   {
     id: 5,
-    user: "Sarah Chen",
-    action: "commented on",
-    target: "Dashboard redesign",
+    title: "Feature Announcement",
+    message: "Try our new AI model integration for enhanced prompt responses.",
     timestamp: "2 days ago",
     unread: false,
-    type: "comment",
+    type: "feature",
+    icon: Star,
   },
   {
     id: 6,
-    user: "Miky Derya",
-    action: "mentioned you in",
-    target: "Origin UI open graph image",
+    title: "Performance Improvement",
+    message: "We've optimized the extension for faster response times.",
     timestamp: "2 weeks ago",
     unread: false,
-    type: "mention",
+    type: "update",
+    icon: Zap,
   },
 ];
 
@@ -203,8 +203,8 @@ export function NotificationPopover() {
               <TabsList className="grid grid-cols-4 h-8">
                 <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
                 <TabsTrigger value="unread" className="text-xs">Unread</TabsTrigger>
-                <TabsTrigger value="mention" className="text-xs">Mentions</TabsTrigger>
-                <TabsTrigger value="comment" className="text-xs">Comments</TabsTrigger>
+                <TabsTrigger value="update" className="text-xs">Updates</TabsTrigger>
+                <TabsTrigger value="subscription" className="text-xs">Billing</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -269,73 +269,75 @@ export function NotificationPopover() {
                 </div>
               )}
               
-              {filteredNotifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className={`relative px-4 py-3 text-sm transition-colors hover:bg-accent/50 border-b border-border/50 group ${
-                    notification.unread ? "bg-primary/5" : ""
-                  } ${
-                    selectionMode && selectedNotifications.includes(notification.id) ? "bg-accent/50" : ""
-                  }`}
-                >
-                  <div className="relative flex items-start">
-                    {selectionMode && (
-                      <div className="mr-3 flex h-5 items-center">
-                        <button
-                          onClick={() => toggleNotificationSelection(notification.id)}
-                          className={`flex h-4 w-4 items-center justify-center rounded-sm border ${
-                            selectedNotifications.includes(notification.id) 
-                              ? "border-primary bg-primary text-primary-foreground" 
-                              : "border-primary"
-                          }`}
-                        >
-                          {selectedNotifications.includes(notification.id) && (
-                            <Check className="h-3 w-3" />
-                          )}
-                        </button>
+              {filteredNotifications.map((notification) => {
+                const IconComponent = notification.icon;
+                return (
+                  <div
+                    key={notification.id}
+                    className={`relative px-4 py-3 text-sm transition-colors hover:bg-accent/50 border-b border-border/50 group ${
+                      notification.unread ? "bg-primary/5" : ""
+                    } ${
+                      selectionMode && selectedNotifications.includes(notification.id) ? "bg-accent/50" : ""
+                    }`}
+                  >
+                    <div className="relative flex items-start">
+                      {selectionMode && (
+                        <div className="mr-3 flex h-5 items-center">
+                          <button
+                            onClick={() => toggleNotificationSelection(notification.id)}
+                            className={`flex h-4 w-4 items-center justify-center rounded-sm border ${
+                              selectedNotifications.includes(notification.id) 
+                                ? "border-primary bg-primary text-primary-foreground" 
+                                : "border-primary"
+                            }`}
+                          >
+                            {selectedNotifications.includes(notification.id) && (
+                              <Check className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <div className={`p-1.5 rounded-full ${getIconBackground(notification.type)}`}>
+                            <IconComponent className="h-3.5 w-3.5 text-white" />
+                          </div>
+                          <button
+                            className="text-left text-foreground font-medium after:absolute after:inset-0 w-full"
+                            onClick={() => handleNotificationClick(notification.id)}
+                          >
+                            {notification.title}
+                            {notification.unread && (
+                              <span className="ml-2 text-xs text-primary font-medium">New</span>
+                            )}
+                          </button>
+                        </div>
+                        <p className="text-xs text-muted-foreground pl-7">
+                          {notification.message}
+                        </p>
+                        <div className="text-xs text-muted-foreground pl-7">
+                          {notification.timestamp}
+                        </div>
                       </div>
-                    )}
-                    <div className="flex-1 space-y-1">
-                      <button
-                        className="text-left text-foreground/90 after:absolute after:inset-0 w-full"
-                        onClick={() => handleNotificationClick(notification.id)}
-                      >
-                        <span className="font-medium text-foreground">
-                          {notification.user}
-                        </span>{" "}
-                        {notification.action}{" "}
-                        <span className="font-medium text-foreground">
-                          {notification.target}
-                        </span>
-                      </button>
-                      <div className="text-xs text-muted-foreground flex items-center">
-                        {notification.timestamp}
-                        {notification.unread && (
-                          <>
-                            <span className="mx-1.5 text-muted-foreground/30">•</span>
-                            <span className="text-primary font-medium">New</span>
-                          </>
-                        )}
-                      </div>
+                      {!selectionMode && (
+                        <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setNotifications(notifications.filter(n => n.id !== notification.id));
+                            }}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                    {!selectionMode && (
-                      <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setNotifications(notifications.filter(n => n.id !== notification.id));
-                          }}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </>
           )}
         </div>
@@ -361,4 +363,21 @@ export function NotificationPopover() {
       </PopoverContent>
     </Popover>
   );
+}
+
+function getIconBackground(type: string): string {
+  switch (type) {
+    case 'update':
+      return 'bg-blue-500';
+    case 'warning':
+      return 'bg-amber-500';
+    case 'subscription':
+      return 'bg-green-500';
+    case 'security':
+      return 'bg-purple-500';
+    case 'feature':
+      return 'bg-indigo-500';
+    default:
+      return 'bg-gray-500';
+  }
 } 
