@@ -15,7 +15,9 @@ import {
   Star,
   ArrowUpCircle,
   ArrowDownCircle,
-  DollarSign
+  CircleDollarSign,
+  Clock9,
+  Crown
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -47,7 +49,8 @@ const App = () => {
   const [promptEnabled, setPromptEnabled] = useState(true);
   const [personaEnabled, setPersonaEnabled] = useState(true);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [showUsageDetails, setShowUsageDetails] = useState(false);
+  const [showUsageDetails, setShowUsageDetails] = useState(true);
+  const [showUsageHistory, setShowUsageHistory] = useState(false);
 
   const tabs = [
     { title: "Dashboard", icon: Home },
@@ -128,7 +131,7 @@ const App = () => {
       </motion.div>
 
       {/* Navigation */}
-      <div className="flex justify-center px-6 py-2">
+      <div className="flex justify-center px-6 py-3">
         <ExpandableTabs 
           tabs={tabs} 
           onChange={handleTabChange}
@@ -156,8 +159,8 @@ const App = () => {
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
                           <h3 className="text-base font-semibold">John Smith</h3>
-                          <Badge className="gap-1 bg-primary/10 text-primary border-0">
-                            <Star className="-ms-0.5 opacity-60" size={12} strokeWidth={2} aria-hidden="true" />
+                          <Badge className="gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 px-2.5 py-1 h-5 font-medium">
+                            <Crown className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
                             PRO
                           </Badge>
                         </div>
@@ -174,7 +177,7 @@ const App = () => {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-medium">Remaining</h3>
+                        <h3 className="text-sm font-medium">Plan Usage</h3>
                         <div className="bg-muted rounded-full px-2 py-0.5 text-xs font-medium flex items-center">
                           80%
                           <Button 
@@ -192,10 +195,20 @@ const App = () => {
                         </div>
                       </div>
                       <div className="flex items-center">
-                        <Button variant="ghost" size="sm" className="text-xs h-8 px-2">
+                        <Button variant="outline" size="sm" className="text-xs h-8 px-3 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
                           Manage plan
                           <ChevronRight className="ml-1 h-3 w-3" />
                         </Button>
+                      </div>
+                    </div>
+                    
+                    {/* Progress Bar */}
+                    <div className="mt-3 mb-4">
+                      <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-primary rounded-full" 
+                          style={{ width: '80%' }}
+                        ></div>
                       </div>
                     </div>
                     
@@ -207,7 +220,7 @@ const App = () => {
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
                           transition={{ duration: 0.2 }}
-                          className="flex flex-col gap-4 my-4 overflow-hidden"
+                          className="flex flex-col gap-4 mb-4 overflow-hidden"
                         >
                           <div className="flex items-center gap-3">
                             <div className="relative w-8 h-8">
@@ -294,59 +307,74 @@ const App = () => {
                     </AnimatePresence>
                     
                     {/* Buttons */}
-                    <div className="flex flex-col gap-2 mt-3">
+                    <div className="flex flex-col gap-2">
                       <Button 
                         variant="outline" 
                         size="sm" 
                         className="text-xs h-8 px-2 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 border-primary/20"
                       >
-                        <DollarSign className="mr-1.5 h-3.5 w-3.5" />
+                        <CircleDollarSign className="mr-1.5 h-3.5 w-3.5" />
                         Buy Credits
-                        <ChevronRight className="ml-1.5 h-3 w-3" />
                       </Button>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="text-xs h-8 px-2 flex items-center justify-center"
-                          >
-                            Usage History
-                            <ChevronRight className="ml-1.5 h-3 w-3" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-80 p-4" align="end">
-                          <h4 className="text-sm font-medium mb-3">Recent Activity</h4>
-                          
-                          {/* API Request Activity */}
-                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg mb-2">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-full bg-muted">
-                                <ArrowDownCircle className="w-4 h-4 text-red-500" />
+                      
+                      <div className="relative">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-xs h-8 px-2 flex items-center justify-center w-full"
+                          onClick={() => setShowUsageHistory(!showUsageHistory)}
+                        >
+                          <Clock9 className="mr-1.5 h-3.5 w-3.5" />
+                          Usage History
+                          {showUsageHistory ? (
+                            <ChevronUp className="ml-1.5 h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="ml-1.5 h-3 w-3" />
+                          )}
+                        </Button>
+                        
+                        <AnimatePresence>
+                          {showUsageHistory && (
+                            <motion.div 
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="mt-2 p-3 bg-muted/30 rounded-lg overflow-hidden space-y-2"
+                            >
+                              <h4 className="text-sm font-medium mb-3">Recent Activity</h4>
+                              
+                              {/* API Request Activity */}
+                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg mb-2">
+                                <div className="flex items-center gap-3">
+                                  <div className="p-2 rounded-full bg-muted">
+                                    <ArrowDownCircle className="w-4 h-4 text-red-500" />
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium">API Request</p>
+                                    <p className="text-xs text-muted-foreground">Today, 2:30 PM</p>
+                                  </div>
+                                </div>
+                                <span className="text-sm font-medium text-red-500">-4</span>
                               </div>
-                              <div>
-                                <p className="text-sm font-medium">API Request</p>
-                                <p className="text-xs text-muted-foreground">Today, 2:30 PM</p>
+                              
+                              {/* Credit Purchase Activity */}
+                              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                                <div className="flex items-center gap-3">
+                                  <div className="p-2 rounded-full bg-muted">
+                                    <ArrowUpCircle className="w-4 h-4 text-green-500" />
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium">Credit Purchase</p>
+                                    <p className="text-xs text-muted-foreground">Yesterday, 5:45 PM</p>
+                                  </div>
+                                </div>
+                                <span className="text-sm font-medium text-green-500">+100</span>
                               </div>
-                            </div>
-                            <span className="text-sm font-medium text-red-500">-4</span>
-                          </div>
-                          
-                          {/* Credit Purchase Activity */}
-                          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-full bg-muted">
-                                <ArrowUpCircle className="w-4 h-4 text-green-500" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-medium">Credit Purchase</p>
-                                <p className="text-xs text-muted-foreground">Yesterday, 5:45 PM</p>
-                              </div>
-                            </div>
-                            <span className="text-sm font-medium text-green-500">+100</span>
-                          </div>
-                        </PopoverContent>
-                      </Popover>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
