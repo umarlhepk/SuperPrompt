@@ -269,7 +269,7 @@ export function PersonasTab() {
         ))}
         <Button
           variant="outline"
-          className="flex h-[88px] flex-col items-center justify-center rounded-lg border border-dashed bg-primary text-primary-foreground p-3 text-center hover:bg-primary/90"
+          className="flex h-[88px] flex-col items-center justify-center rounded-lg border border-dashed bg-muted text-foreground p-3 text-center hover:bg-muted/90"
           onClick={() => setCreatingPersona(true)}
         >
           <Plus className="mb-2 h-4 w-4" />

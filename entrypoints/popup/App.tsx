@@ -343,7 +343,6 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
 // Settings Tab Content
 const SettingsTab = () => {
   const [promptEnabled, setPromptEnabled] = useState(true);
-  const [personaEnabled, setPersonaEnabled] = useState(true);
   
   return (
     <motion.div 
@@ -368,18 +367,6 @@ const SettingsTab = () => {
                 onCheckedChange={setPromptEnabled}
               />
             </div>
-            
-            {/* Auto Persona Detection Toggle */}
-            <div className="p-4 flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-medium">Auto Persona Detection</h4>
-                <p className="text-xs text-muted-foreground mt-1">Automatically detect the best persona based on context</p>
-              </div>
-              <Switch
-                checked={personaEnabled}
-                onCheckedChange={setPersonaEnabled}
-              />
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -393,7 +380,7 @@ const SettingsTab = () => {
           <div className="divide-y divide-border">
             <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
               <div className="flex items-center">
-                <Twitter size={18} className="text-blue-400 mr-3" />
+                <X size={18} className="text-foreground mr-3" />
                 <span className="text-sm font-medium">Follow us on X</span>
               </div>
               <ChevronRight size={16} className="text-muted-foreground" />
