@@ -1,4 +1,4 @@
-import { useState, useMemo, lazy, Suspense } from "react";
+import { useState, useMemo, lazy, Suspense, useEffect } from "react";
 import {
   Bell,
   ChevronDown,
@@ -48,6 +48,12 @@ import {
 import { PersonasTab } from "../../components/ui/personas-tab";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { ShineBorder } from "../../components/ui/shine-border";
+import { SignupDialog, LoginDialog, ClerkProvider } from "../../components/ui/auth";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from "../../components/ui/dialog";
 
 // Animation variants
 const fadeInUp = {
@@ -341,7 +347,7 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
 );
 
 // Settings Tab Content
-const SettingsTab = () => {
+const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
   const [promptEnabled, setPromptEnabled] = useState(true);
   
   return (
@@ -430,7 +436,81 @@ const SettingsTab = () => {
           </div>
         </CardContent>
       </Card>
+      
+      {/* Logout Button */}
+      <Button 
+        variant="destructive" 
+        className="w-full flex items-center justify-center"
+        onClick={onLogout}
+      >
+        <LogOut className="mr-2 h-4 w-4" />
+        Log Out
+      </Button>
     </motion.div>
+  );
+};
+
+// Custom Blur Overlay Component
+const CustomBlurOverlay = ({ 
+  children, 
+  isBlurred, 
+  authContent 
+}: { 
+  children: React.ReactNode, 
+  isBlurred: boolean, 
+  authContent: React.ReactNode 
+}) => {
+  if (!isBlurred) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="relative w-full h-full">
+      {/* Blurred content */}
+      <div className="absolute inset-0 filter blur-md pointer-events-none">
+        {children}
+      </div>
+      
+      {/* Auth overlay */}
+      <div className="absolute inset-0 flex items-center justify-center bg-black/30 z-50">
+        {authContent}
+      </div>
+    </div>
+  );
+};
+
+// Custom wrapper components for auth dialogs
+const CustomSignupDialog = ({ onSuccess }: { onSuccess: (token: string) => void }) => {
+  const handleSuccess = () => {
+    // Mock token for demo purposes
+    const mockToken = "mock-auth-token-" + Math.random().toString(36).substring(2);
+    onSuccess(mockToken);
+  };
+  
+  return (
+    <div className="flex flex-col gap-4">
+      <SignupDialog />
+      <Button onClick={handleSuccess} className="mt-2">
+        Complete Signup (Demo)
+      </Button>
+    </div>
+  );
+};
+
+const CustomLoginDialog = ({ onSuccess }: { onSuccess: (token: string) => void }) => {
+  const handleSuccess = () => {
+    // Mock token for demo purposes
+    const mockToken = "mock-auth-token-" + Math.random().toString(36).substring(2);
+    onSuccess(mockToken);
+  };
+  
+  return (
+    <div className="flex flex-col gap-4">
+      <LoginDialog />
+      <Button onClick={handleSuccess} className="mt-2">
+        Complete Login (Demo)
+      </Button>
+    </div>
   );
 };
 
@@ -438,6 +518,42 @@ const SettingsTab = () => {
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [showUsageDetails, setShowUsageDetails] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasUsedExtensionBefore, setHasUsedExtensionBefore] = useState(false);
+  const [showSignup, setShowSignup] = useState(true);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loginDialogOpen, setLoginDialogOpen] = useState(false);
+  const [signupDialogOpen, setSignupDialogOpen] = useState(false);
+
+  // Check if user has used extension before and if they have an auth token
+  useEffect(() => {
+    // Check for auth token in Chrome storage
+    chrome.storage.local.get(['authToken', 'hasUsedExtensionBefore'], (result) => {
+      if (result.authToken) {
+        setAuthToken(result.authToken);
+        setIsAuthenticated(true);
+      }
+      
+      if (result.hasUsedExtensionBefore) {
+        setHasUsedExtensionBefore(true);
+        setShowSignup(false); // Show login for returning users
+      } else {
+        setShowSignup(true); // Show signup for new users
+      }
+      
+      // Set initial dialog state
+      if (!result.authToken) {
+        if (result.hasUsedExtensionBefore) {
+          setLoginDialogOpen(true);
+        } else {
+          setSignupDialogOpen(true);
+        }
+      }
+      
+      setIsLoading(false);
+    });
+  }, []);
 
   const handleTabChange = (index: number | null) => {
     if (index !== null) {
@@ -445,58 +561,162 @@ const App = () => {
     }
   };
 
+  // Handle successful authentication
+  const handleAuthSuccess = (token: string) => {
+    // Store token in Chrome storage
+    chrome.storage.local.set({ 
+      authToken: token,
+      hasUsedExtensionBefore: true 
+    });
+    
+    setAuthToken(token);
+    setIsAuthenticated(true);
+    setHasUsedExtensionBefore(true);
+    setLoginDialogOpen(false);
+    setSignupDialogOpen(false);
+  };
+
+  // Handle logout
+  const handleLogout = () => {
+    // Remove token from Chrome storage
+    chrome.storage.local.remove(['authToken'], () => {
+      setAuthToken(null);
+      setIsAuthenticated(false);
+      setLoginDialogOpen(true);
+    });
+  };
+
+  // Toggle between signup and login
+  const toggleAuthMode = () => {
+    setShowSignup(!showSignup);
+    setLoginDialogOpen(!showSignup);
+    setSignupDialogOpen(showSignup);
+  };
+
   // Memoize tab index to prevent unnecessary re-renders
   const activeTabIndex = useMemo(() => {
     return TABS.findIndex(tab => tab.id === activeTab);
   }, [activeTab]);
 
-  return (
-    <div className="w-[400px] min-h-[600px] bg-background text-foreground relative font-inter">
-      <Header />
-
-      {/* Navigation */}
-      <div className="flex justify-center px-6 py-3">
-        <ExpandableTabs 
-          tabs={TABS} 
-          onChange={handleTabChange}
-          defaultSelected={activeTabIndex}
-        />
-      </div>
-
-      {/* Content */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          {...fadeInUp}
-          className="p-4 pt-1"
-        >
-          {activeTab === "dashboard" && (
-            <DashboardTab 
-              showUsageDetails={showUsageDetails} 
-              setShowUsageDetails={setShowUsageDetails} 
-            />
-          )}
-
-          {activeTab === "personas" && (
-            <div className="space-y-6">
-              <motion.div {...fadeInUp}>
-                <PersonasTab />
-              </motion.div>
-            </div>
-          )}
-
-          {activeTab === "integrations" && (
-            <div className="space-y-6">
-              <motion.div {...fadeInUp}>
-                <IntegrationsTab />
-              </motion.div>
-            </div>
-          )}
-
-          {activeTab === "settings" && <SettingsTab />}
-        </motion.div>
-      </AnimatePresence>
+  // Auth content to show when not authenticated
+  const authContent = (
+    <div className="p-6 flex flex-col items-center">
+      <img
+        src="/icon.png"
+        alt="SuperPrompt Logo"
+        className="w-16 h-16 mb-4"
+      />
+      <h2 className="text-xl font-bold mb-6 text-center">
+        Welcome to SuperPrompt
+      </h2>
+      
+      {showSignup ? (
+        <>
+          <Dialog open={signupDialogOpen} onOpenChange={setSignupDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="w-full" size="lg">
+                Sign Up
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <CustomSignupDialog onSuccess={handleAuthSuccess} />
+            </DialogContent>
+          </Dialog>
+          <p className="mt-4 text-sm text-white">
+            Already have an account?{" "}
+            <button 
+              onClick={toggleAuthMode}
+              className="text-primary hover:underline"
+            >
+              Log in
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          <Dialog open={loginDialogOpen} onOpenChange={setLoginDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="w-full" size="lg">
+                Log In
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <CustomLoginDialog onSuccess={handleAuthSuccess} />
+            </DialogContent>
+          </Dialog>
+          <p className="mt-4 text-sm text-white">
+            Don't have an account?{" "}
+            <button 
+              onClick={toggleAuthMode}
+              className="text-primary hover:underline"
+            >
+              Sign up
+            </button>
+          </p>
+        </>
+      )}
     </div>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="w-[400px] min-h-[600px] bg-background text-foreground flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  return (
+    <ClerkProvider>
+      <div className="w-[400px] min-h-[600px] bg-background text-foreground relative font-inter">
+        <Header />
+
+        <CustomBlurOverlay isBlurred={!isAuthenticated} authContent={authContent}>
+          {/* Navigation */}
+          <div className="flex justify-center px-6 py-3">
+            <ExpandableTabs 
+              tabs={TABS} 
+              onChange={handleTabChange}
+              defaultSelected={activeTabIndex}
+            />
+          </div>
+
+          {/* Content */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              {...fadeInUp}
+              className="p-4 pt-1"
+            >
+              {activeTab === "dashboard" && (
+                <DashboardTab 
+                  showUsageDetails={showUsageDetails} 
+                  setShowUsageDetails={setShowUsageDetails} 
+                />
+              )}
+
+              {activeTab === "personas" && (
+                <div className="space-y-6">
+                  <motion.div {...fadeInUp}>
+                    <PersonasTab />
+                  </motion.div>
+                </div>
+              )}
+
+              {activeTab === "integrations" && (
+                <div className="space-y-6">
+                  <motion.div {...fadeInUp}>
+                    <IntegrationsTab />
+                  </motion.div>
+                </div>
+              )}
+
+              {activeTab === "settings" && <SettingsTab onLogout={handleLogout} />}
+            </motion.div>
+          </AnimatePresence>
+        </CustomBlurOverlay>
+      </div>
+    </ClerkProvider>
   );
 };
 
