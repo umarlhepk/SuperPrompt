@@ -22,6 +22,7 @@ import {
   AlertCircle,
   PlusCircle,
   Globe,
+  Loader2,
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -48,12 +49,17 @@ import {
 import { PersonasTab } from "../../components/ui/personas-tab";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { ShineBorder } from "../../components/ui/shine-border";
-import { SignupDialog, LoginDialog, ClerkProvider } from "../../components/ui/auth";
 import {
   Dialog,
   DialogContent,
   DialogTrigger,
+  DialogTitle,
+  DialogDescription,
 } from "../../components/ui/dialog";
+import { Input } from "../../components/ui/input";
+import { AuthProvider, useAuthContext } from "../../components/ui/auth/auth-context";
+import { AuthDialog } from "../../components/ui/auth/auth-dialog";
+import { UserProfileCard } from "../../components/ui/auth/user-profile-card";
 
 // Animation variants
 const fadeInUp = {
@@ -92,7 +98,7 @@ const Header = () => (
         transition={{ type: "spring", stiffness: 400 }}
       >
         <img
-          src="/icon.png"
+          src={chrome.runtime.getURL("icon.png")}
           alt="SuperPrompt Logo"
           className="w-8 h-8"
         />
@@ -111,38 +117,6 @@ const Header = () => (
         <ThemeToggleNew />
       </motion.div>
     </div>
-  </motion.div>
-);
-
-// User Profile Card Component
-const UserProfileCard = () => (
-  <motion.div {...fadeInUp}>
-    <Card className="overflow-hidden">
-      <CardContent className="p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-12 h-12 bg-primary/10 rounded-full text-primary font-semibold text-lg">
-            JS
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">John Smith</h3>
-              <ShineBorder 
-                borderRadius="0.5rem"
-                color="rgba(59, 130, 246, 0.5)"
-                animate={true}
-                className="overflow-hidden"
-              >
-                <Badge className="gap-1 bg-primary/10 text-primary border-0 font-semibold">
-                  <Crown className="-ms-0.5 opacity-80" size={12} strokeWidth={2.5} aria-hidden="true" />
-                  PRO
-                </Badge>
-              </ShineBorder>
-            </div>
-            <p className="text-muted-foreground text-xs">john.smith@example.com</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   </motion.div>
 );
 
@@ -349,6 +323,20 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
 // Settings Tab Content
 const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
   const [promptEnabled, setPromptEnabled] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { signOut } = useAuthContext();
+  
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      await signOut();
+      onLogout();
+    } catch (error) {
+      console.error('Error logging out:', error);
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
   
   return (
     <motion.div 
@@ -441,76 +429,22 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
       <Button 
         variant="destructive" 
         className="w-full flex items-center justify-center"
-        onClick={onLogout}
+        onClick={handleLogout}
+        disabled={isLoggingOut}
       >
-        <LogOut className="mr-2 h-4 w-4" />
-        Log Out
+        {isLoggingOut ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Logging out...
+          </>
+        ) : (
+          <>
+            <LogOut className="mr-2 h-4 w-4" />
+            Log Out
+          </>
+        )}
       </Button>
     </motion.div>
-  );
-};
-
-// Custom Blur Overlay Component
-const CustomBlurOverlay = ({ 
-  children, 
-  isBlurred, 
-  authContent 
-}: { 
-  children: React.ReactNode, 
-  isBlurred: boolean, 
-  authContent: React.ReactNode 
-}) => {
-  if (!isBlurred) {
-    return <>{children}</>;
-  }
-
-  return (
-    <div className="relative w-full h-full">
-      {/* Blurred content */}
-      <div className="absolute inset-0 filter blur-md pointer-events-none">
-        {children}
-      </div>
-      
-      {/* Auth overlay */}
-      <div className="absolute inset-0 flex items-center justify-center bg-black/30 z-50">
-        {authContent}
-      </div>
-    </div>
-  );
-};
-
-// Custom wrapper components for auth dialogs
-const CustomSignupDialog = ({ onSuccess }: { onSuccess: (token: string) => void }) => {
-  const handleSuccess = () => {
-    // Mock token for demo purposes
-    const mockToken = "mock-auth-token-" + Math.random().toString(36).substring(2);
-    onSuccess(mockToken);
-  };
-  
-  return (
-    <div className="flex flex-col gap-4">
-      <SignupDialog />
-      <Button onClick={handleSuccess} className="mt-2">
-        Complete Signup (Demo)
-      </Button>
-    </div>
-  );
-};
-
-const CustomLoginDialog = ({ onSuccess }: { onSuccess: (token: string) => void }) => {
-  const handleSuccess = () => {
-    // Mock token for demo purposes
-    const mockToken = "mock-auth-token-" + Math.random().toString(36).substring(2);
-    onSuccess(mockToken);
-  };
-  
-  return (
-    <div className="flex flex-col gap-4">
-      <LoginDialog />
-      <Button onClick={handleSuccess} className="mt-2">
-        Complete Login (Demo)
-      </Button>
-    </div>
   );
 };
 
@@ -518,23 +452,19 @@ const CustomLoginDialog = ({ onSuccess }: { onSuccess: (token: string) => void }
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [showUsageDetails, setShowUsageDetails] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasUsedExtensionBefore, setHasUsedExtensionBefore] = useState(false);
   const [showSignup, setShowSignup] = useState(true);
-  const [authToken, setAuthToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
+  
+  // Get auth state from context
+  const { isAuthenticated, isLoading: authLoading } = useAuthContext();
 
-  // Check if user has used extension before and if they have an auth token
+  // Check if user has used extension before
   useEffect(() => {
-    // Check for auth token in Chrome storage
-    chrome.storage.local.get(['authToken', 'hasUsedExtensionBefore'], (result) => {
-      if (result.authToken) {
-        setAuthToken(result.authToken);
-        setIsAuthenticated(true);
-      }
-      
+    // Check for auth data in Chrome storage
+    chrome.storage.local.get(['hasUsedExtensionBefore'], (result) => {
       if (result.hasUsedExtensionBefore) {
         setHasUsedExtensionBefore(true);
         setShowSignup(false); // Show login for returning users
@@ -543,7 +473,7 @@ const App = () => {
       }
       
       // Set initial dialog state
-      if (!result.authToken) {
+      if (!isAuthenticated) {
         if (result.hasUsedExtensionBefore) {
           setLoginDialogOpen(true);
         } else {
@@ -553,7 +483,7 @@ const App = () => {
       
       setIsLoading(false);
     });
-  }, []);
+  }, [isAuthenticated]);
 
   const handleTabChange = (index: number | null) => {
     if (index !== null) {
@@ -562,28 +492,18 @@ const App = () => {
   };
 
   // Handle successful authentication
-  const handleAuthSuccess = (token: string) => {
-    // Store token in Chrome storage
-    chrome.storage.local.set({ 
-      authToken: token,
-      hasUsedExtensionBefore: true 
-    });
-    
-    setAuthToken(token);
-    setIsAuthenticated(true);
+  const handleAuthSuccess = () => {
     setHasUsedExtensionBefore(true);
     setLoginDialogOpen(false);
     setSignupDialogOpen(false);
+    
+    // Store that the user has used the extension before
+    chrome.storage.local.set({ hasUsedExtensionBefore: true });
   };
 
   // Handle logout
   const handleLogout = () => {
-    // Remove token from Chrome storage
-    chrome.storage.local.remove(['authToken'], () => {
-      setAuthToken(null);
-      setIsAuthenticated(false);
-      setLoginDialogOpen(true);
-    });
+    setLoginDialogOpen(true);
   };
 
   // Toggle between signup and login
@@ -600,9 +520,9 @@ const App = () => {
 
   // Auth content to show when not authenticated
   const authContent = (
-    <div className="p-6 flex flex-col items-center">
+    <div className="flex flex-col items-center justify-center h-full w-full p-6">
       <img
-        src="/icon.png"
+        src={chrome.runtime.getURL("icon.png")}
         alt="SuperPrompt Logo"
         className="w-16 h-16 mb-4"
       />
@@ -612,21 +532,20 @@ const App = () => {
       
       {showSignup ? (
         <>
-          <Dialog open={signupDialogOpen} onOpenChange={setSignupDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full" size="lg">
-                Sign Up
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <CustomSignupDialog onSuccess={handleAuthSuccess} />
-            </DialogContent>
-          </Dialog>
-          <p className="mt-4 text-sm text-white">
+          <Button 
+            className="w-full" 
+            size="lg"
+            onClick={() => setSignupDialogOpen(true)}
+            aria-label="Open sign up dialog"
+          >
+            Sign Up
+          </Button>
+          <p className="mt-4 text-sm text-muted-foreground">
             Already have an account?{" "}
             <button 
               onClick={toggleAuthMode}
               className="text-primary hover:underline"
+              aria-label="Switch to login"
             >
               Log in
             </button>
@@ -634,21 +553,20 @@ const App = () => {
         </>
       ) : (
         <>
-          <Dialog open={loginDialogOpen} onOpenChange={setLoginDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full" size="lg">
-                Log In
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <CustomLoginDialog onSuccess={handleAuthSuccess} />
-            </DialogContent>
-          </Dialog>
-          <p className="mt-4 text-sm text-white">
+          <Button 
+            className="w-full" 
+            size="lg"
+            onClick={() => setLoginDialogOpen(true)}
+            aria-label="Open login dialog"
+          >
+            Log In
+          </Button>
+          <p className="mt-4 text-sm text-muted-foreground">
             Don't have an account?{" "}
             <button 
               onClick={toggleAuthMode}
               className="text-primary hover:underline"
+              aria-label="Switch to sign up"
             >
               Sign up
             </button>
@@ -658,20 +576,22 @@ const App = () => {
     </div>
   );
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
-      <div className="w-[400px] min-h-[600px] bg-background text-foreground flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="w-[350px] min-h-[550px] bg-background text-foreground flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" role="status" aria-live="polite">
+          <span className="sr-only">Loading application...</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <ClerkProvider>
-      <div className="w-[400px] min-h-[600px] bg-background text-foreground relative font-inter">
-        <Header />
+    <div className="w-[350px] min-h-[550px] bg-background text-foreground relative font-inter">
+      <Header />
 
-        <CustomBlurOverlay isBlurred={!isAuthenticated} authContent={authContent}>
+      {isAuthenticated ? (
+        <>
           {/* Navigation */}
           <div className="flex justify-center px-6 py-3">
             <ExpandableTabs 
@@ -714,10 +634,36 @@ const App = () => {
               {activeTab === "settings" && <SettingsTab onLogout={handleLogout} />}
             </motion.div>
           </AnimatePresence>
-        </CustomBlurOverlay>
-      </div>
-    </ClerkProvider>
+        </>
+      ) : (
+        <div className="absolute inset-0 bg-background flex items-center justify-center">
+          {authContent}
+        </div>
+      )}
+
+      {/* Auth Dialog */}
+      <AuthDialog 
+        open={!isAuthenticated && (loginDialogOpen || signupDialogOpen)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLoginDialogOpen(false);
+            setSignupDialogOpen(false);
+          }
+        }}
+        onSuccess={handleAuthSuccess}
+        defaultTab={showSignup ? "signup" : "login"}
+      />
+    </div>
   );
 };
 
-export default App;
+// Wrap the app with the necessary providers
+const AppWithProviders = () => {
+  return (
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  );
+};
+
+export default AppWithProviders;

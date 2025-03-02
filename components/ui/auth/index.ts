@@ -5,7 +5,7 @@ export { BlurOverlay } from './blur-overlay';
 export { AuthDemo } from './auth-demo';
 export { AuthUsageExample } from './usage-example';
 export { AuthTestPage } from './test-page';
-export { ClerkProvider } from './clerk-provider';
+export { ClerkProvider, useAuth } from './clerk-provider';
 export { AuthProvider } from './auth-context';
 export { useAuthContext } from './auth-context';
 export { Protected } from './protected';

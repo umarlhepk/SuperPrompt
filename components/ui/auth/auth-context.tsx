@@ -1,53 +1,30 @@
 "use client";
 
-import { useAuth, useUser } from "@clerk/clerk-react";
-import { createContext, useContext, ReactNode, useState, useEffect } from "react";
+import React, { createContext, useContext } from 'react';
+import { useAuth } from '../../../lib/auth/auth-context';
 
+// Create a context that wraps the useAuth hook for components that expect useAuthContext
 interface AuthContextType {
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  userId: string | null;
-  userEmail: string | null;
-  userName: string | null;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  user: any;
 }
 
-const AuthContext = createContext<AuthContextType>({
-  isAuthenticated: false,
-  isLoading: true,
-  userId: null,
-  userEmail: null,
-  userName: null,
-  signOut: async () => {},
-});
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function useAuthContext() {
-  return useContext(AuthContext);
-}
+export const useAuthContext = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuthContext must be used within an AuthProvider');
+  }
+  return context;
+};
 
-interface AuthProviderProps {
-  children: ReactNode;
-}
-
-export function AuthProvider({ children }: AuthProviderProps) {
-  const { isLoaded: isAuthLoaded, userId, signOut } = useAuth();
-  const { isLoaded: isUserLoaded, user } = useUser();
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (isAuthLoaded && isUserLoaded) {
-      setIsLoading(false);
-    }
-  }, [isAuthLoaded, isUserLoaded]);
-
-  const value = {
-    isAuthenticated: !!userId,
-    isLoading,
-    userId,
-    userEmail: user?.primaryEmailAddress?.emailAddress || null,
-    userName: user?.fullName || user?.firstName || null,
-    signOut,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-} 
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Use the actual auth implementation from lib/auth/auth-context
+  const auth = useAuth();
+  
+  return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
+}; 

@@ -26,20 +26,27 @@ export function BlurOverlay({ children, fallback }: BlurOverlayProps) {
     return <>{children}</>;
   }
 
-  // If not authenticated, show the blur overlay
+  // If not authenticated, show the auth overlay with white background
   return (
     <div className="relative w-full h-full">
-      {/* Blurred content */}
-      <div className="absolute inset-0 filter blur-md pointer-events-none">
+      {/* Hidden content - not visible but maintains structure */}
+      <div className="absolute inset-0 opacity-0 pointer-events-none">
         {children}
       </div>
       
-      {/* Auth overlay - positioned above the blurred content */}
-      <div className="absolute inset-0 flex items-center justify-center bg-black/30 z-50">
+      {/* Auth overlay - positioned above the content */}
+      <div className="absolute inset-0 flex items-center justify-center bg-white z-50">
         {fallback || (
           <div className="text-center p-4">
-            <h2 className="text-xl font-bold text-white mb-2">Authentication Required</h2>
-            <p className="text-white/80 mb-4">Please sign in or create an account to continue</p>
+            <div className="flex justify-center mb-4">
+              <img
+                src="/icon.png"
+                alt="SuperPrompt Logo"
+                className="w-12 h-12"
+              />
+            </div>
+            <h2 className="text-xl font-bold mb-2">Authentication Required</h2>
+            <p className="text-muted-foreground mb-4">Please sign in or create an account to continue</p>
             <div className="flex gap-3 justify-center">
               <LoginDialog />
               <SignupDialog />

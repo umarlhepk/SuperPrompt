@@ -41,9 +41,16 @@ function AuthDialogs() {
   }
   
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/30 z-50">
+    <div className="fixed inset-0 flex items-center justify-center bg-white z-50">
       <div className="bg-background p-6 rounded-lg shadow-lg max-w-md w-full">
         <div className="text-center mb-6">
+          <div className="flex justify-center mb-4">
+            <img
+              src="/icon.png"
+              alt="SuperPrompt Logo"
+              className="w-12 h-12"
+            />
+          </div>
           <h2 className="text-xl font-bold mb-2">Welcome to SuperPrompt</h2>
           <p className="text-muted-foreground">
             {isFirstTimeUser 

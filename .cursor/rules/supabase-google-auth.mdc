@@ -1,0 +1,76 @@
+---
+description: Guide to config supabase google auth
+globs: *.tsx, *.js
+alwaysApply: false
+---
+# Login with Google
+
+Supabase Auth supports Sign in with Google for the web, native Android applications, and Chrome extensions.
+
+Prerequisites#
+A Google Cloud project. Go to the Google Cloud Platform and create a new project if necessary.
+Configuration#
+To support Sign In with Google, you need to configure the Google provider for your Supabase project.
+
+Chrome Extensions
+You will need to configure a client ID for your Chrome extension:
+
+Configure OAuth credentials for your Google Cloud project in the Credentials page of the console. When creating a new OAuth client ID, choose Chrome extension for the application type. For Item ID provide the unique ID of your Chrome extension. You can get this by calling chrome.runtime.id within the extension, or from the Web Store URL of the extension. For example, the Google Translate extension has the Web Store URL https://chrome.google.com/webstore/detail/google-translate/aapbdbdomjkkjkaonfhkkikfgjllcleb and the last part aapbdbdomjkkjkaonfhkkikfgjllcleb is its unique ID.
+Configure the OAuth Consent Screen. This information is shown to the user when giving consent to your app.
+Finally, add the client ID from step 1 in the Google provider on the Supabase Dashboard, under Client IDs.
+Note that you do not have to configure the OAuth flow in the Supabase Dashboard to sign in with Google inside Chrome extensions.
+
+# Signing users in
+Chrome Extensions
+Using native sign in for Chrome extensions#
+Similar to the native sign in for Android, you can use the Chrome browser's identity APIs to launch an authentication flow.
+
+First, you need to configure your manifest.json file like so:
+
+{
+  "permissions": ["identity"],
+  "oauth2": {
+    "client_id": "<client ID>",
+    "scopes": ["openid", "email", "profile"]
+  }
+}
+
+Then you should call the chrome.identity.launchWebAuthFlow() function to trigger the sign in flow. On success, call the supabase.auth.signInWithIdToken() function to complete sign in with your Supabase project.
+
+const manifest = chrome.runtime.getManifest()
+
+const url = new URL('https://accounts.google.com/o/oauth2/auth')
+
+url.searchParams.set('client_id', manifest.oauth2.client_id)
+url.searchParams.set('response_type', 'id_token')
+url.searchParams.set('access_type', 'offline')
+url.searchParams.set('redirect_uri', `https://${chrome.runtime.id}.chromiumapp.org`)
+url.searchParams.set('scope', manifest.oauth2.scopes.join(' '))
+
+chrome.identity.launchWebAuthFlow(
+  {
+    url: url.href,
+    interactive: true,
+  },
+  async (redirectedTo) => {
+    if (chrome.runtime.lastError) {
+      // auth was not successful
+    } else {
+      // auth was successful, extract the ID token from the redirectedTo URL
+      const url = new URL(redirectedTo)
+      const params = new URLSearchParams(url.hash)
+
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: params.get('id_token'),
+      })
+    }
+  }
+)
+
+# Google consent screen
+By default, the Google consent screen shows the root domain of the callback URL, where Google will send the authentication response. With Supabase Auth, it is your Supabase project's domain (https://<your-project-ref>.supabase.co).
+
+If that is not preferable, you can use a Custom Domain with your Supabase project. You can use it as your project's domain when creating the Supabase client in your application and initiating the authentication flow. It will then show up in the Google consent screen. If you want your app name and the logo on the consent screen, you must submit your app to Google for verification.
+
+

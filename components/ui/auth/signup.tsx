@@ -1,7 +1,8 @@
 "use client";
 
-import { useSignUp } from "@clerk/clerk-react";
+import { useAuth } from "./clerk-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -13,10 +14,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useId, useState } from "react";
+import { Cross2Icon } from "@radix-ui/react-icons";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 export function SignupDialog() {
   const id = useId();
-  const { isLoaded, signUp, setActive } = useSignUp();
+  const { isLoaded, signUp } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -25,6 +28,7 @@ export function SignupDialog() {
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,24 +39,31 @@ export function SignupDialog() {
       setIsLoading(true);
       setError("");
       
-      const fullName = `${firstName} ${lastName}`.trim();
+      // Validate password
+      if (password.length < 6) {
+        setError("Password must be at least 6 characters");
+        setIsLoading(false);
+        return;
+      }
       
       // Start the sign up process
-      await signUp.create({
-        emailAddress: email,
-        password,
-        firstName,
-        lastName,
-      });
+      const result = await signUp(email, password, firstName, lastName);
 
-      // Send the email verification code
-      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-      
-      // Change UI to show verification code input
-      setPendingVerification(true);
+      if (result.status === "complete") {
+        // Sign up successful
+        setIsSuccess(true);
+        // Close dialog after a short delay
+        setTimeout(() => {
+          const closeButton = document.querySelector('[aria-label="Close"]') as HTMLButtonElement;
+          if (closeButton) closeButton.click();
+        }, 1500);
+      } else {
+        // For demo purposes, we'll simulate email verification
+        setPendingVerification(true);
+      }
     } catch (err: any) {
       console.error(err);
-      setError(err.errors?.[0]?.message || "An error occurred during sign up");
+      setError(err.message || "An error occurred during sign up");
     } finally {
       setIsLoading(false);
     }
@@ -67,22 +78,23 @@ export function SignupDialog() {
       setIsLoading(true);
       setError("");
       
-      // Attempt to verify the email address
-      const completeSignUp = await signUp.attemptEmailAddressVerification({
-        code,
-      });
+      // For demo purposes, we'll simulate verification
+      // In a real implementation, you would verify the code with your backend
       
-      if (completeSignUp.status !== "complete") {
-        // The status can also be `abandoned` or `missing_requirements`
-        setError("Verification failed. Please try again.");
-        return;
+      if (code === "123456") {
+        // Verification successful
+        setIsSuccess(true);
+        // Close dialog after a short delay
+        setTimeout(() => {
+          const closeButton = document.querySelector('[aria-label="Close"]') as HTMLButtonElement;
+          if (closeButton) closeButton.click();
+        }, 1500);
+      } else {
+        setError("Invalid verification code. Try 123456 for demo.");
       }
-      
-      // Sign up is complete, set the user session
-      await setActive({ session: completeSignUp.createdSessionId });
     } catch (err: any) {
       console.error(err);
-      setError(err.errors?.[0]?.message || "An error occurred during verification");
+      setError(err.message || "An error occurred during verification");
     } finally {
       setIsLoading(false);
     }
@@ -90,17 +102,32 @@ export function SignupDialog() {
 
   // Handle Google OAuth
   const handleGoogleSignUp = async () => {
-    if (!isLoaded) return;
-    
     try {
-      // This will open a popup with Google OAuth
-      await signUp.authenticateWithRedirect({
-        strategy: "oauth_google",
-        redirectUrl: chrome.runtime.getURL("oauth-callback.html"),
-        redirectUrlComplete: chrome.runtime.getURL("index.html"),
-      });
-    } catch (err) {
+      setIsLoading(true);
+      setError("");
+      
+      // For demo purposes, we'll simulate a successful Google sign-up
+      // In a real implementation, you would integrate with Google OAuth
+      
+      // Generate fake user data
+      const email = "user" + Math.floor(Math.random() * 1000) + "@gmail.com";
+      const result = await signUp(email, "google_oauth_token", "Google", "User");
+      
+      if (result.status === "complete") {
+        setIsSuccess(true);
+        // Close dialog after a short delay
+        setTimeout(() => {
+          const closeButton = document.querySelector('[aria-label="Close"]') as HTMLButtonElement;
+          if (closeButton) closeButton.click();
+        }, 1500);
+      } else {
+        setError(result.error || "Google sign up failed");
+      }
+    } catch (err: any) {
       console.error(err);
+      setError(err.message || "Google sign up failed");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -112,18 +139,16 @@ export function SignupDialog() {
       setIsLoading(true);
       setError("");
       
-      // Create a sign-in with the email address
-      await signUp.create({
-        emailAddress: email,
-        strategy: "email_link",
-        redirectUrl: chrome.runtime.getURL("oauth-callback.html"),
-      });
+      // For demo purposes, we'll simulate sending a magic link
+      // In a real implementation, you would send an email with a magic link
       
-      // Show a success message or UI change
-      // You might want to show a "Check your email" message
+      // Show a success message
+      setError("");
+      alert(`Magic link sent to ${email}! (This is a demo, no actual email is sent)`);
+      
     } catch (err: any) {
       console.error(err);
-      setError(err.errors?.[0]?.message || "Failed to send magic link");
+      setError(err.message || "Failed to send magic link");
     } finally {
       setIsLoading(false);
     }
@@ -134,61 +159,95 @@ export function SignupDialog() {
       <DialogTrigger asChild>
         <Button variant="outline">Sign up</Button>
       </DialogTrigger>
-      <DialogContent>
-        <div className="flex flex-col items-center gap-2">
+      <DialogContent className="w-[350px] p-6">
+        <div className="flex justify-end">
+          <DialogPrimitive.Close className="group absolute right-3 top-3 flex size-7 items-center justify-center rounded-lg outline-offset-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring/70 disabled:pointer-events-none">
+            <Cross2Icon
+              width={16}
+              height={16}
+              strokeWidth={2}
+              className="opacity-60 transition-opacity group-hover:opacity-100"
+            />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        </div>
+        
+        <div className="flex flex-col items-center gap-2 mb-4">
           <div
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border"
             aria-hidden="true"
           >
-            <svg
-              className="stroke-zinc-800 dark:stroke-zinc-100"
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 32 32"
-              aria-hidden="true"
-            >
-              <circle cx="16" cy="16" r="12" fill="none" strokeWidth="8" />
-            </svg>
+            <img
+              src="/icon.png"
+              alt="SuperPrompt Logo"
+              className="w-8 h-8"
+            />
           </div>
           <DialogHeader>
-            <DialogTitle className="sm:text-center">Sign up SuperPrompt</DialogTitle>
-            <DialogDescription className="sm:text-center">
-              Sign up and get 40 free credits - no credit card required.
+            <DialogTitle className="text-center text-xl">Create an account</DialogTitle>
+            <DialogDescription className="text-center text-sm">
+              Sign up to get started with SuperPrompt
             </DialogDescription>
           </DialogHeader>
         </div>
 
         {error && (
-          <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md">
+          <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md mb-4">
             {error}
           </div>
         )}
 
-        {!pendingVerification ? (
-          <>
+        {isSuccess && (
+          <div className="bg-green-500/15 text-green-500 text-sm p-3 rounded-md mb-4">
+            Successfully signed up!
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-base font-medium mb-2">Connect</h3>
             <Button 
               variant="outline" 
-              className="w-full"
+              className="w-full flex items-center justify-center gap-2"
               onClick={handleGoogleSignUp}
               disabled={!isLoaded || isLoading}
             >
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335"
+                />
+              </svg>
               Continue with Google
             </Button>
+          </div>
 
-            <div className="flex items-center gap-3 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-              <span className="text-xs text-muted-foreground">Or</span>
-            </div>
+          <div className="flex items-center gap-3 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+            <span className="text-xs text-muted-foreground">Or</span>
+          </div>
 
+          <div>
+            <h3 className="text-base font-medium mb-2">Magic Link</h3>
+            <p className="text-sm text-muted-foreground mb-2">
+              Enter your email to receive a Magic Link for secure signup.
+            </p>
             <div className="space-y-2">
-              <Label htmlFor={`${id}-magic-email`}>Magic Link</Label>
-              <DialogDescription className="text-xs mb-2">
-                Enter your email to receive a Magic Link for secure login. If you don't have an account, this will automatically create one for you.
-              </DialogDescription>
               <Input 
                 id={`${id}-magic-email`} 
-                placeholder="hi@yourcompany.com" 
-                type="email" 
+                placeholder="example@mail.com" 
+                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required 
@@ -199,78 +258,19 @@ export function SignupDialog() {
                 onClick={handleMagicLink}
                 disabled={!isLoaded || isLoading || !email}
               >
-                {isLoading ? "Sending..." : "Send Magic Link"}
+                {isLoading ? "Sending..." : "Send"}
               </Button>
             </div>
+          </div>
+        </div>
 
-            <div className="flex items-center gap-3 before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-              <span className="text-xs text-muted-foreground">Or</span>
-            </div>
-
-            <form className="space-y-5" onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor={`${id}-first-name`}>First name</Label>
-                    <Input 
-                      id={`${id}-first-name`} 
-                      placeholder="John" 
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      required 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`${id}-last-name`}>Last name</Label>
-                    <Input 
-                      id={`${id}-last-name`} 
-                      placeholder="Doe" 
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      required 
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`${id}-email`}>Email</Label>
-                  <Input 
-                    id={`${id}-email`} 
-                    placeholder="hi@yourcompany.com" 
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`${id}-password`}>Password</Label>
-                  <Input
-                    id={`${id}-password`}
-                    placeholder="Enter your password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <Button 
-                type="submit" 
-                className="w-full"
-                disabled={!isLoaded || isLoading}
-              >
-                {isLoading ? "Signing up..." : "Sign up"}
-              </Button>
-            </form>
-          </>
-        ) : (
-          <form className="space-y-5" onSubmit={handleVerify}>
+        {pendingVerification && (
+          <form className="space-y-5 mt-4" onSubmit={handleVerify}>
             <div className="space-y-2">
               <Label htmlFor={`${id}-verification-code`}>Verification Code</Label>
               <DialogDescription className="text-xs mb-2">
                 We've sent a verification code to your email. Please enter it below.
+                (For demo, use code: 123456)
               </DialogDescription>
               <Input
                 id={`${id}-verification-code`}
@@ -280,23 +280,82 @@ export function SignupDialog() {
                 required
               />
             </div>
-            <Button 
-              type="submit" 
-              className="w-full"
-              disabled={isLoading}
-            >
-              {isLoading ? "Verifying..." : "Verify Email"}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Verifying..." : "Verify"}
             </Button>
           </form>
         )}
 
-        <p className="text-center text-xs text-muted-foreground">
-          By signing up you agree to our{" "}
-          <a className="underline hover:no-underline" href="#">
-            Terms
-          </a>
-          .
-        </p>
+        {!pendingVerification && (
+          <form className="space-y-5 mt-4" onSubmit={handleSubmit}>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-first-name`}>First name</Label>
+                <Input
+                  id={`${id}-first-name`}
+                  placeholder="John"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-last-name`}>Last name</Label>
+                <Input
+                  id={`${id}-last-name`}
+                  placeholder="Doe"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${id}-email`}>Email</Label>
+              <Input
+                id={`${id}-email`}
+                placeholder="example@mail.com"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${id}-password`}>Password</Label>
+              <Input
+                id={`${id}-password`}
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                Password must be at least 6 characters long
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox id={`${id}-terms`} required />
+              <label
+                htmlFor={`${id}-terms`}
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                I agree to the{" "}
+                <a href="#" className="text-primary hover:underline">
+                  terms of service
+                </a>{" "}
+                and{" "}
+                <a href="#" className="text-primary hover:underline">
+                  privacy policy
+                </a>
+              </label>
+            </div>
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Creating account..." : "Create account"}
+            </Button>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

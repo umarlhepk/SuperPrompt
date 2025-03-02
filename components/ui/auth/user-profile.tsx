@@ -1,11 +1,11 @@
 "use client";
 
-import { useUser, useAuth } from "@clerk/clerk-react";
+import { useAuth } from "./clerk-provider";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "./auth-context";
 
 export function UserProfile() {
-  const { user } = useUser();
+  const { userInfo } = useAuth();
   const { signOut } = useAuth();
   const { userName, userEmail } = useAuthContext();
 
@@ -18,23 +18,23 @@ export function UserProfile() {
         });
       });
       
-      // Sign out from Clerk
+      // Sign out from auth provider
       await signOut();
     } catch (error) {
       console.error("Error signing out:", error);
     }
   };
 
-  if (!user) {
+  if (!userInfo) {
     return null;
   }
 
   return (
     <div className="p-4 border rounded-lg">
       <div className="flex items-center gap-4 mb-4">
-        {user.imageUrl ? (
+        {userInfo.imageUrl ? (
           <img 
-            src={user.imageUrl} 
+            src={userInfo.imageUrl} 
             alt={userName || "User"} 
             className="w-12 h-12 rounded-full"
           />
