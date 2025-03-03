@@ -31,6 +31,7 @@ export default defineConfig({
     ],
     host_permissions: [
       "https://*.supabase.co/*",
+      "https://*.googleapis.com/*",
       "<all_urls>"
     ],
     oauth2: {
@@ -51,7 +52,8 @@ export default defineConfig({
         resources: ['oauth-callback.html'],
         matches: ['https://*.google.com/*', 'https://*.googleusercontent.com/*', 'https://*.chromiumapp.org/*', '<all_urls>']
       }
-    ]
+    ],
+    key: env.VITE_EXTENSION_KEY // Include extension key if available for consistent extension ID
   },
   publicDir: 'public',
   modules: ['@wxt-dev/auto-icons'],

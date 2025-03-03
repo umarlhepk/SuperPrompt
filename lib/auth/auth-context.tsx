@@ -65,59 +65,93 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signInWithGoogle = async () => {
-    try {
-      setIsLoading(true);
-      clearError();
-      
-      console.log('Starting Google authentication with chrome.identity.getAuthToken');
-      
-      // Use chrome.identity.getAuthToken which is the recommended approach for Chrome extensions
-      chrome.identity.getAuthToken({ interactive: true }, async (token) => {
-        if (chrome.runtime.lastError) {
-          console.error('Chrome identity error:', chrome.runtime.lastError);
-          setError(`Google auth error: ${chrome.runtime.lastError.message}`);
-          setIsLoading(false);
-          return;
-        }
+    return new Promise<void>((resolve, reject) => {
+      try {
+        setIsLoading(true);
+        clearError();
         
-        if (!token) {
-          console.error('No token returned from chrome.identity.getAuthToken');
-          setError('Google auth error: No token returned');
-          setIsLoading(false);
-          return;
-        }
+        console.log('Starting Google authentication with chrome.identity.getAuthToken');
         
-        console.log('Successfully obtained auth token from Chrome identity');
-        
-        try {
-          // Exchange the Google OAuth token for a Supabase session
-          const { data, error: signInError } = await supabase.auth.signInWithIdToken({
-            provider: 'google',
-            token,
-          });
-          
-          if (signInError) {
-            console.error('Supabase sign in error:', signInError);
-            setError(`Supabase auth error: ${signInError.message}`);
+        // Use chrome.identity.getAuthToken which is the recommended approach for Chrome extensions
+        chrome.identity.getAuthToken({ interactive: true }, async (token) => {
+          if (chrome.runtime.lastError) {
+            const errorMessage = chrome.runtime.lastError.message || 'Unknown Chrome identity error';
+            console.error('Chrome identity error:', chrome.runtime.lastError);
+            setError(`Google auth error: ${errorMessage}`);
             setIsLoading(false);
+            reject(new Error(errorMessage));
             return;
           }
           
-          console.log('Successfully signed in with Google via Supabase');
-          setSession(data.session);
-          setUser(data.user);
-          setIsLoading(false);
-        } catch (exchangeError) {
-          console.error('Error exchanging token with Supabase:', exchangeError);
-          setError(`Error exchanging token: ${exchangeError instanceof Error ? exchangeError.message : String(exchangeError)}`);
-          setIsLoading(false);
-        }
-      });
-    } catch (error) {
-      console.error('Unexpected error in signInWithGoogle:', error);
-      setError(`Unexpected error: ${error instanceof Error ? error.message : String(error)}`);
-      setIsLoading(false);
-    }
+          if (!token) {
+            const errorMessage = 'No token returned from chrome.identity.getAuthToken';
+            console.error(errorMessage);
+            setError('Google auth error: No token returned');
+            setIsLoading(false);
+            reject(new Error(errorMessage));
+            return;
+          }
+          
+          console.log('Successfully obtained auth token from Chrome identity');
+          
+          try {
+            // Get user info from Google using the access token
+            const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            
+            if (!userInfoResponse.ok) {
+              throw new Error(`Failed to get user info: ${userInfoResponse.statusText}`);
+            }
+            
+            const userInfo = await userInfoResponse.json();
+            console.log('Got user info from Google:', userInfo);
+            
+            // Create a custom sign-in with Supabase using the email from Google
+            if (!userInfo.email) {
+              throw new Error('No email found in Google user info');
+            }
+            
+            // Sign in with Supabase using the email from Google
+            const { data, error: signInError } = await supabase.auth.signInWithOAuth({
+              provider: 'google',
+              options: {
+                redirectTo: chrome.identity.getRedirectURL(),
+                queryParams: {
+                  access_token: token
+                }
+              }
+            });
+            
+            if (signInError) {
+              console.error('Supabase sign in error:', signInError);
+              setError(`Supabase auth error: ${signInError.message}`);
+              setIsLoading(false);
+              reject(signInError);
+              return;
+            }
+            
+            console.log('Successfully initiated OAuth flow with Supabase:', data);
+            
+            // The session will be picked up by the onAuthStateChange listener
+            setIsLoading(false);
+            resolve();
+          } catch (exchangeError) {
+            console.error('Error during authentication flow:', exchangeError);
+            const errorMessage = exchangeError instanceof Error ? exchangeError.message : String(exchangeError);
+            setError(`Authentication error: ${errorMessage}`);
+            setIsLoading(false);
+            reject(exchangeError);
+          }
+        });
+      } catch (error) {
+        console.error('Unexpected error in signInWithGoogle:', error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        setError(`Unexpected error: ${errorMessage}`);
+        setIsLoading(false);
+        reject(error);
+      }
+    });
   };
 
   const signOut = async () => {

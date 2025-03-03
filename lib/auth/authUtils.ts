@@ -12,19 +12,19 @@ export async function getAuthToken(): Promise<string | null> {
         return;
       }
       
-      if (response.error) {
+      if (response?.error) {
         reject(new Error(response.error));
         return;
       }
       
-      resolve(response.token);
+      resolve(response?.token || null);
     });
   });
 }
 
 /**
  * Check if the user is authenticated
- * @returns Promise that resolves to a boolean indicating if the user is authenticated
+ * @returns Promise that resolves to true if the user is authenticated
  */
 export async function isAuthenticated(): Promise<boolean> {
   try {
@@ -38,11 +38,10 @@ export async function isAuthenticated(): Promise<boolean> {
 
 /**
  * Sign in with Google
- * @returns Promise that resolves to the sign in result
+ * @returns Promise that resolves to the result of the sign in
  */
 export async function signInWithGoogle(): Promise<{
   success: boolean;
-  data?: any;
   error?: string;
 }> {
   return new Promise((resolve) => {
@@ -55,14 +54,14 @@ export async function signInWithGoogle(): Promise<{
         return;
       }
       
-      resolve(response);
+      resolve(response || { success: false, error: 'No response from background script' });
     });
   });
 }
 
 /**
  * Sign out the current user
- * @returns Promise that resolves to the sign out result
+ * @returns Promise that resolves to the result of the sign out
  */
 export async function signOut(): Promise<{
   success: boolean;
@@ -78,7 +77,7 @@ export async function signOut(): Promise<{
         return;
       }
       
-      resolve(response);
+      resolve(response || { success: false, error: 'No response from background script' });
     });
   });
 }

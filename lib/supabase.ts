@@ -9,117 +9,42 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.error('Missing Supabase environment variables');
 }
 
+// Custom storage implementation for Chrome extension
+const chromeStorageAdapter = {
+  getItem: (key: string): Promise<string | null> => {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([key], (result) => {
+        console.log(`Retrieved from storage: ${key}`, result[key] ? 'found' : 'not found');
+        resolve(result[key] || null);
+      });
+    });
+  },
+  setItem: (key: string, value: string): Promise<void> => {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [key]: value }, () => {
+        console.log(`Saved to storage: ${key}`);
+        resolve();
+      });
+    });
+  },
+  removeItem: (key: string): Promise<void> => {
+    return new Promise((resolve) => {
+      chrome.storage.local.remove([key], () => {
+        console.log(`Removed from storage: ${key}`);
+        resolve();
+      });
+    });
+  },
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    storage: {
-      getItem: (key) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.get([key], (result) => {
-            resolve(result[key] || null);
-          });
-        });
-      },
-      setItem: (key, value) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.set({ [key]: value }, () => {
-            resolve(undefined);
-          });
-        });
-      },
-      removeItem: (key) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.remove([key], () => {
-            resolve(undefined);
-          });
-        });
-      },
-    },
+    detectSessionInUrl: true,
+    storage: chromeStorageAdapter,
   },
 });
-
-/**
- * Sign in with Google using Chrome extension's identity API
- */
-export async function signInWithGoogle(): Promise<{
-  data: any;
-  error: Error | null;
-}> {
-  try {
-    const manifest = chrome.runtime.getManifest();
-    
-    // Check if oauth2 is defined in the manifest
-    if (!manifest.oauth2 || !manifest.oauth2.client_id || !manifest.oauth2.scopes) {
-      return { 
-        data: null, 
-        error: new Error('OAuth2 configuration missing in manifest') 
-      };
-    }
-    
-    // Get the extension ID
-    const extensionId = chrome.runtime.id;
-    // Create the proper redirect URI format for Chrome extensions
-    // This MUST match exactly what's configured in Google Cloud Console
-    const redirectUri = `https://${extensionId}.chromiumapp.org/`;
-    
-    const url = new URL('https://accounts.google.com/o/oauth2/auth');
-    url.searchParams.set('client_id', manifest.oauth2.client_id);
-    url.searchParams.set('response_type', 'id_token');
-    url.searchParams.set('access_type', 'offline');
-    url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('scope', manifest.oauth2.scopes.join(' '));
-    url.searchParams.set('prompt', 'consent');
-    url.searchParams.set('nonce', Math.random().toString(36).substring(2, 15));
-    
-    console.log('Auth URL:', url.href);
-    console.log('Redirect URI:', redirectUri);
-    
-    return new Promise((resolve) => {
-      chrome.identity.launchWebAuthFlow(
-        {
-          url: url.href,
-          interactive: true,
-        },
-        async (redirectedTo) => {
-          if (chrome.runtime.lastError) {
-            const error = new Error(chrome.runtime.lastError.message || 'Chrome identity error');
-            console.error('Auth error:', error);
-            resolve({ data: null, error });
-          } else if (!redirectedTo) {
-            console.error('No redirect URL returned');
-            resolve({ data: null, error: new Error('No redirect URL returned') });
-          } else {
-            try {
-              console.log('Redirected to:', redirectedTo);
-              // Extract the ID token from the redirected URL
-              const url = new URL(redirectedTo);
-              const params = new URLSearchParams(url.hash.substring(1)); // Remove the leading '#'
-              const idToken = params.get('id_token');
-              
-              if (!idToken) {
-                resolve({ data: null, error: new Error('No ID token found in redirect URL') });
-                return;
-              }
-              
-              // Sign in to Supabase with the Google ID token
-              const { data, error } = await supabase.auth.signInWithIdToken({
-                provider: 'google',
-                token: idToken,
-              });
-              
-              resolve({ data, error });
-            } catch (error) {
-              resolve({ data: null, error: error instanceof Error ? error : new Error(String(error)) });
-            }
-          }
-        }
-      );
-    });
-  } catch (error) {
-    return { data: null, error: error instanceof Error ? error : new Error(String(error)) };
-  }
-}
 
 /**
  * Get the current user session
@@ -133,4 +58,12 @@ export async function getSession() {
  */
 export async function signOut() {
   return supabase.auth.signOut();
+}
+
+/**
+ * Check if a user is currently authenticated
+ */
+export async function isAuthenticated(): Promise<boolean> {
+  const { data } = await getSession();
+  return !!data.session;
 } 
