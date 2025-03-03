@@ -1,6 +1,6 @@
-// API handler for Clerk operations
+// API handler for Supabase operations
 import { defineUnlistedScript } from 'wxt/sandbox';
-import { getUser, updateUser, getUsers, deleteUser } from '../lib/clerk-api';
+import { supabase } from '../lib/supabase';
 
 export default defineUnlistedScript(() => {
   console.log('API handler running');
@@ -13,13 +13,46 @@ export default defineUnlistedScript(() => {
         
         // User operations
         if (message.endpoint === 'getUser') {
-          response = await getUser(message.userId);
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', message.userId)
+            .single();
+            
+          if (error) throw error;
+          response = data;
         } else if (message.endpoint === 'updateUser') {
-          response = await updateUser(message.userId, message.data);
+          const { data, error } = await supabase
+            .from('profiles')
+            .update(message.data)
+            .eq('id', message.userId)
+            .select()
+            .single();
+            
+          if (error) throw error;
+          response = data;
         } else if (message.endpoint === 'getUsers') {
-          response = await getUsers(message.limit, message.offset);
+          const query = supabase
+            .from('profiles')
+            .select('*');
+            
+          if (message.limit) {
+            query.limit(message.limit);
+          }
+          
+          if (message.offset) {
+            query.range(message.offset, message.offset + (message.limit || 10) - 1);
+          }
+          
+          const { data, error } = await query;
+          if (error) throw error;
+          response = data;
         } else if (message.endpoint === 'deleteUser') {
-          response = await deleteUser(message.userId);
+          // Note: In most cases, you shouldn't delete users directly
+          // Instead, deactivate them or use Supabase Auth admin APIs
+          const { error } = await supabase.auth.admin.deleteUser(message.userId);
+          if (error) throw error;
+          response = { success: true };
         } else {
           throw new Error(`Unknown endpoint: ${message.endpoint}`);
         }

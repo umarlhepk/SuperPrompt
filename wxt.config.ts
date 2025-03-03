@@ -30,14 +30,11 @@ export default defineConfig({
       'activeTab'
     ],
     host_permissions: [
-      "https://*.clerk.accounts.dev/*",
-      "https://clerk.com/*",
-      "https://*.clerk.com/*",
       "https://*.supabase.co/*",
       "<all_urls>"
     ],
     oauth2: {
-      client_id: env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID',
+      client_id: env.VITE_GOOGLE_CLIENT_ID || '812038812897-38cf3v68953gk4top6l8scqqljb4b4k5.apps.googleusercontent.com',
       scopes: [
         'https://www.googleapis.com/auth/userinfo.email',
         'https://www.googleapis.com/auth/userinfo.profile',
@@ -45,7 +42,7 @@ export default defineConfig({
       ],
     },
     content_security_policy: {
-      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://clerk.accounts.dev https://clerk.com https://accounts.clerk.dev https://api.clerk.dev https://touched-stallion-47.clerk.accounts.dev https://*.supabase.co; img-src 'self' https://img.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
+      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
     },
     web_accessible_resources: [
       {
@@ -58,8 +55,6 @@ export default defineConfig({
   modules: ['@wxt-dev/auto-icons'],
   vite: () => ({
     define: {
-      'process.env.VITE_CLERK_PUBLISHABLE_KEY': JSON.stringify(env.VITE_CLERK_PUBLISHABLE_KEY),
-      'process.env.VITE_CLERK_SECRET_KEY': JSON.stringify(env.VITE_CLERK_SECRET_KEY),
       'process.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL),
       'process.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(env.VITE_SUPABASE_ANON_KEY),
       'process.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify(env.VITE_GOOGLE_CLIENT_ID),
