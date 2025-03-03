@@ -38,16 +38,18 @@ export default defineConfig({
       scopes: [
         'https://www.googleapis.com/auth/userinfo.email',
         'https://www.googleapis.com/auth/userinfo.profile',
-        'openid'
+        'openid',
+        'email',
+        'profile'
       ],
     },
     content_security_policy: {
-      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
+      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://accounts.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
     },
     web_accessible_resources: [
       {
         resources: ['oauth-callback.html'],
-        matches: ['<all_urls>']
+        matches: ['https://*.google.com/*', 'https://*.googleusercontent.com/*', 'https://*.chromiumapp.org/*', '<all_urls>']
       }
     ]
   },

@@ -57,12 +57,23 @@ export async function signInWithGoogle(): Promise<{
       };
     }
     
+    // Get the extension ID
+    const extensionId = chrome.runtime.id;
+    // Create the proper redirect URI format for Chrome extensions
+    // This MUST match exactly what's configured in Google Cloud Console
+    const redirectUri = `https://${extensionId}.chromiumapp.org/`;
+    
     const url = new URL('https://accounts.google.com/o/oauth2/auth');
     url.searchParams.set('client_id', manifest.oauth2.client_id);
     url.searchParams.set('response_type', 'id_token');
     url.searchParams.set('access_type', 'offline');
-    url.searchParams.set('redirect_uri', `https://${chrome.runtime.id}.chromiumapp.org`);
+    url.searchParams.set('redirect_uri', redirectUri);
     url.searchParams.set('scope', manifest.oauth2.scopes.join(' '));
+    url.searchParams.set('prompt', 'consent');
+    url.searchParams.set('nonce', Math.random().toString(36).substring(2, 15));
+    
+    console.log('Auth URL:', url.href);
+    console.log('Redirect URI:', redirectUri);
     
     return new Promise((resolve) => {
       chrome.identity.launchWebAuthFlow(
@@ -73,11 +84,14 @@ export async function signInWithGoogle(): Promise<{
         async (redirectedTo) => {
           if (chrome.runtime.lastError) {
             const error = new Error(chrome.runtime.lastError.message || 'Chrome identity error');
+            console.error('Auth error:', error);
             resolve({ data: null, error });
           } else if (!redirectedTo) {
+            console.error('No redirect URL returned');
             resolve({ data: null, error: new Error('No redirect URL returned') });
           } else {
             try {
+              console.log('Redirected to:', redirectedTo);
               // Extract the ID token from the redirected URL
               const url = new URL(redirectedTo);
               const params = new URLSearchParams(url.hash.substring(1)); // Remove the leading '#'
