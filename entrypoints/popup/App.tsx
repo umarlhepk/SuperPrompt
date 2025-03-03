@@ -459,7 +459,7 @@ const App = () => {
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   
   // Get auth state from context
-  const { isAuthenticated, isLoading: authLoading, error: authError } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, error: authError, clearError } = useAuth();
 
   // Check if user has used extension before
   useEffect(() => {
@@ -663,11 +663,7 @@ const App = () => {
             variant="ghost" 
             size="icon" 
             className="h-5 w-5 ml-auto" 
-            onClick={() => {
-              // We can't directly clear the error since it's in the context
-              // Refreshing the page is one way to handle this
-              window.location.reload();
-            }}
+            onClick={clearError}
           >
             <X size={12} />
           </Button>
