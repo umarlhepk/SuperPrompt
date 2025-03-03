@@ -15,6 +15,7 @@ const chromeStorageAdapter = {
   getItem: async (key: string): Promise<string | null> => {
     return new Promise((resolve) => {
       chrome.storage.local.get([key], (result) => {
+        console.log(`Retrieved from storage: ${key}`, result[key] ? 'found' : 'not found');
         resolve(result[key] || null);
       });
     });
@@ -22,6 +23,7 @@ const chromeStorageAdapter = {
   setItem: async (key: string, value: string): Promise<void> => {
     return new Promise((resolve) => {
       chrome.storage.local.set({ [key]: value }, () => {
+        console.log(`Saved to storage: ${key}`);
         resolve();
       });
     });
@@ -29,6 +31,7 @@ const chromeStorageAdapter = {
   removeItem: async (key: string): Promise<void> => {
     return new Promise((resolve) => {
       chrome.storage.local.remove([key], () => {
+        console.log(`Removed from storage: ${key}`);
         resolve();
       });
     });

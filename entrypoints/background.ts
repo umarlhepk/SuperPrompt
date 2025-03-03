@@ -35,9 +35,9 @@ export default defineBackground(() => {
       return true; // Keep the message channel open for the async response
     }
     
-    // Handle get auth token requests
-    if (message.type === 'GET_AUTH_TOKEN') {
-      handleGetAuthToken(sendResponse);
+    // Handle web auth flow requests
+    if (message.type === 'LAUNCH_WEB_AUTH_FLOW') {
+      handleWebAuthFlow(message.options, sendResponse);
       return true; // Keep the message channel open for the async response
     }
   });
@@ -47,56 +47,76 @@ export default defineBackground(() => {
     try {
       console.log('Background: Starting Google sign in process');
       
-      // Get Google auth token
-      chrome.identity.getAuthToken({ interactive: true }, async (token) => {
+      // Get the client ID from the manifest
+      const manifest = chrome.runtime.getManifest();
+      const clientId = manifest.oauth2?.client_id;
+      
+      if (!clientId) {
+        console.error('Missing OAuth2 client ID in manifest');
+        sendResponse({ 
+          success: false, 
+          error: 'Missing OAuth2 client ID in manifest' 
+        });
+        return;
+      }
+      
+      // Generate a random nonce for security
+      const nonce = Math.random().toString(36).substring(2, 10);
+      console.log('Generated nonce for authentication');
+      
+      // Create the auth URL with the correct parameters to get an ID token
+      const redirectURL = chrome.identity.getRedirectURL();
+      console.log('Using redirect URL:', redirectURL);
+      
+      const authURL = new URL('https://accounts.google.com/o/oauth2/auth');
+      authURL.searchParams.append('client_id', clientId);
+      authURL.searchParams.append('response_type', 'id_token');
+      authURL.searchParams.append('redirect_uri', redirectURL);
+      authURL.searchParams.append('scope', 'openid email profile');
+      authURL.searchParams.append('nonce', nonce);
+      
+      console.log('Launching web auth flow with URL:', authURL.toString());
+      
+      // Launch the web auth flow to get the ID token
+      chrome.identity.launchWebAuthFlow({
+        url: authURL.toString(),
+        interactive: true
+      }, async (responseUrl) => {
         if (chrome.runtime.lastError) {
-          console.error('Chrome identity error:', chrome.runtime.lastError);
+          console.error('Web auth flow error:', chrome.runtime.lastError);
           sendResponse({ 
             success: false, 
-            error: chrome.runtime.lastError.message || 'Failed to get auth token' 
+            error: chrome.runtime.lastError.message || 'Failed to launch web auth flow' 
           });
           return;
         }
         
-        if (!token) {
-          console.error('No token returned from chrome.identity.getAuthToken');
+        if (!responseUrl) {
+          console.error('No response URL returned from auth flow');
           sendResponse({ 
             success: false, 
-            error: 'No token returned from Google authentication' 
+            error: 'No response URL returned from auth flow' 
           });
           return;
         }
-        
-        console.log('Background: Successfully obtained Google auth token');
         
         try {
-          // Get user info from Google
-          const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${token}` }
-          });
+          // Extract the ID token from the response URL
+          const url = new URL(responseUrl);
+          const hashParams = new URLSearchParams(url.hash.substring(1));
+          const idToken = hashParams.get('id_token');
           
-          if (!userInfoResponse.ok) {
-            throw new Error(`Failed to get user info: ${userInfoResponse.statusText}`);
+          if (!idToken) {
+            throw new Error('No ID token found in response URL');
           }
           
-          const userInfo = await userInfoResponse.json();
-          console.log('Background: Got user info from Google:', userInfo.email);
+          console.log('Successfully extracted ID token from response URL');
           
-          // Get ID token info
-          const tokenInfoResponse = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${token}`);
-          
-          if (!tokenInfoResponse.ok) {
-            throw new Error(`Failed to get token info: ${tokenInfoResponse.statusText}`);
-          }
-          
-          const tokenInfo = await tokenInfoResponse.json();
-          console.log('Background: Got token info from Google');
-          
-          // Sign in with Supabase using ID token
+          // Sign in with Supabase using the ID token
           const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'google',
-            token,
-            nonce: Math.random().toString(36).substring(2, 10), // Generate a random nonce
+            token: idToken,
+            nonce: nonce,
           });
           
           if (error) {
@@ -177,37 +197,41 @@ export default defineBackground(() => {
     }
   }
 
-  // Handle get auth token
-  function handleGetAuthToken(sendResponse: (response: any) => void) {
+  // Handle web auth flow
+  function handleWebAuthFlow(options: any, sendResponse: (response: any) => void) {
     try {
-      console.log('Background: Getting auth token');
+      console.log('Background: Launching web auth flow with URL:', options.url);
       
-      chrome.identity.getAuthToken({ interactive: false }, (token) => {
+      chrome.identity.launchWebAuthFlow({
+        url: options.url,
+        interactive: options.interactive || false
+      }, (responseUrl) => {
         if (chrome.runtime.lastError) {
-          console.error('Chrome identity error:', chrome.runtime.lastError);
+          console.error('launchWebAuthFlow error:', chrome.runtime.lastError);
           sendResponse({ 
             success: false, 
-            error: chrome.runtime.lastError.message || 'Chrome identity error',
-            token: null
+            error: chrome.runtime.lastError.message || 'Failed to launch web auth flow' 
           });
           return;
         }
         
-        if (!token) {
-          console.log('No token available, user may need to authenticate interactively');
-          sendResponse({ success: false, error: 'No token available', token: null });
+        if (!responseUrl) {
+          console.error('No response URL returned from auth flow');
+          sendResponse({ 
+            success: false, 
+            error: 'No response URL returned from auth flow' 
+          });
           return;
         }
         
-        console.log('Successfully got auth token');
-        sendResponse({ success: true, token });
+        console.log('Background: Got response URL from auth flow');
+        sendResponse({ success: true, responseUrl });
       });
     } catch (error) {
-      console.error('Error in handleGetAuthToken:', error);
+      console.error('Error in handleWebAuthFlow:', error);
       sendResponse({ 
         success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error getting auth token',
-        token: null
+        error: error instanceof Error ? error.message : 'Unknown error launching web auth flow' 
       });
     }
   }

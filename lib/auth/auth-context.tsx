@@ -69,54 +69,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       clearError();
       
-      console.log('Starting Google authentication with chrome.identity.getAuthToken');
+      console.log('Starting Google authentication with chrome.identity');
       
-      // Get Google auth token
-      const token = await new Promise<string>((resolve, reject) => {
-        chrome.identity.getAuthToken({ interactive: true }, (token) => {
+      // Get the client ID from the manifest
+      const manifest = chrome.runtime.getManifest();
+      const clientId = manifest.oauth2?.client_id;
+      
+      if (!clientId) {
+        throw new Error('Missing OAuth2 client ID in manifest');
+      }
+      
+      console.log('Using client ID:', clientId);
+      
+      // Generate a random nonce for security
+      const nonce = Math.random().toString(36).substring(2, 10);
+      console.log('Generated nonce for authentication');
+      
+      // Create the auth URL with the correct parameters to get an ID token
+      const redirectURL = chrome.identity.getRedirectURL();
+      console.log('Using redirect URL:', redirectURL);
+      
+      const authURL = new URL('https://accounts.google.com/o/oauth2/auth');
+      authURL.searchParams.append('client_id', clientId);
+      authURL.searchParams.append('response_type', 'id_token');
+      authURL.searchParams.append('redirect_uri', redirectURL);
+      authURL.searchParams.append('scope', 'openid email profile');
+      authURL.searchParams.append('nonce', nonce);
+      
+      console.log('Launching web auth flow with URL:', authURL.toString());
+      
+      // Launch the web auth flow to get the ID token
+      const responseUrl = await new Promise<string>((resolve, reject) => {
+        chrome.identity.launchWebAuthFlow({
+          url: authURL.toString(),
+          interactive: true
+        }, (responseUrl) => {
           if (chrome.runtime.lastError) {
-            reject(new Error(chrome.runtime.lastError.message || 'Failed to get auth token'));
+            reject(new Error(chrome.runtime.lastError.message || 'Failed to launch web auth flow'));
             return;
           }
           
-          if (!token) {
-            reject(new Error('No token returned from chrome.identity.getAuthToken'));
+          if (!responseUrl) {
+            reject(new Error('No response URL returned from auth flow'));
             return;
           }
           
-          resolve(token);
+          resolve(responseUrl);
         });
       });
       
-      console.log('Successfully obtained Google auth token');
+      console.log('Got response URL from auth flow');
       
-      // Exchange the token for Google user info to get the ID token
-      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      // Extract the ID token from the response URL
+      const url = new URL(responseUrl);
+      const hashParams = new URLSearchParams(url.hash.substring(1));
+      const idToken = hashParams.get('id_token');
       
-      if (!userInfoResponse.ok) {
-        throw new Error(`Failed to get user info: ${userInfoResponse.statusText}`);
+      if (!idToken) {
+        throw new Error('No ID token found in response URL');
       }
       
-      const userInfo = await userInfoResponse.json();
-      console.log('Got user info from Google:', userInfo.email);
-      
-      // Get ID token from Google
-      const tokenInfoResponse = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${token}`);
-      
-      if (!tokenInfoResponse.ok) {
-        throw new Error(`Failed to get token info: ${tokenInfoResponse.statusText}`);
-      }
-      
-      const tokenInfo = await tokenInfoResponse.json();
-      console.log('Got token info from Google');
+      console.log('Successfully extracted ID token from response URL');
       
       // Sign in with Supabase using the ID token
       const { data, error: signInError } = await supabase.auth.signInWithIdToken({
         provider: 'google',
-        token,
-        nonce: Math.random().toString(36).substring(2, 10), // Generate a random nonce
+        token: idToken,
+        nonce: nonce,
       });
       
       if (signInError) {

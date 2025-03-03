@@ -1,27 +1,30 @@
 import { supabase } from '../supabase';
 
 /**
- * Get the Google auth token from Chrome identity
+ * Launch web auth flow for OAuth authentication
+ * @param url The URL to launch the auth flow with
+ * @param interactive Whether to show UI to the user
+ * @returns Promise that resolves to the response URL
  */
-export async function getAuthToken(interactive = false): Promise<string | null> {
-  console.log(`Requesting auth token (interactive: ${interactive})`);
+export async function launchWebAuthFlow(url: string, interactive: boolean = true): Promise<string | null> {
+  console.log(`Launching web auth flow (interactive: ${interactive})`);
   
-  return new Promise((resolve) => {
-    chrome.identity.getAuthToken({ interactive }, (token) => {
+  return new Promise((resolve, reject) => {
+    chrome.identity.launchWebAuthFlow({ url, interactive }, (responseUrl) => {
       if (chrome.runtime.lastError) {
-        console.error('Error getting auth token:', chrome.runtime.lastError);
+        console.error('Error launching web auth flow:', chrome.runtime.lastError);
+        reject(new Error(chrome.runtime.lastError.message || 'Failed to launch web auth flow'));
+        return;
+      }
+      
+      if (!responseUrl) {
+        console.log('No response URL returned from auth flow');
         resolve(null);
         return;
       }
       
-      if (!token) {
-        console.log('No token available');
-        resolve(null);
-        return;
-      }
-      
-      console.log('Successfully got auth token');
-      resolve(token);
+      console.log('Successfully got response URL from auth flow');
+      resolve(responseUrl);
     });
   });
 }
@@ -54,38 +57,55 @@ export async function signInWithGoogle(): Promise<{ success: boolean; error?: st
   try {
     console.log('Starting Google sign in process');
     
-    // Get auth token from Chrome identity
-    const token = await getAuthToken(true);
+    // Get the client ID from the manifest
+    const manifest = chrome.runtime.getManifest();
+    const clientId = manifest.oauth2?.client_id;
     
-    if (!token) {
-      console.error('Failed to get auth token');
-      return { success: false, error: 'Failed to get auth token from Google' };
+    if (!clientId) {
+      console.error('Missing OAuth2 client ID in manifest');
+      return { success: false, error: 'Missing OAuth2 client ID in manifest' };
     }
     
-    console.log('Successfully got auth token, fetching user info');
-    
-    // Get user info from Google
-    const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    
-    if (!userInfoResponse.ok) {
-      const errorText = await userInfoResponse.text();
-      console.error('Failed to get user info:', errorText);
-      return { success: false, error: `Failed to get user info: ${userInfoResponse.statusText}` };
-    }
-    
-    const userInfo = await userInfoResponse.json();
-    console.log('Got user info from Google:', userInfo.email);
-    
-    // Sign in with Supabase using ID token
+    // Generate a random nonce for security
     const nonce = Math.random().toString(36).substring(2, 10);
-    console.log('Signing in with Supabase using ID token');
+    console.log('Generated nonce for authentication');
     
+    // Create the auth URL with the correct parameters to get an ID token
+    const redirectURL = chrome.identity.getRedirectURL();
+    console.log('Using redirect URL:', redirectURL);
+    
+    const authURL = new URL('https://accounts.google.com/o/oauth2/auth');
+    authURL.searchParams.append('client_id', clientId);
+    authURL.searchParams.append('response_type', 'id_token');
+    authURL.searchParams.append('redirect_uri', redirectURL);
+    authURL.searchParams.append('scope', 'openid email profile');
+    authURL.searchParams.append('nonce', nonce);
+    
+    console.log('Launching web auth flow with URL:', authURL.toString());
+    
+    // Launch the web auth flow to get the ID token
+    const responseUrl = await launchWebAuthFlow(authURL.toString(), true);
+    
+    if (!responseUrl) {
+      return { success: false, error: 'No response URL returned from auth flow' };
+    }
+    
+    // Extract the ID token from the response URL
+    const url = new URL(responseUrl);
+    const hashParams = new URLSearchParams(url.hash.substring(1));
+    const idToken = hashParams.get('id_token');
+    
+    if (!idToken) {
+      return { success: false, error: 'No ID token found in response URL' };
+    }
+    
+    console.log('Successfully extracted ID token from response URL');
+    
+    // Sign in with Supabase using the ID token
     const { data, error } = await supabase.auth.signInWithIdToken({
       provider: 'google',
-      token,
-      nonce,
+      token: idToken,
+      nonce: nonce,
     });
     
     if (error) {
