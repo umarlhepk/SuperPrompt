@@ -57,7 +57,7 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
-import { AuthProvider, useAuthContext } from "../../components/ui/auth/auth-context";
+import { AuthProvider, useAuth } from "../../lib/auth/auth-context";
 import { AuthDialog } from "../../components/ui/auth/auth-dialog";
 import { UserProfileCard } from "../../components/ui/auth/user-profile-card";
 
@@ -324,7 +324,7 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
 const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
   const [promptEnabled, setPromptEnabled] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const { signOut } = useAuthContext();
+  const { signOut } = useAuth();
   
   const handleLogout = async () => {
     try {
@@ -459,7 +459,7 @@ const App = () => {
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   
   // Get auth state from context
-  const { isAuthenticated, isLoading: authLoading } = useAuthContext();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
 
   // Check if user has used extension before
   useEffect(() => {
