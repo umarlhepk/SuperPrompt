@@ -459,7 +459,7 @@ const App = () => {
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   
   // Get auth state from context
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, error: authError } = useAuth();
 
   // Check if user has used extension before
   useEffect(() => {
@@ -653,6 +653,26 @@ const App = () => {
         onSuccess={handleAuthSuccess}
         defaultTab={showSignup ? "signup" : "login"}
       />
+
+      {/* Display auth error if present */}
+      {authError && (
+        <div className="fixed bottom-4 right-4 bg-destructive/15 text-destructive text-sm p-3 rounded-md flex items-center gap-2 max-w-[300px] shadow-md z-50" role="alert">
+          <AlertCircle size={16} />
+          <span>{authError}</span>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-5 w-5 ml-auto" 
+            onClick={() => {
+              // We can't directly clear the error since it's in the context
+              // Refreshing the page is one way to handle this
+              window.location.reload();
+            }}
+          >
+            <X size={12} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
