@@ -63,101 +63,116 @@ export const useAuthStore = create<AuthState>()(
             state.error = null;
           });
           
-          console.log('Starting Google authentication with chrome.identity');
+          console.log('Starting Google authentication with chrome.identity.getAuthToken');
           
-          // Get the client ID from the manifest
-          const manifest = chrome.runtime.getManifest();
-          const clientId = manifest.oauth2?.client_id;
-          
-          if (!clientId) {
-            throw new Error('Missing OAuth2 client ID in manifest');
-          }
-          
-          console.log('Using client ID:', clientId);
-          
-          // Generate a random nonce for security
-          const nonce = Math.random().toString(36).substring(2, 10);
-          console.log('Generated nonce for authentication');
-          
-          // Create the auth URL with the correct parameters to get an ID token
-          const redirectURL = chrome.identity.getRedirectURL();
-          console.log('Using redirect URL:', redirectURL);
-          
-          const authURL = new URL('https://accounts.google.com/o/oauth2/auth');
-          authURL.searchParams.append('client_id', clientId);
-          authURL.searchParams.append('response_type', 'id_token');
-          authURL.searchParams.append('redirect_uri', redirectURL);
-          authURL.searchParams.append('scope', 'openid email profile');
-          authURL.searchParams.append('nonce', nonce);
-          
-          console.log('Launching web auth flow with URL:', authURL.toString());
-          
-          // Launch the web auth flow to get the ID token
-          const responseUrl = await new Promise<string>((resolve, reject) => {
-            chrome.identity.launchWebAuthFlow({
-              url: authURL.toString(),
-              interactive: true
-            }, (responseUrl) => {
+          // Use chrome.identity.getAuthToken to get a Google OAuth token
+          return new Promise((resolve) => {
+            chrome.identity.getAuthToken({ interactive: true }, async (token) => {
               if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message || 'Failed to launch web auth flow'));
+                console.error('Auth error:', chrome.runtime.lastError.message || 'Unknown error');
+                
+                set(state => {
+                  state.isLoading = false;
+                  state.error = chrome.runtime.lastError?.message || 'Failed to get auth token';
+                });
+                
+                resolve({ 
+                  success: false, 
+                  error: chrome.runtime.lastError?.message || 'Failed to get auth token'
+                });
                 return;
               }
               
-              if (!responseUrl) {
-                reject(new Error('No response URL returned from auth flow'));
+              if (!token) {
+                set(state => {
+                  state.isLoading = false;
+                  state.error = 'Failed to get auth token';
+                });
+                
+                resolve({ 
+                  success: false, 
+                  error: 'Failed to get auth token' 
+                });
                 return;
               }
               
-              resolve(responseUrl);
+              try {
+                // Get user info from Google
+                const userInfoResponse = await fetch(
+                  'https://www.googleapis.com/oauth2/v3/userinfo',
+                  {
+                    headers: {
+                      Authorization: `Bearer ${token}`,
+                    },
+                  }
+                );
+                
+                if (!userInfoResponse.ok) {
+                  throw new Error('Failed to get user info from Google');
+                }
+                
+                const userData = await userInfoResponse.json();
+                console.log('Got user info from Google:', userData);
+                
+                // Sign in to Supabase with Google OAuth token
+                const { data, error: signInError } = await supabase.auth.signInWithOAuth({
+                  provider: 'google',
+                  options: {
+                    queryParams: {
+                      access_token: token,
+                    },
+                  },
+                });
+                
+                if (signInError) {
+                  console.error('Supabase sign in error:', signInError);
+                  throw signInError;
+                }
+                
+                // Get the session after OAuth sign-in
+                const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+                
+                if (sessionError) {
+                  console.error('Error getting session:', sessionError);
+                  throw sessionError;
+                }
+                
+                console.log('Successfully signed in with Supabase');
+                
+                set(state => {
+                  state.session = sessionData.session;
+                  state.user = sessionData.session?.user || null;
+                  state.isAuthenticated = !!sessionData.session;
+                  state.isLoading = false;
+                });
+                
+                resolve({ success: true });
+              } catch (error) {
+                console.error('Error during sign in:', error);
+                
+                set(state => {
+                  state.isLoading = false;
+                  state.error = error instanceof Error ? error.message : 'Unknown error during sign in';
+                });
+                
+                resolve({ 
+                  success: false, 
+                  error: error instanceof Error ? error.message : 'Unknown error during sign in' 
+                });
+              }
             });
           });
-          
-          console.log('Got response URL from auth flow');
-          
-          // Extract the ID token from the response URL
-          const url = new URL(responseUrl);
-          const hashParams = new URLSearchParams(url.hash.substring(1));
-          const idToken = hashParams.get('id_token');
-          
-          if (!idToken) {
-            throw new Error('No ID token found in response URL');
-          }
-          
-          console.log('Successfully extracted ID token from response URL');
-          
-          // Sign in with Supabase using the ID token
-          const { data, error: signInError } = await supabase.auth.signInWithIdToken({
-            provider: 'google',
-            token: idToken,
-            nonce: nonce,
-          });
-          
-          if (signInError) {
-            console.error('Supabase sign in error:', signInError);
-            throw signInError;
-          }
-          
-          console.log('Successfully signed in with Supabase:', data);
-          
-          set(state => {
-            state.session = data.session;
-            state.user = data.user;
-            state.isAuthenticated = !!data.session;
-            state.isLoading = false;
-          });
-          
-          return { success: true };
         } catch (error) {
-          console.error('Error during Google sign in:', error);
+          console.error('Error initiating sign in:', error);
           
           set(state => {
             state.isLoading = false;
-            state.error = error instanceof Error ? error.message : 'Unknown error during sign in';
+            state.error = error instanceof Error ? error.message : 'Unknown error initiating sign in';
           });
           
           return { 
             success: false, 
-            error: error instanceof Error ? error.message : 'Unknown error during authentication' 
+            error: error instanceof Error ? error.message : 'Unknown error initiating sign in' 
           };
         }
       },
@@ -169,14 +184,18 @@ export const useAuthStore = create<AuthState>()(
             state.error = null;
           });
           
+          // Revoke the Google OAuth token
+          chrome.identity.getAuthToken({ interactive: false }, (token) => {
+            if (token) {
+              chrome.identity.removeCachedAuthToken({ token }, () => {
+                console.log('Google auth token revoked');
+              });
+            }
+          });
+          
           // Sign out from Supabase
           const { error } = await supabase.auth.signOut();
           if (error) throw error;
-          
-          // Clear any cached Google auth tokens
-          chrome.identity.clearAllCachedAuthTokens(() => {
-            console.log('Cleared all cached auth tokens');
-          });
           
           console.log('Signed out successfully');
           

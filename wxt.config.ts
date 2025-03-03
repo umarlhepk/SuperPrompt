@@ -27,6 +27,7 @@ export default defineConfig({
     permissions: [
       'storage',
       'identity',
+      'identity.email',
       'activeTab'
     ],
     host_permissions: [

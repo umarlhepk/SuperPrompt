@@ -1,6 +1,7 @@
 import { defineBackground } from 'wxt/sandbox';
 import { SyncService } from '../lib/background';
 import { supabase } from '../lib/supabase';
+import { signInWithGoogle, signOut, debugAuth } from '../lib/auth/authUtils';
 
 export default defineBackground(() => {
   console.log('Background script loaded');
@@ -45,111 +46,68 @@ export default defineBackground(() => {
       return true; // Keep the message channel open for the async response
     }
     
-    // Handle web auth flow requests
-    if (message.type === 'LAUNCH_WEB_AUTH_FLOW') {
-      handleWebAuthFlow(message.options, sendResponse);
+    // Handle auth debugging requests
+    if (message.type === 'DEBUG_AUTH') {
+      handleDebugAuth(sendResponse);
       return true; // Keep the message channel open for the async response
     }
   });
 
-  // Handle Google sign in
+  // Handle Google sign in using the improved authUtils functions
   async function handleSignInWithGoogle(sendResponse: (response: any) => void) {
     try {
-      console.log('Background: Starting Google sign in process');
+      console.log('Background: Starting Google sign in process using authUtils');
       
-      // Get the client ID from the manifest
-      const manifest = chrome.runtime.getManifest();
-      const clientId = manifest.oauth2?.client_id;
+      // Use the improved authUtils signInWithGoogle function
+      const result = await signInWithGoogle();
       
-      if (!clientId) {
-        console.error('Missing OAuth2 client ID in manifest');
-        sendResponse({ 
-          success: false, 
-          error: 'Missing OAuth2 client ID in manifest' 
+      console.log('Background: Sign in result:', result.success ? 'SUCCESS' : 'FAILURE', result.error || '');
+      
+      if (result.success && result.session) {
+        console.log('Background: Successfully signed in and got session');
+        
+        // Store the session in Chrome storage for persistence
+        chrome.storage.local.set({ 
+          'supabase.auth.token': JSON.stringify({
+            currentSession: result.session,
+            expiresAt: Math.floor(Date.now() / 1000) + 3600,
+          }) 
+        }, () => {
+          console.log('Background: Saved session to Chrome storage');
         });
-        return;
+      } else if (result.success) {
+        console.log('Background: Sign in successful but no session returned, attempting to retrieve session');
+        
+        // If no session was returned but auth was successful, try to get the session
+        try {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) {
+            console.error('Background: Error getting session after successful auth:', error);
+          } else if (data.session) {
+            console.log('Background: Retrieved session after successful auth');
+            result.session = data.session;
+            result.user = data.session.user;
+            
+            // Store the session in Chrome storage
+            chrome.storage.local.set({ 
+              'supabase.auth.token': JSON.stringify({
+                currentSession: data.session,
+                expiresAt: Math.floor(Date.now() / 1000) + 3600,
+              }) 
+            });
+          }
+        } catch (sessionError) {
+          console.error('Background: Error retrieving session after auth:', sessionError);
+        }
       }
       
-      // Generate a random nonce for security
-      const nonce = Math.random().toString(36).substring(2, 10);
-      console.log('Generated nonce for authentication');
-      
-      // Create the auth URL with the correct parameters to get an ID token
-      const redirectURL = chrome.identity.getRedirectURL();
-      console.log('Using redirect URL:', redirectURL);
-      
-      const authURL = new URL('https://accounts.google.com/o/oauth2/auth');
-      authURL.searchParams.append('client_id', clientId);
-      authURL.searchParams.append('response_type', 'id_token');
-      authURL.searchParams.append('redirect_uri', redirectURL);
-      authURL.searchParams.append('scope', 'openid email profile');
-      authURL.searchParams.append('nonce', nonce);
-      
-      console.log('Launching web auth flow with URL:', authURL.toString());
-      
-      // Launch the web auth flow to get the ID token
-      chrome.identity.launchWebAuthFlow({
-        url: authURL.toString(),
-        interactive: true
-      }, async (responseUrl) => {
-        if (chrome.runtime.lastError) {
-          console.error('Web auth flow error:', chrome.runtime.lastError);
-          sendResponse({ 
-            success: false, 
-            error: chrome.runtime.lastError.message || 'Failed to launch web auth flow' 
-          });
-          return;
-        }
-        
-        if (!responseUrl) {
-          console.error('No response URL returned from auth flow');
-          sendResponse({ 
-            success: false, 
-            error: 'No response URL returned from auth flow' 
-          });
-          return;
-        }
-        
-        try {
-          // Extract the ID token from the response URL
-          const url = new URL(responseUrl);
-          const hashParams = new URLSearchParams(url.hash.substring(1));
-          const idToken = hashParams.get('id_token');
-          
-          if (!idToken) {
-            throw new Error('No ID token found in response URL');
-          }
-          
-          console.log('Successfully extracted ID token from response URL');
-          
-          // Sign in with Supabase using the ID token
-          const { data, error } = await supabase.auth.signInWithIdToken({
-            provider: 'google',
-            token: idToken,
-            nonce: nonce,
-          });
-          
-          if (error) {
-            console.error('Supabase sign in error:', error);
-            sendResponse({ success: false, error: error.message });
-            return;
-          }
-          
-          console.log('Background: Successfully signed in with Supabase');
-          sendResponse({ success: true, data });
-        } catch (error) {
-          console.error('Error in Google sign in process:', error);
-          sendResponse({ 
-            success: false, 
-            error: error instanceof Error ? error.message : 'Unknown error during authentication' 
-          });
-        }
-      });
+      // Pass the result directly back to the caller
+      sendResponse(result);
     } catch (error) {
-      console.error('Unexpected error in handleSignInWithGoogle:', error);
+      console.error('Background: Error initiating sign in:', error);
       sendResponse({ 
         success: false, 
-        error: error instanceof Error ? error.message : 'Unexpected error during authentication' 
+        error: error instanceof Error ? error.message : 'Unknown error initiating sign in' 
       });
     }
   }
@@ -180,68 +138,41 @@ export default defineBackground(() => {
   // Handle sign out
   async function handleSignOut(sendResponse: (response: any) => void) {
     try {
-      console.log('Background: Signing out');
+      console.log('Background: Signing out using authUtils');
       
-      // Sign out from Supabase
-      const { error } = await supabase.auth.signOut();
+      // Use the improved authUtils signOut function
+      const result = await signOut();
       
-      if (error) {
-        console.error('Error signing out from Supabase:', error);
-        sendResponse({ success: false, error: error.message });
-        return;
-      }
-      
-      // Clear any cached Google auth tokens
-      chrome.identity.clearAllCachedAuthTokens(() => {
-        console.log('Cleared all cached auth tokens');
-      });
-      
-      console.log('Signed out successfully');
-      sendResponse({ success: true });
+      // Pass the result directly back to the caller
+      sendResponse(result);
     } catch (error) {
-      console.error('Error in handleSignOut:', error);
+      console.error('Background: Error in handleSignOut:', error);
       sendResponse({ 
         success: false, 
         error: error instanceof Error ? error.message : 'Unknown error signing out' 
       });
     }
   }
-
-  // Handle web auth flow
-  function handleWebAuthFlow(options: any, sendResponse: (response: any) => void) {
+  
+  // Handle auth debugging
+  async function handleDebugAuth(sendResponse: (response: any) => void) {
     try {
-      console.log('Background: Launching web auth flow with URL:', options.url);
+      console.log('Background: Running auth diagnostics');
       
-      chrome.identity.launchWebAuthFlow({
-        url: options.url,
-        interactive: options.interactive || false
-      }, (responseUrl) => {
-        if (chrome.runtime.lastError) {
-          console.error('launchWebAuthFlow error:', chrome.runtime.lastError);
-          sendResponse({ 
-            success: false, 
-            error: chrome.runtime.lastError.message || 'Failed to launch web auth flow' 
-          });
-          return;
-        }
-        
-        if (!responseUrl) {
-          console.error('No response URL returned from auth flow');
-          sendResponse({ 
-            success: false, 
-            error: 'No response URL returned from auth flow' 
-          });
-          return;
-        }
-        
-        console.log('Background: Got response URL from auth flow');
-        sendResponse({ success: true, responseUrl });
-      });
+      // Use the authUtils debugAuth function
+      const result = await debugAuth();
+      
+      // Log the diagnostics to the console
+      console.log('Auth diagnostics:', result);
+      
+      // Pass the result back to the caller
+      sendResponse(result);
     } catch (error) {
-      console.error('Error in handleWebAuthFlow:', error);
+      console.error('Background: Error in handleDebugAuth:', error);
       sendResponse({ 
         success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error launching web auth flow' 
+        diagnostics: {},
+        error: error instanceof Error ? error.message : 'Unknown error in auth diagnostics' 
       });
     }
   }
