@@ -1,13 +1,23 @@
 import { defineBackground } from 'wxt/sandbox';
+import { SyncService } from '../lib/background';
 import { supabase } from '../lib/supabase';
 
 export default defineBackground(() => {
-  console.log('Background script initialized');
+  console.log('Background script loaded');
   
-  // Handle extension installation
+  // Initialize services
+  const syncService = new SyncService();
+  syncService.init();
+  
+  // Listen for installation
   chrome.runtime.onInstalled.addListener((details) => {
     if (details.reason === 'install') {
       console.log('Extension installed');
+      
+      // Open the welcome page
+      chrome.tabs.create({
+        url: chrome.runtime.getURL('entrypoints/popup/index.html')
+      });
     } else if (details.reason === 'update') {
       console.log('Extension updated');
     }
