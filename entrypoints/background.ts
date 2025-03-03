@@ -2,6 +2,8 @@ import { defineBackground } from 'wxt/sandbox';
 import { supabase } from '../lib/supabase';
 
 export default defineBackground(() => {
+  console.log('Background script initialized');
+  
   // Handle extension installation
   chrome.runtime.onInstalled.addListener((details) => {
     if (details.reason === 'install') {
@@ -13,6 +15,8 @@ export default defineBackground(() => {
 
   // Listen for messages from content scripts or popup
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    console.log('Background received message:', message.type);
+    
     // Handle authentication requests
     if (message.type === 'SIGN_IN_WITH_GOOGLE') {
       handleSignInWithGoogle(sendResponse);
@@ -43,13 +47,13 @@ export default defineBackground(() => {
     try {
       console.log('Background: Starting Google sign in process');
       
-      // Use chrome.identity.getAuthToken to get a Google OAuth token
+      // Get Google auth token
       chrome.identity.getAuthToken({ interactive: true }, async (token) => {
         if (chrome.runtime.lastError) {
           console.error('Chrome identity error:', chrome.runtime.lastError);
           sendResponse({ 
             success: false, 
-            error: chrome.runtime.lastError.message || 'Chrome identity error' 
+            error: chrome.runtime.lastError.message || 'Failed to get auth token' 
           });
           return;
         }
@@ -76,17 +80,23 @@ export default defineBackground(() => {
           }
           
           const userInfo = await userInfoResponse.json();
-          console.log('Background: Got user info from Google');
+          console.log('Background: Got user info from Google:', userInfo.email);
           
-          // Sign in with Supabase using OAuth
-          const { data, error } = await supabase.auth.signInWithOAuth({
+          // Get ID token info
+          const tokenInfoResponse = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${token}`);
+          
+          if (!tokenInfoResponse.ok) {
+            throw new Error(`Failed to get token info: ${tokenInfoResponse.statusText}`);
+          }
+          
+          const tokenInfo = await tokenInfoResponse.json();
+          console.log('Background: Got token info from Google');
+          
+          // Sign in with Supabase using ID token
+          const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'google',
-            options: {
-              redirectTo: chrome.identity.getRedirectURL(),
-              queryParams: {
-                access_token: token
-              }
-            }
+            token,
+            nonce: Math.random().toString(36).substring(2, 10), // Generate a random nonce
           });
           
           if (error) {
@@ -95,7 +105,7 @@ export default defineBackground(() => {
             return;
           }
           
-          console.log('Background: Successfully initiated OAuth flow with Supabase');
+          console.log('Background: Successfully signed in with Supabase');
           sendResponse({ success: true, data });
         } catch (error) {
           console.error('Error in Google sign in process:', error);
@@ -117,6 +127,7 @@ export default defineBackground(() => {
   // Handle get session
   async function handleGetSession(sendResponse: (response: any) => void) {
     try {
+      console.log('Background: Getting session');
       const { data, error } = await supabase.auth.getSession();
       
       if (error) {
@@ -125,6 +136,7 @@ export default defineBackground(() => {
         return;
       }
       
+      console.log('Session data:', data.session ? 'Session exists' : 'No session');
       sendResponse({ success: true, data });
     } catch (error) {
       console.error('Error in handleGetSession:', error);
@@ -138,6 +150,8 @@ export default defineBackground(() => {
   // Handle sign out
   async function handleSignOut(sendResponse: (response: any) => void) {
     try {
+      console.log('Background: Signing out');
+      
       // Sign out from Supabase
       const { error } = await supabase.auth.signOut();
       
@@ -150,11 +164,6 @@ export default defineBackground(() => {
       // Clear any cached Google auth tokens
       chrome.identity.clearAllCachedAuthTokens(() => {
         console.log('Cleared all cached auth tokens');
-      });
-      
-      // Clear local storage
-      chrome.storage.local.remove(['supabase.auth.token'], () => {
-        console.log('Cleared auth token from storage');
       });
       
       console.log('Signed out successfully');
@@ -171,6 +180,8 @@ export default defineBackground(() => {
   // Handle get auth token
   function handleGetAuthToken(sendResponse: (response: any) => void) {
     try {
+      console.log('Background: Getting auth token');
+      
       chrome.identity.getAuthToken({ interactive: false }, (token) => {
         if (chrome.runtime.lastError) {
           console.error('Chrome identity error:', chrome.runtime.lastError);
@@ -182,6 +193,13 @@ export default defineBackground(() => {
           return;
         }
         
+        if (!token) {
+          console.log('No token available, user may need to authenticate interactively');
+          sendResponse({ success: false, error: 'No token available', token: null });
+          return;
+        }
+        
+        console.log('Successfully got auth token');
         sendResponse({ success: true, token });
       });
     } catch (error) {

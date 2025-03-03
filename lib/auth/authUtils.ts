@@ -1,102 +1,146 @@
 import { supabase } from '../supabase';
 
 /**
- * Get the authentication token from the background service worker
- * @returns Promise that resolves to the authentication token
+ * Get the Google auth token from Chrome identity
  */
-export async function getAuthToken(): Promise<string | null> {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage({ type: 'GET_AUTH_TOKEN' }, (response) => {
+export async function getAuthToken(interactive = false): Promise<string | null> {
+  console.log(`Requesting auth token (interactive: ${interactive})`);
+  
+  return new Promise((resolve) => {
+    chrome.identity.getAuthToken({ interactive }, (token) => {
       if (chrome.runtime.lastError) {
-        reject(chrome.runtime.lastError);
+        console.error('Error getting auth token:', chrome.runtime.lastError);
+        resolve(null);
         return;
       }
       
-      if (response?.error) {
-        reject(new Error(response.error));
+      if (!token) {
+        console.log('No token available');
+        resolve(null);
         return;
       }
       
-      resolve(response?.token || null);
+      console.log('Successfully got auth token');
+      resolve(token);
     });
   });
 }
 
 /**
  * Check if the user is authenticated
- * @returns Promise that resolves to true if the user is authenticated
  */
 export async function isAuthenticated(): Promise<boolean> {
   try {
-    const { data } = await supabase.auth.getSession();
-    return !!data.session;
+    const { data, error } = await supabase.auth.getSession();
+    
+    if (error) {
+      console.error('Error checking authentication:', error);
+      return false;
+    }
+    
+    const isAuth = !!data.session;
+    console.log(`User is ${isAuth ? 'authenticated' : 'not authenticated'}`);
+    return isAuth;
   } catch (error) {
-    console.error('Error checking authentication:', error);
+    console.error('Error in isAuthenticated:', error);
     return false;
   }
 }
 
 /**
  * Sign in with Google
- * @returns Promise that resolves to the result of the sign in
  */
-export async function signInWithGoogle(): Promise<{
-  success: boolean;
-  error?: string;
-}> {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: 'SIGN_IN_WITH_GOOGLE' }, (response) => {
-      if (chrome.runtime.lastError) {
-        resolve({ 
-          success: false, 
-          error: chrome.runtime.lastError.message || 'Chrome runtime error' 
-        });
-        return;
-      }
-      
-      resolve(response || { success: false, error: 'No response from background script' });
+export async function signInWithGoogle(): Promise<{ success: boolean; error?: string }> {
+  try {
+    console.log('Starting Google sign in process');
+    
+    // Get auth token from Chrome identity
+    const token = await getAuthToken(true);
+    
+    if (!token) {
+      console.error('Failed to get auth token');
+      return { success: false, error: 'Failed to get auth token from Google' };
+    }
+    
+    console.log('Successfully got auth token, fetching user info');
+    
+    // Get user info from Google
+    const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${token}` }
     });
-  });
+    
+    if (!userInfoResponse.ok) {
+      const errorText = await userInfoResponse.text();
+      console.error('Failed to get user info:', errorText);
+      return { success: false, error: `Failed to get user info: ${userInfoResponse.statusText}` };
+    }
+    
+    const userInfo = await userInfoResponse.json();
+    console.log('Got user info from Google:', userInfo.email);
+    
+    // Sign in with Supabase using ID token
+    const nonce = Math.random().toString(36).substring(2, 10);
+    console.log('Signing in with Supabase using ID token');
+    
+    const { data, error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token,
+      nonce,
+    });
+    
+    if (error) {
+      console.error('Supabase sign in error:', error);
+      return { success: false, error: error.message };
+    }
+    
+    console.log('Successfully signed in with Supabase');
+    return { success: true };
+  } catch (error) {
+    console.error('Error in signInWithGoogle:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error during authentication' 
+    };
+  }
 }
 
 /**
- * Sign out the current user
- * @returns Promise that resolves to the result of the sign out
+ * Sign out
  */
-export async function signOut(): Promise<{
-  success: boolean;
-  error?: string;
-}> {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: 'SIGN_OUT' }, (response) => {
-      if (chrome.runtime.lastError) {
-        resolve({ 
-          success: false, 
-          error: chrome.runtime.lastError.message || 'Chrome runtime error' 
-        });
-        return;
-      }
-      
-      resolve(response || { success: false, error: 'No response from background script' });
+export async function signOut(): Promise<{ success: boolean; error?: string }> {
+  try {
+    console.log('Signing out');
+    
+    // Sign out from Supabase
+    const { error } = await supabase.auth.signOut();
+    
+    if (error) {
+      console.error('Error signing out from Supabase:', error);
+      return { success: false, error: error.message };
+    }
+    
+    // Clear any cached Google auth tokens
+    chrome.identity.clearAllCachedAuthTokens(() => {
+      console.log('Cleared all cached auth tokens');
     });
-  });
+    
+    console.log('Signed out successfully');
+    return { success: true };
+  } catch (error) {
+    console.error('Error in signOut:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error signing out' 
+    };
+  }
 }
 
 /**
- * Add an authentication state change listener
- * @param callback Function to call when the authentication state changes
- * @returns Function to remove the listener
+ * Add a listener for authentication state changes
  */
-export function addAuthStateChangeListener(
-  callback: (isAuthenticated: boolean) => void
-): () => void {
-  // Set up Supabase auth state change listener
-  const { data } = supabase.auth.onAuthStateChange((event, session) => {
-    callback(!!session);
+export function addAuthStateChangeListener(callback: (event: any, session: any) => void): void {
+  supabase.auth.onAuthStateChange((event, session) => {
+    console.log('Auth state changed:', event);
+    callback(event, session);
   });
-  
-  // Return a function to remove the listener
-  return () => {
-    data.subscription.unsubscribe();
-  };
 } 
