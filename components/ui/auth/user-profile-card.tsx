@@ -1,26 +1,14 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from '../avatar';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../card';
-import { Button } from '../button';
-import { LogOut, Settings } from 'lucide-react';
+import { Card, CardContent } from '../card';
+import { Crown } from 'lucide-react';
+import { Badge } from '../badge';
 import { useAuth } from '../../../lib/auth/auth-context';
+import { ShineBorder } from '../shine-border';
 
-interface UserProfileCardProps {
-  onLogout?: () => void;
-  onSettings?: () => void;
-}
-
-export function UserProfileCard({ onLogout, onSettings }: UserProfileCardProps) {
-  const { user, signOut, isLoading } = useAuth();
-  
-  const handleLogout = async () => {
-    try {
-      await signOut();
-      onLogout?.();
-    } catch (error) {
-      console.error('Error logging out:', error);
-    }
-  };
+export function UserProfileCard() {
+  const { user } = useAuth();
   
   if (!user) return null;
   
@@ -37,48 +25,47 @@ export function UserProfileCard({ onLogout, onSettings }: UserProfileCardProps) 
     .toUpperCase()
     .substring(0, 2);
   
+  // Check if user is premium (this would come from your user data)
+  const isPremium = user.user_metadata?.subscription_tier === 'pro';
+  
   return (
-    <Card className="w-full">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg">Profile</CardTitle>
-        <CardDescription>Manage your account</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center space-x-4">
-          <Avatar>
-            <AvatarImage src={avatarUrl} alt={name} />
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 space-y-1">
-            <p className="text-sm font-medium leading-none">{name}</p>
-            <p className="text-xs text-muted-foreground">{email}</p>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <Card className="overflow-hidden">
+        <CardContent className="p-5">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-14 w-14 border-2 border-primary/20 bg-primary/10">
+              <AvatarImage src={avatarUrl} alt={name} />
+              <AvatarFallback className="bg-primary/10 text-primary font-medium">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            
+            <div className="flex-1">
+              <h3 className="text-lg font-medium">{name}</h3>
+              <p className="text-sm text-muted-foreground">{email}</p>
+            </div>
+            
+            {isPremium ? (
+              <div className="relative">
+                <ShineBorder>
+                  <Badge variant="default" className="bg-gradient-to-r from-amber-500 to-yellow-300 text-black px-3 py-1 flex items-center gap-1">
+                    <Crown className="h-3.5 w-3.5" />
+                    PRO
+                  </Badge>
+                </ShineBorder>
+              </div>
+            ) : (
+              <Badge variant="outline" className="px-3 py-1">
+                Free
+              </Badge>
+            )}
           </div>
-        </div>
-        
-        <div className="mt-4 flex space-x-2">
-          {onSettings && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1"
-              onClick={onSettings}
-            >
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
-            </Button>
-          )}
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="flex-1"
-            onClick={handleLogout}
-            disabled={isLoading}
-          >
-            <LogOut className="mr-2 h-4 w-4" />
-            Log out
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 } 

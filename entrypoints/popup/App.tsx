@@ -459,31 +459,68 @@ const App = () => {
   const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   
   // Get auth state from context
-  const { isAuthenticated, isLoading: authLoading, error: authError, clearError } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, error: authError, clearError, session, isDevMode } = useAuth();
 
-  // Check if user has used extension before
+  // Check if user has used extension before and handle authentication state
   useEffect(() => {
-    // Check for auth data in Chrome storage
-    chrome.storage.local.get(['hasUsedExtensionBefore'], (result) => {
-      if (result.hasUsedExtensionBefore) {
-        setHasUsedExtensionBefore(true);
-        setShowSignup(false); // Show login for returning users
-      } else {
-        setShowSignup(true); // Show signup for new users
-      }
-      
-      // Set initial dialog state
-      if (!isAuthenticated) {
-        if (result.hasUsedExtensionBefore) {
-          setLoginDialogOpen(true);
-        } else {
-          setSignupDialogOpen(true);
+    const checkAuthState = async () => {
+      try {
+        // Skip check for stored auth if in dev mode
+        if (isDevMode) {
+          console.log('DevMode: Skipping stored auth check');
+          setHasUsedExtensionBefore(true);
+          setIsLoading(false);
+          return;
         }
+        
+        // Check for auth data in Chrome storage
+        chrome.storage.local.get(['hasUsedExtensionBefore', 'supabase.auth.token'], (result) => {
+          console.log('Auth state from storage:', result);
+          const hasUsed = result.hasUsedExtensionBefore;
+          const hasStoredAuth = result['supabase.auth.token'] ? true : false;
+          
+          setHasUsedExtensionBefore(hasUsed || false);
+          
+          // Determine what dialog to show based on auth state and history
+          if (!isAuthenticated) {
+            if (hasUsed) {
+              // Returning user but not authenticated
+              setShowSignup(false);
+              setLoginDialogOpen(!hasStoredAuth); // Only show login if no stored auth
+            } else {
+              // New user
+              setShowSignup(true);
+              setSignupDialogOpen(!hasStoredAuth); // Only show signup if no stored auth
+            }
+          } else {
+            // User is authenticated, close dialogs
+            setLoginDialogOpen(false);
+            setSignupDialogOpen(false);
+          }
+          
+          setIsLoading(false);
+        });
+      } catch (error) {
+        console.error('Error checking auth state:', error);
+        setIsLoading(false);
       }
-      
-      setIsLoading(false);
-    });
-  }, [isAuthenticated]);
+    };
+    
+    if (!authLoading) {
+      checkAuthState();
+    }
+  }, [isAuthenticated, authLoading, isDevMode]);
+  
+  // Save session to storage whenever it changes
+  useEffect(() => {
+    if (session) {
+      chrome.storage.local.set({ 
+        'hasUsedExtensionBefore': true 
+      }, () => {
+        console.log('User marked as having used extension before');
+      });
+    }
+  }, [session]);
 
   const handleTabChange = (index: number | null) => {
     if (index !== null) {
@@ -498,12 +535,16 @@ const App = () => {
     setSignupDialogOpen(false);
     
     // Store that the user has used the extension before
-    chrome.storage.local.set({ hasUsedExtensionBefore: true });
+    chrome.storage.local.set({ 
+      'hasUsedExtensionBefore': true 
+    }, () => {
+      console.log('User marked as having used extension before');
+    });
   };
 
   // Handle logout
   const handleLogout = () => {
-    setLoginDialogOpen(true);
+    setActiveTab("dashboard");
   };
 
   // Toggle between signup and login
