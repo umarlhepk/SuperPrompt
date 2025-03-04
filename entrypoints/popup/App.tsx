@@ -60,6 +60,7 @@ import { Input } from "../../components/ui/input";
 import { AuthProvider, useAuth } from "../../lib/auth/auth-context";
 import { AuthDialog } from "../../components/ui/auth/auth-dialog";
 import { UserProfileCard } from "../../components/ui/auth/user-profile-card";
+import { Toaster } from "../../components/ui/toaster";
 
 // Animation variants
 const fadeInUp = {
@@ -719,6 +720,7 @@ const AppWithProviders = () => {
   return (
     <AuthProvider>
       <App />
+      <Toaster />
     </AuthProvider>
   );
 };

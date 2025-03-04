@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { ChangeEvent, useState } from "react";
 import { Button } from "./button";
-import { Plus, X, Search, ChevronRight, Check, Trash2, Globe, ExternalLink } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Plus, X, Search, ChevronRight, Check, Trash2, Globe, ExternalLink, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { Switch } from "./switch";
 import { Badge } from "./badge";
-import { ChangeEvent } from "react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "./popover";
+import { useIntegrationsStore } from "../../lib/store/useIntegrationsStore";
+import { useToast } from "./toast-hook";
 
 // Simple Input component since we don't have the actual one
 const Input = ({ 
@@ -37,97 +38,117 @@ const Input = ({
   />
 );
 
-type Platform = {
-  id: string;
-  name: string;
-  enabled: boolean;
-  selected?: boolean;
-  url?: string;
-};
-
-const defaultPlatforms: Platform[] = [
-  { id: "1", name: "Deepseek", enabled: true, url: "https://deepseek.com" },
-  { id: "2", name: "Kimi Moonshot", enabled: true, url: "https://kimi.moonshot.ai" },
-  { id: "3", name: "Claude", enabled: false, url: "https://claude.ai" },
-  { id: "4", name: "ChatGPT", enabled: true, url: "https://chat.openai.com" },
-  { id: "5", name: "Google Gemini", enabled: false, url: "https://gemini.google.com" },
-  { id: "6", name: "Mistral AI", enabled: false, url: "https://mistral.ai" },
-  { id: "7", name: "Replit", enabled: false, url: "https://replit.com" },
-  { id: "8", name: "Vercel V0", enabled: false, url: "https://v0.dev" },
-  { id: "9", name: "Perplexity", enabled: false, url: "https://perplexity.ai" },
-  { id: "10", name: "Anthropic", enabled: false, url: "https://anthropic.com" },
-  { id: "11", name: "Bard", enabled: false, url: "https://bard.google.com" },
-  { id: "12", name: "Bing Chat", enabled: false, url: "https://bing.com/chat" },
-];
-
 export function IntegrationsTab() {
-  const [platforms, setPlatforms] = useState<Platform[]>(defaultPlatforms);
-  const [searchInput, setSearchInput] = useState("");
+  const { toast } = useToast();
   const [showDropdown, setShowDropdown] = useState(false);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [newWebsiteUrl, setNewWebsiteUrl] = useState("");
-  const [newWebsiteName, setNewWebsiteName] = useState("");
-  const [showAddWebsiteForm, setShowAddWebsiteForm] = useState(false);
-
-  const togglePlatform = (id: string) => {
-    setPlatforms(platforms.map(p => 
-      p.id === id ? {...p, enabled: !p.enabled} : p
-    ));
-  };
-
-  const togglePlatformSelection = (id: string) => {
-    setPlatforms(platforms.map(p => 
-      p.id === id ? {...p, selected: !p.selected} : p
-    ));
-  };
-
-  const removeSelected = () => {
-    setPlatforms(platforms.map(p => 
-      p.selected ? {...p, enabled: false, selected: false} : p
-    ));
-    setSelectionMode(false);
-  };
-
-  const toggleSelectionMode = () => {
-    setSelectionMode(!selectionMode);
-    if (selectionMode) {
-      // Clear selections when exiting selection mode
-      setPlatforms(platforms.map(p => ({...p, selected: false})));
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentTab, setCurrentTab] = useState<{url?: string, title?: string} | null>(null);
+  
+  // Get all state and actions from our store
+  const {
+    platforms,
+    searchInput,
+    selectionMode,
+    newWebsiteUrl,
+    newWebsiteName,
+    showAddWebsiteForm,
+    
+    // Actions
+    togglePlatform,
+    togglePlatformSelection,
+    removeSelected,
+    toggleSelectionMode,
+    setSearchInput,
+    setNewWebsiteUrl,
+    setNewWebsiteName,
+    setShowAddWebsiteForm,
+    addWebsite,
+    removePlatform,
+    addCurrentWebsite,
+    
+    // Helpers
+    getEnabledPlatforms,
+    getDisabledPlatforms,
+    getFilteredPlatforms,
+    getSelectedCount,
+    getEnabledCount
+  } = useIntegrationsStore();
+  
+  // Get the current tab information when the Add Current Website button is clicked
+  const fetchCurrentTab = async () => {
+    if (!chrome?.runtime?.sendMessage) {
+      console.error('Chrome runtime not available');
+      return;
+    }
+    
+    try {
+      setIsLoading(true);
+      const response = await new Promise<any>((resolve) => {
+        chrome.runtime.sendMessage({ type: 'GET_CURRENT_TAB_INFO' }, resolve);
+      });
+      
+      if (response.success && response.tab) {
+        setCurrentTab(response.tab);
+        // Pre-fill the form with the tab info
+        setNewWebsiteName(response.tab.title || '');
+        setNewWebsiteUrl(response.tab.url || '');
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error fetching tab info",
+          description: response.error || "Could not get current tab information"
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching current tab:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
   
-  const filteredPlatforms = platforms.filter(p => 
-    p.name.toLowerCase().includes(searchInput.toLowerCase())
-  );
+  // Handle adding current website
+  const handleAddCurrentWebsite = async () => {
+    try {
+      setIsLoading(true);
+      await addCurrentWebsite();
+      
+      toast({
+        title: "Website Added",
+        description: "Current website has been added to your integrations",
+        variant: "success",
+      });
+    } catch (error) {
+      console.error('Error adding current website:', error);
+      toast({
+        variant: "destructive",
+        title: "Error Adding Website",
+        description: "Failed to add the current website"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
   
-  const selectedCount = platforms.filter(p => p.selected).length;
-  const enabledCount = platforms.filter(p => p.enabled).length;
-  
-  const handleAddWebsite = () => {
+  // Handle manual website addition
+  const handleAddWebsiteManually = () => {
     if (!newWebsiteName.trim() || !newWebsiteUrl.trim()) return;
     
-    // Add http:// if not present
-    let url = newWebsiteUrl;
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      url = 'https://' + url;
-    }
+    addWebsite(newWebsiteName, newWebsiteUrl);
     
-    const newPlatform: Platform = {
-      id: Date.now().toString(),
-      name: newWebsiteName,
-      enabled: true,
-      url: url
-    };
+    toast({
+      title: "Website Added",
+      description: "New website has been added to your integrations",
+      variant: "success",
+    });
     
-    setPlatforms([...platforms, newPlatform]);
-    setNewWebsiteName("");
-    setNewWebsiteUrl("");
     setShowAddWebsiteForm(false);
   };
   
-  const removePlatform = (id: string) => {
-    setPlatforms(platforms.filter(p => p.id !== id));
-  };
+  const filteredPlatforms = getFilteredPlatforms();
+  const selectedCount = getSelectedCount();
+  const enabledCount = getEnabledCount();
+  const enabledPlatforms = getEnabledPlatforms();
+  const disabledPlatforms = getDisabledPlatforms();
 
   return (
     <div className="space-y-4">
@@ -199,61 +220,87 @@ export function IntegrationsTab() {
         )}
       </div>
 
-      {/* Add Website Button */}
-      <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
-        <PopoverTrigger asChild>
-          <Button
-            className="w-full mb-4 flex items-center justify-center gap-2"
-          >
-            <Globe className="w-4 h-4" />
-            <span>Add Current Website</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-80 p-4">
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium">Add Website</h3>
-            <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Website Name</label>
-              <Input
-                type="text"
-                className="border rounded-md"
-                placeholder="e.g., My Website"
-                value={newWebsiteName}
-                onChange={(e) => setNewWebsiteName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Website URL</label>
-              <Input
-                type="text"
-                className="border rounded-md"
-                placeholder="e.g., https://example.com"
-                value={newWebsiteUrl}
-                onChange={(e) => setNewWebsiteUrl(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
+      {/* Add Website Button or Current Website */}
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className="flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all h-12 border-dashed"
+              onClick={() => {
+                // Auto fetch current tab info when opening the form
+                fetchCurrentTab();
+                setShowAddWebsiteForm(true);
+              }}
+            >
+              <Plus className="w-4 h-4 text-primary" />
+              <span>Add Manually</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-5 shadow-lg">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-medium">Add Website</h3>
+                <Button 
+                  variant="ghost" 
+                  className="h-7 w-7 p-0 rounded-full"
+                  onClick={() => setShowAddWebsiteForm(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Website Name</label>
+                <Input
+                  type="text"
+                  className="border rounded-md focus:ring-2 focus:ring-primary/20"
+                  placeholder="e.g., My Website"
+                  value={newWebsiteName}
+                  onChange={(e) => setNewWebsiteName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Website URL</label>
+                <Input
+                  type="text"
+                  className="border rounded-md focus:ring-2 focus:ring-primary/20"
+                  placeholder="e.g., https://example.com"
+                  value={newWebsiteUrl}
+                  onChange={(e) => setNewWebsiteUrl(e.target.value)}
+                />
+              </div>
               <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setShowAddWebsiteForm(false)}
-              >
-                Cancel
-              </Button>
-              <Button 
-                size="sm"
-                onClick={handleAddWebsite}
+                className="w-full mt-2"
+                onClick={handleAddWebsiteManually}
                 disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
               >
-                Add
+                Add Website
               </Button>
             </div>
-          </div>
-        </PopoverContent>
-      </Popover>
+          </PopoverContent>
+        </Popover>
+        
+        <Button
+          className="flex items-center justify-center gap-2 h-12 shadow-sm hover:shadow-md transition-all"
+          onClick={handleAddCurrentWebsite}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Adding...</span>
+            </>
+          ) : (
+            <>
+              <Globe className="w-4 h-4" />
+              <span>Add Current Site</span>
+            </>
+          )}
+        </Button>
+      </div>
 
       {/* Selected Platforms */}
-      {platforms.filter(p => p.enabled).length > 0 && (
+      {enabledPlatforms.length > 0 && (
         <div className="space-y-2 mb-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-medium text-muted-foreground">ENABLED PLATFORMS</h4>
@@ -269,7 +316,7 @@ export function IntegrationsTab() {
             )}
           </div>
           <div className="border rounded-md overflow-hidden max-h-[200px] overflow-y-auto">
-            {platforms.filter(p => p.enabled).map((platform, index, arr) => (
+            {enabledPlatforms.map((platform, index, arr) => (
               <div 
                 key={platform.id}
                 className={`flex items-center justify-between p-3 ${
@@ -327,11 +374,11 @@ export function IntegrationsTab() {
       )}
 
       {/* Disabled Platforms */}
-      {platforms.filter(p => !p.enabled).length > 0 && (
+      {disabledPlatforms.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-xs font-medium text-muted-foreground">AVAILABLE PLATFORMS</h4>
           <div className="border rounded-md overflow-hidden max-h-[200px] overflow-y-auto">
-            {platforms.filter(p => !p.enabled).map((platform, index, arr) => (
+            {disabledPlatforms.map((platform, index, arr) => (
               <div 
                 key={platform.id}
                 className={`flex items-center justify-between p-3 ${

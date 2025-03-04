@@ -3,6 +3,46 @@ import { SyncService } from '../lib/background';
 import { supabase } from '../lib/supabase';
 import { signInWithGoogle, signOut, debugAuth } from '../lib/auth/authUtils';
 
+// Helper function to check if a URL is from an enabled platform
+async function isEnabledPlatform(url: string): Promise<boolean> {
+  if (!url) return false;
+  
+  try {
+    // Get platforms from storage
+    const result = await chrome.storage.local.get('integrations-storage');
+    if (!result || !result['integrations-storage']) {
+      return false;
+    }
+    
+    // Parse the stored state
+    const state = JSON.parse(result['integrations-storage'] || '{}');
+    if (!state || !state.state || !state.state.platforms) {
+      return false;
+    }
+    
+    const platforms = state.state.platforms;
+    const urlObj = new URL(url);
+    const domain = urlObj.hostname;
+    
+    // Check if the domain matches any of our enabled platforms
+    return platforms.some((p: any) => {
+      if (!p.enabled) return false;
+      
+      try {
+        const platformDomain = new URL(p.url).hostname;
+        return domain === platformDomain || 
+          domain.endsWith('.' + platformDomain) || 
+          platformDomain.endsWith('.' + domain);
+      } catch {
+        return false;
+      }
+    });
+  } catch (error) {
+    console.error('Error checking if platform is enabled:', error);
+    return false;
+  }
+}
+
 export default defineBackground(() => {
   console.log('Background script loaded');
   
@@ -24,34 +64,128 @@ export default defineBackground(() => {
     }
   });
 
+  // Listen for tab updates to check if we're on an enabled platform
+  chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+    if (changeInfo.status === 'complete' && tab.url) {
+      const enabled = await isEnabledPlatform(tab.url);
+      
+      // Set the extension icon based on whether the site is enabled
+      if (enabled) {
+        chrome.action.setIcon({
+          path: {
+            "16": "icon-enabled-16.png",
+            "32": "icon-enabled-32.png",
+            "48": "icon-enabled-48.png",
+            "128": "icon-enabled-128.png"
+          },
+          tabId
+        });
+      } else {
+        chrome.action.setIcon({
+          path: {
+            "16": "icon-16.png",
+            "32": "icon-32.png",
+            "48": "icon-48.png",
+            "128": "icon-128.png"
+          },
+          tabId
+        });
+      }
+      
+      // Let the content script know if this platform is enabled
+      try {
+        await chrome.tabs.sendMessage(tabId, { 
+          type: 'PLATFORM_STATUS_UPDATE',
+          enabled
+        });
+      } catch (error) {
+        // Content script may not be loaded yet, which is fine
+      }
+    }
+  });
+
   // Listen for messages from content scripts or popup
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('Background received message:', message.type);
     
+    // Handle platform check requests
+    if (message.type === 'CHECK_PLATFORM_STATUS') {
+      if (sender.tab?.url) {
+        handleCheckPlatformStatus(sender.tab.url, sendResponse);
+        return true; // Keep the message channel open for the async response
+      } else {
+        sendResponse({ enabled: false });
+      }
+    }
+    
+    // Get current tab's URL
+    else if (message.type === 'GET_CURRENT_TAB_INFO') {
+      handleGetCurrentTabInfo(sendResponse);
+      return true; // Keep the message channel open for the async response
+    }
+    
     // Handle authentication requests
-    if (message.type === 'SIGN_IN_WITH_GOOGLE') {
+    else if (message.type === 'SIGN_IN_WITH_GOOGLE') {
       handleSignInWithGoogle(sendResponse);
       return true; // Keep the message channel open for the async response
     }
     
     // Handle get session requests
-    if (message.type === 'GET_SESSION') {
+    else if (message.type === 'GET_SESSION') {
       handleGetSession(sendResponse);
       return true; // Keep the message channel open for the async response
     }
     
     // Handle sign out requests
-    if (message.type === 'SIGN_OUT') {
+    else if (message.type === 'SIGN_OUT') {
       handleSignOut(sendResponse);
       return true; // Keep the message channel open for the async response
     }
     
     // Handle auth debugging requests
-    if (message.type === 'DEBUG_AUTH') {
+    else if (message.type === 'DEBUG_AUTH') {
       handleDebugAuth(sendResponse);
       return true; // Keep the message channel open for the async response
     }
   });
+  
+  // Handle platform status check
+  async function handleCheckPlatformStatus(url: string, sendResponse: (response: any) => void) {
+    try {
+      const enabled = await isEnabledPlatform(url);
+      sendResponse({ enabled });
+    } catch (error) {
+      console.error('Error checking platform status:', error);
+      sendResponse({ enabled: false, error: 'Error checking platform status' });
+    }
+  }
+  
+  // Handle getting current tab info
+  async function handleGetCurrentTabInfo(sendResponse: (response: any) => void) {
+    try {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tabs.length > 0) {
+        const tab = tabs[0];
+        sendResponse({ 
+          success: true, 
+          tab: {
+            id: tab.id,
+            url: tab.url,
+            title: tab.title,
+            favIconUrl: tab.favIconUrl
+          } 
+        });
+      } else {
+        sendResponse({ success: false, error: 'No active tab found' });
+      }
+    } catch (error) {
+      console.error('Error getting current tab:', error);
+      sendResponse({ 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error getting tab info' 
+      });
+    }
+  }
 
   // Handle Google sign in using the improved authUtils functions
   async function handleSignInWithGoogle(sendResponse: (response: any) => void) {
