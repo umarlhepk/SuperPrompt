@@ -1,11 +1,18 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Avatar, AvatarFallback, AvatarImage } from '../avatar';
 import { Card, CardContent } from '../card';
 import { Crown } from 'lucide-react';
 import { Badge } from '../badge';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { ShineBorder } from '../shine-border';
+
+// Animation variants
+const fadeInUp = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -10 },
+  transition: { duration: 0.3 },
+};
 
 export function UserProfileCard() {
   const { user } = useAuth();
@@ -15,7 +22,6 @@ export function UserProfileCard() {
   // Extract user information
   const email = user.email || '';
   const name = user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0];
-  const avatarUrl = user.user_metadata?.avatar_url;
   
   // Get initials for avatar fallback
   const initials = name
@@ -29,40 +35,39 @@ export function UserProfileCard() {
   const isPremium = user.user_metadata?.subscription_tier === 'pro';
   
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
+    <motion.div {...fadeInUp}>
       <Card className="overflow-hidden">
-        <CardContent className="p-5">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-14 w-14 border-2 border-primary/20 bg-primary/10">
-              <AvatarImage src={avatarUrl} alt={name} />
-              <AvatarFallback className="bg-primary/10 text-primary font-medium">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            
-            <div className="flex-1">
-              <h3 className="text-lg font-medium">{name}</h3>
-              <p className="text-sm text-muted-foreground">{email}</p>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-12 h-12 bg-primary/10 rounded-full text-primary font-semibold text-lg">
+              {initials}
             </div>
-            
-            {isPremium ? (
-              <div className="relative">
-                <ShineBorder>
-                  <Badge variant="default" className="bg-gradient-to-r from-amber-500 to-yellow-300 text-black px-3 py-1 flex items-center gap-1">
-                    <Crown className="h-3.5 w-3.5" />
-                    PRO
+            <div className="flex-1">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold">{name}</h3>
+                {isPremium ? (
+                  <ShineBorder 
+                    borderRadius="0.5rem"
+                    color="rgba(59, 130, 246, 0.5)"
+                    animate={true}
+                    className="overflow-hidden"
+                  >
+                    <Badge className="gap-1 bg-primary/10 text-primary border-0 font-semibold">
+                      <Crown className="-ms-0.5 opacity-80" size={12} strokeWidth={2.5} aria-hidden="true" />
+                      PRO
+                    </Badge>
+                  </ShineBorder>
+                ) : (
+                  <Badge 
+                    variant="outline" 
+                    className="text-xs font-medium bg-muted/30 text-muted-foreground border-muted/40 hover:bg-muted/40 transition-colors"
+                  >
+                    FREE
                   </Badge>
-                </ShineBorder>
+                )}
               </div>
-            ) : (
-              <Badge variant="outline" className="px-3 py-1">
-                Free
-              </Badge>
-            )}
+              <p className="text-muted-foreground text-xs">{email}</p>
+            </div>
           </div>
         </CardContent>
       </Card>
