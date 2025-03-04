@@ -221,56 +221,57 @@ export function IntegrationsTab() {
       </div>
 
       {/* Add Website Button or Current Website */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className="flex items-center gap-2 mb-4">
         <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
           <PopoverTrigger asChild>
             <Button
-              variant="outline"
-              className="flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all h-12 border-dashed"
+              variant="ghost"
+              size="sm"
+              className="h-9 px-3 text-xs flex items-center gap-1.5 rounded-full bg-background border shadow-sm hover:bg-accent/50"
               onClick={() => {
-                // Auto fetch current tab info when opening the form
                 fetchCurrentTab();
                 setShowAddWebsiteForm(true);
               }}
             >
-              <Plus className="w-4 h-4 text-primary" />
-              <span>Add Manually</span>
+              <Plus className="w-3.5 h-3.5 text-primary" />
+              <span>Manual</span>
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-80 p-5 shadow-lg">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between mb-2">
+          <PopoverContent className="w-72 p-4 shadow-md rounded-lg">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
                 <h3 className="text-sm font-medium">Add Website</h3>
                 <Button 
                   variant="ghost" 
-                  className="h-7 w-7 p-0 rounded-full"
+                  className="h-6 w-6 p-0 rounded-full hover:bg-muted"
                   onClick={() => setShowAddWebsiteForm(false)}
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-muted-foreground">Website Name</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground">Website Name</label>
                 <Input
                   type="text"
-                  className="border rounded-md focus:ring-2 focus:ring-primary/20"
+                  className="h-8 text-sm border rounded-md focus:ring-1 focus:ring-primary/20"
                   placeholder="e.g., My Website"
                   value={newWebsiteName}
                   onChange={(e) => setNewWebsiteName(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-muted-foreground">Website URL</label>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium text-muted-foreground">Website URL</label>
                 <Input
                   type="text"
-                  className="border rounded-md focus:ring-2 focus:ring-primary/20"
+                  className="h-8 text-sm border rounded-md focus:ring-1 focus:ring-primary/20"
                   placeholder="e.g., https://example.com"
                   value={newWebsiteUrl}
                   onChange={(e) => setNewWebsiteUrl(e.target.value)}
                 />
               </div>
               <Button 
-                className="w-full mt-2"
+                size="sm"
+                className="w-full mt-1 h-8 text-xs"
                 onClick={handleAddWebsiteManually}
                 disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
               >
@@ -281,19 +282,21 @@ export function IntegrationsTab() {
         </Popover>
         
         <Button
-          className="flex items-center justify-center gap-2 h-12 shadow-sm hover:shadow-md transition-all"
+          variant="ghost"
+          size="sm"
+          className="h-9 px-3 text-xs flex items-center gap-1.5 rounded-full bg-primary/10 border-primary/20 border text-primary hover:bg-primary/20 shadow-sm"
           onClick={handleAddCurrentWebsite}
           disabled={isLoading}
         >
           {isLoading ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
               <span>Adding...</span>
             </>
           ) : (
             <>
-              <Globe className="w-4 h-4" />
-              <span>Add Current Site</span>
+              <Globe className="w-3.5 h-3.5" />
+              <span>Current Site</span>
             </>
           )}
         </Button>
@@ -353,19 +356,11 @@ export function IntegrationsTab() {
                 </div>
                 <div className="flex items-center gap-2">
                   {!selectionMode && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      onClick={() => removePlatform(platform.id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <Switch 
+                      checked={platform.enabled} 
+                      onCheckedChange={() => togglePlatform(platform.id)}
+                    />
                   )}
-                  <Switch 
-                    checked={platform.enabled} 
-                    onCheckedChange={() => togglePlatform(platform.id)}
-                  />
                 </div>
               </div>
             ))}
@@ -400,6 +395,14 @@ export function IntegrationsTab() {
                   )}
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                    onClick={() => removePlatform(platform.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                   <Switch 
                     checked={platform.enabled} 
                     onCheckedChange={() => togglePlatform(platform.id)}

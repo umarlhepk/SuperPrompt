@@ -20,26 +20,45 @@ async function isEnabledPlatform(url: string): Promise<boolean> {
       return false;
     }
     
-    const platforms = state.state.platforms;
-    const urlObj = new URL(url);
-    const domain = urlObj.hostname;
+    // Get the hostname from the URL
+    const hostname = new URL(url).hostname;
     
-    // Check if the domain matches any of our enabled platforms
-    return platforms.some((p: any) => {
-      if (!p.enabled) return false;
+    // Check if any platform with this hostname is enabled
+    return state.state.platforms.some((platform: any) => {
+      if (!platform.enabled) return false;
       
       try {
-        const platformDomain = new URL(p.url).hostname;
-        return domain === platformDomain || 
-          domain.endsWith('.' + platformDomain) || 
-          platformDomain.endsWith('.' + domain);
-      } catch {
+        const platformHostname = new URL(platform.url).hostname;
+        return hostname.includes(platformHostname) || platformHostname.includes(hostname);
+      } catch (e) {
         return false;
       }
     });
   } catch (error) {
     console.error('Error checking if platform is enabled:', error);
     return false;
+  }
+}
+
+// Function to update the extension icon based on site status
+async function updateExtensionIcon(tabId: number, url: string) {
+  try {
+    if (!url || !url.startsWith('http')) return;
+    
+    const isEnabled = await isEnabledPlatform(url);
+    
+    // Set the icon based on whether the site is enabled
+    await chrome.action.setIcon({
+      tabId,
+      path: {
+        16: isEnabled ? 'icon/icon-enabled-16.png' : 'icon/16.png',
+        32: isEnabled ? 'icon/icon-enabled-32.png' : 'icon/32.png',
+        48: isEnabled ? 'icon/icon-enabled-48.png' : 'icon/48.png',
+        128: isEnabled ? 'icon/icon-enabled-128.png' : 'icon/128.png'
+      }
+    });
+  } catch (error) {
+    console.error('Error updating extension icon:', error);
   }
 }
 
@@ -67,40 +86,25 @@ export default defineBackground(() => {
   // Listen for tab updates to check if we're on an enabled platform
   chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     if (changeInfo.status === 'complete' && tab.url) {
-      const enabled = await isEnabledPlatform(tab.url);
-      
-      // Set the extension icon based on whether the site is enabled
-      if (enabled) {
-        chrome.action.setIcon({
-          path: {
-            "16": "icon-enabled-16.png",
-            "32": "icon-enabled-32.png",
-            "48": "icon-enabled-48.png",
-            "128": "icon-enabled-128.png"
-          },
-          tabId
-        });
-      } else {
-        chrome.action.setIcon({
-          path: {
-            "16": "icon-16.png",
-            "32": "icon-32.png",
-            "48": "icon-48.png",
-            "128": "icon-128.png"
-          },
-          tabId
-        });
-      }
+      await updateExtensionIcon(tabId, tab.url);
       
       // Let the content script know if this platform is enabled
       try {
         await chrome.tabs.sendMessage(tabId, { 
           type: 'PLATFORM_STATUS_UPDATE',
-          enabled
+          enabled: await isEnabledPlatform(tab.url)
         });
       } catch (error) {
         // Content script may not be loaded yet, which is fine
       }
+    }
+  });
+
+  // Listen for tab activation to update icon
+  chrome.tabs.onActivated.addListener(async (activeInfo) => {
+    const tab = await chrome.tabs.get(activeInfo.tabId);
+    if (tab?.url) {
+      await updateExtensionIcon(activeInfo.tabId, tab.url);
     }
   });
 
