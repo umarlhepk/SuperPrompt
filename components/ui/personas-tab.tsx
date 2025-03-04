@@ -1,10 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Switch } from "./switch";
 import { Textarea } from "./textarea";
 import { Button } from "./button";
 import { Card } from "./card";
 import { motion, AnimatePresence } from "framer-motion";
-import { HelpCircle, Trash2, Plus, Check, X, ChevronRight, Edit, Save } from "lucide-react";
+import { 
+  HelpCircle, 
+  Trash2, 
+  Plus, 
+  Check, 
+  X, 
+  ChevronRight, 
+  Edit, 
+  Save, 
+  Sparkles,
+  Wand2,
+  Zap,
+  Brain,
+  Bot,
+  Code,
+  Coffee,
+  Book
+} from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -13,54 +30,26 @@ import {
 import { ShineBorder } from "./shine-border";
 import { HelpPopover } from "./help-popover";
 import { cn } from "@/lib/utils";
-import { Wand2, Sparkles, Zap, Brain, Bot } from "lucide-react";
+import { usePersonasStore, PersonaType, IconType } from "@/lib/store/usePersonasStore";
+import { Progress } from "./progress";
 
-type PersonaType = {
-  id: string;
-  name: string;
-  prompt: string;
-  icon: any;
-  color: string;
+// Function to map icon string to Lucide component
+const getIconComponent = (iconName: IconType) => {
+  const iconMap: Record<IconType, React.ElementType> = {
+    sparkles: Sparkles,
+    wand2: Wand2,
+    zap: Zap,
+    brain: Brain,
+    bot: Bot,
+    code: Code,
+    coffee: Coffee,
+    book: Book
+  };
+  // Return the mapped icon or Bot as fallback if icon name doesn't match
+  return iconMap[iconName] || Bot;
 };
 
-const savedPersonas: PersonaType[] = [
-  {
-    id: "auto-detect",
-    name: "Auto Detect",
-    prompt: "Analyze the context and choose the most appropriate persona automatically.",
-    icon: Sparkles,
-    color: "#3B82F6",
-  },
-  {
-    id: "creative",
-    name: "Creative",
-    prompt: "Be imaginative, think outside the box, and provide unique perspectives.",
-    icon: Wand2,
-    color: "#8B5CF6",
-  },
-  {
-    id: "efficient",
-    name: "Efficient",
-    prompt: "Be concise, direct, and focused on delivering solutions quickly.",
-    icon: Zap,
-    color: "#10B981",
-  },
-  {
-    id: "analytical",
-    name: "Analytical",
-    prompt: "Provide detailed analysis, consider multiple perspectives, and be thorough.",
-    icon: Brain,
-    color: "#F59E0B",
-  },
-  {
-    id: "helpful",
-    name: "Helpful",
-    prompt: "Focus on being supportive, understanding, and providing practical assistance.",
-    icon: Bot,
-    color: "#EC4899",
-  },
-];
-
+// Color options for persona creation/editing
 const colorOptions = [
   { id: "blue", class: "bg-blue-500" },
   { id: "green", class: "bg-green-500" },
@@ -70,53 +59,92 @@ const colorOptions = [
   { id: "neutral", class: "bg-neutral-500" },
 ];
 
+// Validate icon name to ensure it's one of the allowed IconTypes
+const validateIconName = (name: string): IconType => {
+  const validIcons: IconType[] = ['sparkles', 'wand2', 'zap', 'brain', 'bot', 'code', 'coffee', 'book'];
+  return validIcons.includes(name as IconType) ? (name as IconType) : 'bot';
+};
+
 export function PersonasTab() {
+  // Local UI state
   const [autoDetect, setAutoDetect] = useState(true);
-  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(
-    savedPersonas.find((p) => p.id === "auto-detect") || null
-  );
-  const [prompt, setPrompt] = useState(selectedPersona?.prompt || "");
   const [creatingPersona, setCreatingPersona] = useState(false);
   const [newPersonaName, setNewPersonaName] = useState("");
   const [newPersonaPrompt, setNewPersonaPrompt] = useState("");
-  const [selectedColor, setSelectedColor] = useState("blue");
+  const [selectedColor, setSelectedColor] = useState("#6366F1");
   const [editingPersona, setEditingPersona] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrompt, setEditPrompt] = useState("");
   const [editColor, setEditColor] = useState("");
+  const [llmRequirements, setLlmRequirements] = useState("");
+  const [usingLlmGeneration, setUsingLlmGeneration] = useState(false);
+  const [showGenerateForm, setShowGenerateForm] = useState(false);
 
+  // Get personas from the store
+  const {
+    personas,
+    selectedPersonaId,
+    isGeneratingPersona,
+    addPersona,
+    updatePersona,
+    deletePersona,
+    selectPersona,
+    generatePersona,
+  } = usePersonasStore();
+
+  // Get the currently selected persona
+  const selectedPersona = personas.find(p => p.id === selectedPersonaId) || personas[0];
+  const [prompt, setPrompt] = useState("");
+  
+  // Update local prompt when selected persona changes
+  useEffect(() => {
+    if (selectedPersona) {
+      setPrompt(selectedPersona.prompt);
+    }
+  }, [selectedPersona]);
+
+  // Handle persona selection
   const handlePersonaSelect = (persona: PersonaType) => {
-    setSelectedPersona(persona);
+    selectPersona(persona.id);
     setPrompt(persona.prompt);
   };
 
+  // Handle persona deletion
   const handlePersonaDelete = (id: string) => {
-    if (id === "auto-detect") return; // Prevent deleting auto-detect
-    
-    // If the deleted persona is selected, select auto-detect
-    if (selectedPersona?.id === id) {
-      const autoDetectPersona = savedPersonas.find(p => p.id === "auto-detect");
-      if (autoDetectPersona) {
-        setSelectedPersona(autoDetectPersona);
-        setPrompt(autoDetectPersona.prompt);
-      }
-    }
-    
-    // Remove from savedPersonas (in a real app, this would update state or call an API)
-    console.log(`Deleting persona: ${id}`);
+    deletePersona(id);
   };
 
+  // Handle persona creation
   const handleCreatePersona = () => {
     if (!newPersonaName.trim()) return;
     
-    // In a real app, this would add to state or call an API
-    console.log(`Creating new persona: ${newPersonaName}`);
+    // Add persona to the store
+    addPersona({
+      name: newPersonaName,
+      prompt: newPersonaPrompt,
+      color: selectedColor,
+      icon: validateIconName("bot") // Ensure we add a valid icon
+    });
     
     // Reset form
     setNewPersonaName("");
+    setNewPersonaPrompt("");
     setCreatingPersona(false);
   };
 
+  // Handle LLM-based persona generation
+  const handleGeneratePersona = async () => {
+    if (!llmRequirements.trim()) return;
+    
+    // Generate persona using the LLM
+    await generatePersona(llmRequirements);
+    
+    // Reset form
+    setLlmRequirements("");
+    setShowGenerateForm(false);
+  };
+
+  // Start editing a persona
   const startEditingPersona = (persona: PersonaType) => {
     if (persona.id === "auto-detect") return; // Prevent editing auto-detect
     
@@ -126,14 +154,26 @@ export function PersonasTab() {
     setEditColor(persona.color);
   };
 
+  // Save persona edits
   const savePersonaEdit = (id: string) => {
     if (!editName.trim()) return;
     
-    // In a real app, this would update state or call an API
-    console.log(`Updating persona ${id}: ${editName}`);
+    // Update persona in the store
+    updatePersona(id, {
+      name: editName,
+      prompt: editPrompt,
+      color: editColor
+    });
     
     // Reset editing state
     setEditingPersona(null);
+  };
+
+  // Save changes to the selected persona's prompt
+  const savePromptChanges = () => {
+    if (selectedPersona) {
+      updatePersona(selectedPersona.id, { prompt });
+    }
   };
 
   return (
@@ -154,9 +194,71 @@ export function PersonasTab() {
         />
       </div>
 
+      {/* Generate Persona Button - Made more prominent */}
+      <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 border border-blue-200 dark:border-blue-900 p-4 overflow-hidden relative">
+        <div className="absolute right-0 top-0 w-16 h-16 opacity-10">
+          <Sparkles className="w-full h-full" />
+        </div>
+        <h4 className="text-sm font-medium mb-2 flex items-center">
+          <Sparkles className="w-4 h-4 mr-2 text-blue-500" />
+          AI-Powered Persona Generation
+        </h4>
+        <p className="text-xs text-muted-foreground mb-3">
+          Let AI create a custom persona for you based on your description
+        </p>
+        {showGenerateForm ? (
+          <div className="space-y-3">
+            <Textarea
+              placeholder="Describe the persona you want, e.g., 'A cybersecurity expert who explains complex concepts simply'"
+              className="min-h-[80px] resize-none"
+              value={llmRequirements}
+              onChange={(e) => setLlmRequirements(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowGenerateForm(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                size="sm" 
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={handleGeneratePersona}
+                disabled={isGeneratingPersona || !llmRequirements.trim()}
+              >
+                {isGeneratingPersona ? (
+                  <>
+                    <Sparkles className="mr-2 h-3 w-3 animate-pulse" />
+                    Generating...
+                  </>
+                ) : (
+                  "Generate Persona"
+                )}
+              </Button>
+            </div>
+            {isGeneratingPersona && (
+              <Progress value={75} className="animate-pulse" />
+            )}
+          </div>
+        ) : (
+          <Button 
+            className="w-full bg-blue-600 hover:bg-blue-700 font-medium"
+            onClick={() => setShowGenerateForm(true)}
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            Generate New Persona
+          </Button>
+        )}
+      </Card>
+
       <div className="grid grid-cols-2 gap-3">
-        {savedPersonas.map((persona) => (
-          persona.id === "auto-detect" ? (
+        {personas.map((persona) => {
+          // Ensure we have a valid icon name
+          const validIconName = validateIconName(persona.icon);
+          const IconComponent = getIconComponent(validIconName);
+          return persona.id === "auto-detect" ? (
             <ShineBorder 
               key={persona.id}
               borderRadius="0.5rem"
@@ -167,7 +269,7 @@ export function PersonasTab() {
               <div
                 className={cn(
                   "flex flex-col items-center justify-center rounded-lg p-3 text-center transition-all",
-                  selectedPersona?.id === persona.id
+                  selectedPersonaId === persona.id
                     ? "bg-primary/10 text-primary"
                     : "bg-card hover:bg-accent/50"
                 )}
@@ -178,7 +280,7 @@ export function PersonasTab() {
                     backgroundColor: persona.color,
                   }}
                 >
-                  <persona.icon className="h-4 w-4 text-white" />
+                  <IconComponent className="h-4 w-4 text-white" />
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-sm font-medium">{persona.name}</h4>
@@ -190,7 +292,7 @@ export function PersonasTab() {
               key={persona.id}
               className={cn(
                 "group relative flex cursor-pointer flex-col items-center justify-center rounded-lg p-3 text-center transition-all",
-                selectedPersona?.id === persona.id
+                selectedPersonaId === persona.id
                   ? "bg-primary/10 text-primary"
                   : "bg-card hover:bg-accent/50"
               )}
@@ -257,7 +359,7 @@ export function PersonasTab() {
                       backgroundColor: persona.color,
                     }}
                   >
-                    <persona.icon className="h-4 w-4 text-white" />
+                    <IconComponent className="h-4 w-4 text-white" />
                   </div>
                   <div className="space-y-1">
                     <h4 className="text-sm font-medium">{persona.name}</h4>
@@ -265,21 +367,22 @@ export function PersonasTab() {
                 </>
               )}
             </div>
-          )
-        ))}
+          );
+        })}
         <Button
           variant="outline"
           className="flex h-[88px] flex-col items-center justify-center rounded-lg border border-dashed bg-muted text-foreground p-3 text-center hover:bg-muted/90"
           onClick={() => setCreatingPersona(true)}
         >
           <Plus className="mb-2 h-4 w-4" />
-          <span className="text-xs">Create new persona</span>
+          <span className="text-xs">Create manually</span>
         </Button>
       </div>
 
       {creatingPersona && (
         <Card className="p-4">
           <h4 className="mb-3 text-sm font-medium">Create New Persona</h4>
+          
           <div className="space-y-3">
             <div>
               <label className="mb-1 block text-xs text-muted-foreground">
@@ -300,13 +403,20 @@ export function PersonasTab() {
               <Textarea
                 placeholder="Describe how this persona should respond..."
                 className="min-h-[100px] resize-none"
+                value={newPersonaPrompt}
+                onChange={(e) => setNewPersonaPrompt(e.target.value)}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs text-muted-foreground">
                 Color
               </label>
-              <input type="color" className="h-8 rounded" defaultValue="#6366F1" />
+              <input 
+                type="color" 
+                className="h-8 rounded" 
+                value={selectedColor}
+                onChange={(e) => setSelectedColor(e.target.value)}
+              />
             </div>
             <div className="flex justify-end gap-2">
               <Button
@@ -316,7 +426,11 @@ export function PersonasTab() {
               >
                 Cancel
               </Button>
-              <Button size="sm" onClick={handleCreatePersona}>
+              <Button 
+                size="sm" 
+                onClick={handleCreatePersona}
+                disabled={!newPersonaName.trim()}
+              >
                 Create
               </Button>
             </div>
@@ -324,7 +438,7 @@ export function PersonasTab() {
         </Card>
       )}
 
-      {selectedPersona && !creatingPersona && (
+      {selectedPersona && !creatingPersona && !showGenerateForm && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium">Refine Prompt</h4>
@@ -348,7 +462,11 @@ export function PersonasTab() {
             className="min-h-[120px] resize-none"
           />
           <div className="flex justify-end">
-            <Button size="sm" className="w-full sm:w-auto">
+            <Button 
+              size="sm" 
+              className="w-full sm:w-auto"
+              onClick={savePromptChanges}
+            >
               Save Changes
             </Button>
           </div>
