@@ -114,9 +114,17 @@ export default defineBackground(() => {
     
     // Handle platform check requests
     if (message.type === 'CHECK_PLATFORM_STATUS') {
-      if (sender.tab?.url) {
-        handleCheckPlatformStatus(sender.tab.url, sendResponse);
-        return true; // Keep the message channel open for the async response
+      if (sender.tab && sender.tab.url) {
+        isEnabledPlatform(sender.tab.url)
+          .then(enabled => {
+            console.log(`Platform status check for ${sender.tab.url}: ${enabled ? 'enabled' : 'disabled'}`);
+            sendResponse({ enabled });
+          })
+          .catch(error => {
+            console.error('Error checking platform status:', error);
+            sendResponse({ enabled: false });
+          });
+        return true; // Indicates we'll respond asynchronously
       } else {
         sendResponse({ enabled: false });
       }

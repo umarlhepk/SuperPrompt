@@ -50,7 +50,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ['oauth-callback.html'],
+        resources: ['oauth-callback.html', 'icon.png'],
         matches: ['https://*.google.com/*', 'https://*.googleusercontent.com/*', 'https://*.chromiumapp.org/*', '<all_urls>']
       }
     ],

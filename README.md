@@ -7,6 +7,8 @@ A Chrome extension for AI-powered prompt enhancement across various platforms.
 - **Authentication**: Secure Google authentication using Chrome's identity API and Supabase
 - **State Management**: Zustand with Chrome storage persistence
 - **Modern UI**: React 19 with Tailwind CSS, Shadcn UI, and Framer Motion
+- **Interactive Input Triggers**: Draggable trigger icons for text input enhancement
+- **Platform-Specific Integration**: Enable/disable functionality per website
 - **TypeScript**: Full type safety throughout the codebase
 - **ESLint & Prettier**: Code quality and formatting
 
@@ -104,6 +106,17 @@ The application uses Zustand for state management with Chrome storage persistenc
 - `useAuthStore`: Authentication state and actions
 - `useSettingsStore`: User preferences and settings
 - `useUserStore`: User profile and usage statistics
+
+## Input Trigger Feature
+
+The extension adds an interactive trigger icon to input fields on enabled websites:
+
+- **Placement**: Icons appear on the right border of input fields (textareas, input boxes, contenteditable elements)
+- **Draggable**: Users can reposition the icon between left and right borders via drag-and-drop
+- **Visual Feedback**: Drag operations show border highlights to indicate valid drop locations
+- **Text Selection**: Clicking the icon automatically selects all text in the input field for quick enhancement
+- **Persistence**: User's preferred icon positions are saved per input element
+- **Platform-Specific**: Only activates on websites enabled in the extension's Integrations tab
 
 ## License
 

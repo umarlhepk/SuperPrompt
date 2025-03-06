@@ -1,0 +1,118 @@
+/* Styles for the Super Prompt Trigger Icon */
+.superprompt-trigger-container {
+  position: fixed;
+  z-index: 2147483647; /* Maximum z-index value */
+  cursor: move;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+}
+
+.superprompt-trigger-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), 
+              box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1),
+              background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+  overflow: visible;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.superprompt-trigger-icon:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  background-color: #f8faff;
+}
+
+.superprompt-trigger-icon.dragging {
+  cursor: grabbing;
+  transform: scale(1.1);
+  background-color: #f0f4ff;
+  box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4);
+  border-color: rgba(59, 130, 246, 0.6);
+}
+
+.superprompt-trigger-icon img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.superprompt-trigger-icon:hover img {
+  transform: scale(1.05);
+}
+
+.superprompt-grip-icon {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #3b82f6;
+  border: 2px solid white;
+  display: none;
+  z-index: 2;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
+}
+
+.superprompt-trigger-icon:hover .superprompt-grip-icon,
+.superprompt-trigger-icon:active .superprompt-grip-icon,
+.superprompt-trigger-icon.dragging .superprompt-grip-icon {
+  display: block;
+}
+
+.superprompt-border-indicator {
+  position: fixed;
+  display: none;
+  background-color: rgba(59, 130, 246, 0.4);
+  z-index: 2147483646; /* Just below the maximum */
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.superprompt-border-indicator.left {
+  width: 5px;
+  height: 100vh;
+  left: 0;
+  top: 0;
+  border-radius: 0;
+}
+
+.superprompt-border-indicator.right {
+  width: 5px;
+  height: 100vh;
+  right: 0;
+  top: 0;
+  border-radius: 0;
+}
+
+.superprompt-border-indicator.active {
+  display: block;
+}
+
+.superprompt-border-indicator.highlight {
+  background-color: rgba(59, 130, 246, 0.8);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+  width: 8px;
+}
+
+.superprompt-trigger-icon.clicked {
+  transform: scale(0.95);
+  background-color: #edf2fd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  border-color: rgba(59, 130, 246, 0.5);
+} 
