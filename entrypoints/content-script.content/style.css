@@ -8,13 +8,18 @@
   justify-content: center;
   transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
   pointer-events: auto;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  transform: none !important; /* Override any transforms */
+  margin: 0;
+  padding: 0;
+  top: 50%;
+  margin-top: -22px; /* Half of height for centering */
 }
 
 .superprompt-trigger-icon {
-  width: 40px;
-  height: 40px;
+  width: 100%;
+  height: 100%;
   border-radius: 8px;
   background-color: #ffffff;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
@@ -22,33 +27,38 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), 
-              box-shadow 0.2s cubic-bezier(0.25, 1, 0.5, 1),
-              background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.2s ease, 
+              box-shadow 0.2s ease,
+              background-color 0.2s ease;
   overflow: visible;
   border: 1px solid rgba(59, 130, 246, 0.3);
+  margin: 0;
+  padding: 0;
 }
 
 .superprompt-trigger-icon:hover {
   transform: scale(1.05);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  background-color: #f8faff;
+  background-color: #f0f5ff;
+  border-color: rgba(59, 130, 246, 0.5);
 }
 
 .superprompt-trigger-icon.dragging {
   cursor: grabbing;
   transform: scale(1.1);
-  background-color: #f0f4ff;
+  background-color: #e6f0ff;
   box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4);
-  border-color: rgba(59, 130, 246, 0.6);
+  border-color: rgba(59, 130, 246, 0.7);
 }
 
 .superprompt-trigger-icon img {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   display: block;
   transition: transform 0.2s ease;
+  margin: 0;
+  padding: 0;
 }
 
 .superprompt-trigger-icon:hover img {
@@ -57,57 +67,77 @@
 
 .superprompt-grip-icon {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 10px;
-  height: 10px;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background-color: #3b82f6;
   border: 2px solid white;
-  display: none;
-  z-index: 2;
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
+  display: none; /* Hidden by default */
+  z-index: 3; /* Higher z-index to ensure it's above other elements */
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  color: white;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  pointer-events: auto; /* Ensure it can receive mouse events */
 }
 
-.superprompt-trigger-icon:hover .superprompt-grip-icon,
-.superprompt-trigger-icon:active .superprompt-grip-icon,
+.superprompt-grip-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: white;
+  stroke-width: 2.5;
+  pointer-events: none; /* Prevent SVG from interfering with mouse events */
+}
+
+.superprompt-trigger-icon:hover .superprompt-grip-icon {
+  display: flex; /* Show on hover */
+  transform: scale(1.1);
+}
+
 .superprompt-trigger-icon.dragging .superprompt-grip-icon {
-  display: block;
+  display: flex;
+  transform: scale(1.2);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+  cursor: grabbing;
 }
 
 .superprompt-border-indicator {
   position: fixed;
   display: none;
-  background-color: rgba(59, 130, 246, 0.4);
+  background-color: rgba(59, 130, 246, 0.6);
   z-index: 2147483646; /* Just below the maximum */
   pointer-events: none;
-  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: all 0.2s ease-out;
+  opacity: 0;
+  top: 0;
+  height: 100vh;
+  width: 6px; /* Consistent 6px width */
 }
 
 .superprompt-border-indicator.left {
-  width: 5px;
-  height: 100vh;
+  display: none !important; /* Never show left indicator */
   left: 0;
-  top: 0;
   border-radius: 0;
 }
 
 .superprompt-border-indicator.right {
-  width: 5px;
-  height: 100vh;
   right: 0;
-  top: 0;
   border-radius: 0;
 }
 
 .superprompt-border-indicator.active {
-  display: block;
+  opacity: 0.9;
 }
 
 .superprompt-border-indicator.highlight {
-  background-color: rgba(59, 130, 246, 0.8);
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
-  width: 8px;
+  background-color: rgba(59, 130, 246, 1);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+  width: 6px; /* Keep consistent 6px width */
+  opacity: 1;
 }
 
 .superprompt-trigger-icon.clicked {

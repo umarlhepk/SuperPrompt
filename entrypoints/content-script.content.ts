@@ -83,9 +83,19 @@ export default defineContentScript({
           iconImg.src = chrome.runtime.getURL('icon.png');
           iconImg.alt = 'SuperPrompt';
           
-          // Add the drag grip indicator
+          // Add the grip-vertical icon from Lucide
           const gripIcon = document.createElement('div');
           gripIcon.className = 'superprompt-grip-icon';
+          gripIcon.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical">
+              <circle cx="9" cy="12" r="1"/>
+              <circle cx="9" cy="5" r="1"/>
+              <circle cx="9" cy="19" r="1"/>
+              <circle cx="15" cy="12" r="1"/>
+              <circle cx="15" cy="5" r="1"/>
+              <circle cx="15" cy="19" r="1"/>
+            </svg>
+          `;
           
           // Assemble the UI
           triggerIcon.appendChild(iconImg);
@@ -98,15 +108,32 @@ export default defineContentScript({
           // Set initial position
           updatePosition(triggerContainer, position);
           
-          // Setup draggable functionality
-          setupDraggable(triggerIcon, triggerContainer, leftBorderIndicator, rightBorderIndicator);
+          // Setup drag functionality for the trigger
+          const leftIndicator = shadowRoot.querySelector('.superprompt-border-indicator.left') as HTMLElement;
+          const rightIndicator = shadowRoot.querySelector('.superprompt-border-indicator.right') as HTMLElement;
+          
+          let cleanupDrag: (() => void) | undefined;
+          if (triggerIcon && triggerContainer && rightIndicator) {
+            console.log('Setting up draggable behavior');
+            // We pass leftIndicator even though we won't use it
+            cleanupDrag = setupDraggable(triggerIcon, triggerContainer, leftIndicator, rightIndicator);
+          }
           
           // Setup click handler
-          triggerIcon.addEventListener('click', (e) => {
-            // Don't trigger click during drag
-            if (triggerIcon.classList.contains('dragging')) {
+          const handleClick = (e: MouseEvent) => {
+            // Don't trigger if click is on the grip icon
+            if (e.target && (e.target as Element).closest('.superprompt-grip-icon')) {
+              console.log('Click on grip icon, ignoring');
               return;
             }
+            
+            // Don't trigger click during drag
+            if (triggerIcon.classList.contains('dragging')) {
+              console.log('Icon is being dragged, ignoring click');
+              return;
+            }
+            
+            console.log('Click handler activated');
             
             // Visual feedback for click
             triggerIcon.classList.add('clicked');
@@ -115,6 +142,7 @@ export default defineContentScript({
             // Find currently focused input element and select text
             const focusedElement = getFocusedInput();
             if (focusedElement) {
+              console.log('Selecting text in focused element:', focusedElement);
               selectAllText(focusedElement);
             } else {
               console.log('No focused input element found');
@@ -122,12 +150,23 @@ export default defineContentScript({
             
             // Prevent event propagation
             e.stopPropagation();
-          });
+          };
+          
+          triggerIcon.addEventListener('click', handleClick);
           
           // Update position on window resize
-          window.addEventListener('resize', () => {
-            updatePosition(triggerContainer, position);
-          });
+          const handleResize = () => {
+            updatePosition(triggerContainer, triggerStore.getPosition('') || 'right');
+          };
+          
+          window.addEventListener('resize', handleResize);
+          
+          // Return cleanup function
+          return () => {
+            if (cleanupDrag) cleanupDrag();
+            triggerIcon.removeEventListener('click', handleClick);
+            window.removeEventListener('resize', handleResize);
+          };
         }
       });
       
@@ -137,20 +176,22 @@ export default defineContentScript({
     
     // Update trigger position
     function updatePosition(triggerContainer: HTMLElement, position: string) {
-      if (position === 'left') {
-        // Position on the left window border at center
-        triggerContainer.style.position = 'fixed';
-        triggerContainer.style.left = '0';
-        triggerContainer.style.right = 'auto';
-        triggerContainer.style.top = '50%';
-        triggerContainer.style.transform = 'translate(-50%, -50%)';
+      // Reset all position properties
+      triggerContainer.style.transform = 'none';
+      
+      // Always position on the right
+      triggerContainer.style.right = '15px';
+      triggerContainer.style.left = 'auto';
+      
+      // Load saved vertical position if it exists
+      const savedTop = localStorage.getItem('superprompt-trigger-top');
+      if (savedTop) {
+        console.log(`Loaded vertical position: ${savedTop}`);
+        triggerContainer.style.top = savedTop;
       } else {
-        // Default: Position on the right window border at center
-        triggerContainer.style.position = 'fixed';
-        triggerContainer.style.right = '0';
-        triggerContainer.style.left = 'auto';
+        // Default vertical position (middle of screen)
         triggerContainer.style.top = '50%';
-        triggerContainer.style.transform = 'translate(50%, -50%)';
+        triggerContainer.style.transform = 'translateY(-50%)';
       }
     }
     
@@ -158,83 +199,123 @@ export default defineContentScript({
     function setupDraggable(
       triggerIcon: HTMLElement,
       triggerContainer: HTMLElement,
-      leftIndicator: HTMLElement,
+      leftIndicator: HTMLElement | null,
       rightIndicator: HTMLElement
     ) {
       let isDragging = false;
-      let currentPosition = triggerStore.getPosition('') || 'right';
+      let startedDragging = false;
+      let initialMouseY = 0;
+      let initialTriggerTop = 0;
       
-      // Show the border indicators during drag
+      // Show the right border indicator only
       const showBorders = () => {
-        leftIndicator.classList.add('active');
-        rightIndicator.classList.add('active');
+        rightIndicator.style.display = 'block';
+        
+        // Use a small timeout to ensure display change takes effect first
+        setTimeout(() => {
+          rightIndicator.classList.add('active');
+          rightIndicator.classList.add('highlight');
+        }, 10);
       };
       
-      // Hide the border indicators after drag
+      // Hide the border indicators
       const hideBorders = () => {
-        leftIndicator.classList.remove('active');
-        leftIndicator.classList.remove('highlight');
         rightIndicator.classList.remove('active');
         rightIndicator.classList.remove('highlight');
-      };
-      
-      // Highlight the border based on cursor position
-      const highlightBorder = (x: number) => {
-        const screenMiddleX = window.innerWidth / 2;
         
-        if (x < screenMiddleX) {
-          leftIndicator.classList.add('highlight');
-          rightIndicator.classList.remove('highlight');
-        } else {
-          leftIndicator.classList.remove('highlight');
-          rightIndicator.classList.add('highlight');
-        }
+        // Use a small timeout for the fade out effect
+        setTimeout(() => {
+          rightIndicator.style.display = 'none';
+        }, 200);
       };
       
-      // Handle mouse down to start dragging
-      triggerIcon.addEventListener('mousedown', (e) => {
+      // Make the grip element directly draggable
+      const gripIcon = triggerIcon.querySelector('.superprompt-grip-icon') as HTMLElement;
+      if (!gripIcon) {
+        console.error('Grip icon not found');
+        return;
+      }
+      
+      // Mouse down on grip icon
+      gripIcon.onmousedown = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log('Grip mousedown detected');
         isDragging = true;
+        startedDragging = false;
+        
+        // Record initial positions
+        initialMouseY = e.clientY;
+        initialTriggerTop = triggerContainer.getBoundingClientRect().top;
         
         triggerIcon.classList.add('dragging');
         showBorders();
         
-        // Prevent default to avoid text selection while dragging
-        e.preventDefault();
-      });
+        return false;
+      };
       
-      // Handle mouse move during drag
-      document.addEventListener('mousemove', (e) => {
+      // Mouse move anywhere on document
+      document.onmousemove = (e) => {
         if (!isDragging) return;
         
-        highlightBorder(e.clientX);
-      });
-      
-      // Handle mouse up to end dragging
-      document.addEventListener('mouseup', (e) => {
-        if (!isDragging) return;
-        
-        isDragging = false;
-        triggerIcon.classList.remove('dragging');
-        
-        // Determine new position
-        const screenMiddleX = window.innerWidth / 2;
-        
-        // Update position based on where it was dropped
-        if (e.clientX < screenMiddleX) {
-          currentPosition = 'left';
-        } else {
-          currentPosition = 'right';
+        // Mark as actively dragging after a small movement
+        if (!startedDragging && Math.abs(e.clientY - initialMouseY) > 5) {
+          startedDragging = true;
         }
         
-        // Save position preference in store
-        triggerStore.setPosition('', currentPosition);
+        if (startedDragging) {
+          // Calculate new Y position
+          const deltaY = e.clientY - initialMouseY;
+          let newTop = initialTriggerTop + deltaY;
+          
+          // Constrain to viewport bounds with some padding
+          const triggerHeight = triggerContainer.offsetHeight;
+          const minTop = 10; // 10px from top
+          const maxTop = window.innerHeight - triggerHeight - 10; // 10px from bottom
+          
+          newTop = Math.max(minTop, Math.min(newTop, maxTop));
+          
+          // Update position
+          triggerContainer.style.top = `${newTop}px`;
+        }
+      };
+      
+      // Mouse up anywhere on document
+      document.onmouseup = (e) => {
+        if (!isDragging) return;
         
-        // Update the trigger position
-        updatePosition(triggerContainer, currentPosition);
+        console.log('Mouse up detected, was dragging');
+        
+        // Only save position if we actually dragged (not just clicked)
+        if (startedDragging) {
+          // Always set position to 'right'
+          triggerStore.setPosition('', 'right');
+          
+          // Save vertical position
+          const topPosition = triggerContainer.style.top;
+          console.log(`Saving vertical position: ${topPosition}`);
+          localStorage.setItem('superprompt-trigger-top', topPosition);
+        }
+        
+        // Reset drag state
+        isDragging = false;
+        startedDragging = false;
+        triggerIcon.classList.remove('dragging');
         
         // Hide the borders
         hideBorders();
-      });
+      };
+      
+      // Initial state
+      hideBorders();
+      
+      // Cleanup function
+      return () => {
+        gripIcon.onmousedown = null;
+        document.onmousemove = null;
+        document.onmouseup = null;
+      };
     }
     
     // Get the currently focused input element
