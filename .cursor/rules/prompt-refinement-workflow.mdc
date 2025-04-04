@@ -1,0 +1,379 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+
+Prompt Template 1: Refinement with User-Selected Persona
+Purpose
+This template refines the user’s input prompt using a persona selected from the "Persona Tab." It ensures the prompt is clear, specific, and aligned with the persona’s characteristics, preparing it for optimal LLM performance.
+
+Template Structure
+SYSTEM:
+
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+USER PROMPT:
+
+{inputPrompt}
+
+REFINER INSTRUCTIONS:
+
+Correct grammatical errors or ambiguities in the prompt.
+Remove extraneous details that do not affect the main question or task.
+Refine the prompt to align with the persona: {personaName}, a {personaTraits}.
+Keep the refined prompt concise, ensuring it includes all essential information.
+Do not add new information or assumptions beyond the persona’s perspective.
+REFINED PROMPT:
+
+(Please provide the refined version of the user prompt here.)
+
+Explanation
+Flowchart Context: Used when a user selects a persona from the "Persona Tab," and the workflow applies "Prompt Template 1 + Input / Prompt" to refine the prompt via the LLM API (Portkey.ai).
+Details:
+{inputPrompt} is the raw user input.
+{personaName} and {personaTraits} are filled with the selected persona’s details.
+The instructions ensure the refinement respects the persona’s perspective while maintaining clarity and conciseness.
+TypeScript Implementation
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+interface Persona {
+  name: string;
+  traits: string;
+}
+
+const promptTemplate1 = (persona: Persona, inputPrompt: string): string => `
+**SYSTEM:**  
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+**USER PROMPT:**  
+${inputPrompt}
+
+**REFINER INSTRUCTIONS:**  
+1. Correct grammatical errors or ambiguities in the prompt.  
+2. Remove extraneous details that do not affect the main question or task.  
+3. Refine the prompt to align with the persona: ${persona.name}, a ${persona.traits}.  
+4. Keep the refined prompt concise, ensuring it includes all essential information.  
+5. Do not add new information or assumptions beyond the persona’s perspective.
+
+**REFINED PROMPT:**  
+(Please provide the refined version of the user prompt here.)
+`;
+Example
+Input:
+persona: { name: "Alex", traits: "creative writer" }
+inputPrompt: "Write a short story about a dog, maybe include some adventure, I don’t know."
+Generated Prompt:
+text
+
+Collapse
+
+Wrap
+
+Copy
+**SYSTEM:**  
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+**USER PROMPT:**  
+Write a short story about a dog, maybe include some adventure, I don’t know.
+
+**REFINER INSTRUCTIONS:**  
+1. Correct grammatical errors or ambiguities in the prompt.  
+2. Remove extraneous details that do not affect the main question or task.  
+3. Refine the prompt to align with the persona: Alex, a creative writer.  
+4. Keep the refined prompt concise, ensuring it includes all essential information.  
+5. Do not add new information or assumptions beyond the persona’s perspective.
+
+**REFINED PROMPT:**  
+(Please provide the refined version of the user prompt here.)
+Expected API Response:
+REFINED PROMPT:
+Craft a concise short story about a dog’s adventure, written in the imaginative style of Alex, a creative writer.
+Prompt Template 2: Refinement with Persona (Selected or Auto-Detected)
+Purpose
+This template refines the user’s input prompt using either a user-selected or auto-detected persona, ensuring the prompt is clear and optimized for LLM performance while aligning with the persona’s traits.
+
+Template Structure
+SYSTEM:
+
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+USER PROMPT:
+
+{inputPrompt}
+
+REFINER INSTRUCTIONS:
+
+Correct grammatical errors or ambiguities in the prompt.
+Remove extraneous details that do not affect the main question or task.
+Refine the prompt to align with the persona: {personaName}, a {personaTraits}, ensuring it suits their perspective.
+Keep the refined prompt concise, ensuring it includes all essential information.
+Do not add new information or assumptions beyond the persona’s perspective.
+REFINED PROMPT:
+
+(Please provide the refined version of the user prompt here.)
+
+Explanation
+Flowchart Context: Used in both "User Selected" and "Auto Detect" paths, where "Prompt Template 2 + Input / Prompt" is applied to refine the prompt with the chosen persona.
+Details:
+Similar to Template 1 but designed for broader use (selected or auto-detected personas).
+The instructions ensure the prompt is refined with the persona’s perspective, maintaining clarity.
+TypeScript Implementation
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+const promptTemplate2 = (persona: Persona, inputPrompt: string): string => `
+**SYSTEM:**  
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+**USER PROMPT:**  
+${inputPrompt}
+
+**REFINER INSTRUCTIONS:**  
+1. Correct grammatical errors or ambiguities in the prompt.  
+2. Remove extraneous details that do not affect the main question or task.  
+3. Refine the prompt to align with the persona: ${persona.name}, a ${persona.traits}, ensuring it suits their perspective.  
+4. Keep the refined prompt concise, ensuring it includes all essential information.  
+5. Do not add new information or assumptions beyond the persona’s perspective.
+
+**REFINED PROMPT:**  
+(Please provide the refined version of the user prompt here.)
+`;
+Example
+Input:
+persona: { name: "Sam", traits: "analytical thinker" }
+inputPrompt: "Explain quantum physics in a simple way, I think."
+Generated Prompt:
+text
+
+Collapse
+
+Wrap
+
+Copy
+**SYSTEM:**  
+You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
+
+**USER PROMPT:**  
+Explain quantum physics in a simple way, I think.
+
+**REFINER INSTRUCTIONS:**  
+1. Correct grammatical errors or ambiguities in the prompt.  
+2. Remove extraneous details that do not affect the main question or task.  
+3. Refine the prompt to align with the persona: Sam, a analytical thinker, ensuring it suits their perspective.  
+4. Keep the refined prompt concise, ensuring it includes all essential information.  
+5. Do not add new information or assumptions beyond the persona’s perspective.
+
+**REFINED PROMPT:**  
+(Please provide the refined version of the user prompt here.)
+Expected API Response:
+REFINED PROMPT:
+Provide a clear and structured explanation of quantum physics in simple terms, as suited for Sam, an analytical thinker.
+Prompt Template 3: Persona Generation
+Purpose
+This template generates a new persona based on the user’s input prompt when no suitable persona is available. The output is a structured JSON object for storage in the "Persona Tab."
+
+Template Structure
+SYSTEM:
+
+You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
+
+USER PROMPT:
+
+{inputPrompt}
+
+REFINER INSTRUCTIONS:
+
+Analyze the user prompt to determine the type of task or question it represents.
+Generate a persona that would be well-suited to handle this prompt, including:
+A name for the persona.
+Traits that describe their expertise or personality.
+Preferences for how they approach tasks (e.g., concise, detailed).
+Output the persona in JSON format with fields: name, traits, preferences.
+Ensure the output is a valid JSON object.
+Do not include unnecessary details beyond the required fields.
+REFINED PROMPT:
+
+(Please provide the generated persona in JSON format here.)
+
+Explanation
+Flowchart Context: Used in the "Generate New Persona" step, where "Input + Prompt Template 3" is sent to the LLM API to create a new persona, which is then stored in the "Persona Tab."
+Details:
+The template focuses on generating a persona rather than refining a prompt, so the "REFINED PROMPT" section is repurposed to output the JSON persona.
+The instructions ensure a structured, machine-readable output.
+TypeScript Implementation
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+const promptTemplate3 = (inputPrompt: string): string => `
+**SYSTEM:**  
+You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
+
+**USER PROMPT:**  
+${inputPrompt}
+
+**REFINER INSTRUCTIONS:**  
+1. Analyze the user prompt to determine the type of task or question it represents.  
+2. Generate a persona that would be well-suited to handle this prompt, including:  
+   - A name for the persona.  
+   - Traits that describe their expertise or personality.  
+   - Preferences for how they approach tasks (e.g., concise, detailed).  
+3. Output the persona in JSON format with fields: \`name\`, \`traits\`, \`preferences\`.  
+4. Ensure the output is a valid JSON object.  
+5. Do not include unnecessary details beyond the required fields.
+
+**REFINED PROMPT:**  
+(Please provide the generated persona in JSON format here.)
+`;
+Example
+Input:
+inputPrompt: "Analyze market trends for tech stocks."
+Generated Prompt:
+text
+
+Collapse
+
+Wrap
+
+Copy
+**SYSTEM:**  
+You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
+
+**USER PROMPT:**  
+Analyze market trends for tech stocks.
+
+**REFINER INSTRUCTIONS:**  
+1. Analyze the user prompt to determine the type of task or question it represents.  
+2. Generate a persona that would be well-suited to handle this prompt, including:  
+   - A name for the persona.  
+   - Traits that describe their expertise or personality.  
+   - Preferences for how they approach tasks (e.g., concise, detailed).  
+3. Output the persona in JSON format with fields: \`name\`, \`traits\`, \`preferences\`.  
+4. Ensure the output is a valid JSON object.  
+5. Do not include unnecessary details beyond the required fields.
+
+**REFINED PROMPT:**  
+(Please provide the generated persona in JSON format here.)
+Expected API Response:
+REFINED PROMPT:
+{"name": "Emma", "traits": "data-driven analyst", "preferences": "concise, factual responses"}
+Integration with Your Tech Stack
+React 19
+Component Usage: Use these templates in a React component to handle user input and persona selection:
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+import { useState } from "react";
+
+const RefineComponent = () => {
+  const [inputPrompt, setInputPrompt] = useState("");
+  const [persona, setPersona] = useState<Persona | null>(null);
+
+  const handleRefine = async () => {
+    if (persona) {
+      const prompt = promptTemplate1(persona, inputPrompt);
+      const response = await callPortkeyApi(prompt);
+      console.log(response); // Handle the refined prompt
+    }
+  };
+
+  return (
+    <div>
+      <input
+        value={inputPrompt}
+        onChange={(e) => setInputPrompt(e.target.value)}
+        placeholder="Enter your prompt"
+      />
+      <button onClick={handleRefine}>Refine</button>
+    </div>
+  );
+};
+TypeScript
+Define interfaces for type safety:
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+interface Persona {
+  name: string;
+  traits: string;
+  preferences?: string;
+}
+WXT & Chrome Extension
+Icon-Trigger: Use WXT to trigger the workflow on icon click:
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+// background.ts
+import { promptTemplate1 } from "./templates";
+chrome.action.onClicked.addListener((tab) => {
+  const persona: Persona = { name: "User", traits: "default" };
+  const input = "Sample input";
+  const prompt = promptTemplate1(persona, input);
+  callPortkeyApi(prompt).then((response) => {
+    console.log(response);
+  });
+});
+Portkey.ai API
+Send the prompt to the API and parse the response:
+typescript
+
+Collapse
+
+Wrap
+
+Copy
+const callPortkeyApi = async (prompt: string) => {
+  const response = await fetch("https://api.portkey.ai/v1", {
+    method: "POST",
+    body: JSON.stringify({ prompt }),
+    headers: { "Content-Type": "application/json" },
+  });
+  const data = await response.json();
+  // Extract the REFINED PROMPT section
+  const refinedPrompt = data.match(/\*\*REFINED PROMPT:\*\*\s*(.+)/)?.[1];
+  return refinedPrompt;
+};
+pnpm
+Ensure dependencies are managed with pnpm for efficient builds:
+json
+
+Collapse
+
+Wrap
+
+Copy
+{
+  "dependencies": {
+    "react": "^19.0.0",
+    "wxt": "^0.18.12"
+  }
+}
+Summary
+Prompt Template 1: Refines prompts with a user-selected persona, ensuring alignment with the persona’s traits.
+Prompt Template 2: Refines prompts with either a selected or auto-detected persona, offering flexibility.
+Prompt Template 3: Generates a new persona in JSON format for storage in the "Persona Tab."

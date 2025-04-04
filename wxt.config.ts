@@ -28,7 +28,8 @@ export default defineConfig({
       'storage',
       'identity',
       'identity.email',
-      'activeTab'
+      'activeTab',
+      'scripting'
     ],
     host_permissions: [
       "https://*.supabase.co/*",

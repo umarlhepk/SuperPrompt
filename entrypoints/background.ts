@@ -108,16 +108,16 @@ export default defineBackground(() => {
     }
   });
 
-  // Listen for messages from content scripts or popup
+  // Listen for messages from content scripts and popup
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    console.log('Background received message:', message.type);
-    
-    // Handle platform check requests
+    // Handle different message types
     if (message.type === 'CHECK_PLATFORM_STATUS') {
-      if (sender.tab && sender.tab.url) {
-        isEnabledPlatform(sender.tab.url)
+      const tab = sender.tab;
+      if (tab && tab.url) {
+        // Check if platform is enabled
+        isEnabledPlatform(tab.url)
           .then(enabled => {
-            console.log(`Platform status check for ${sender.tab.url}: ${enabled ? 'enabled' : 'disabled'}`);
+            console.log(`Platform status check for ${tab.url}: ${enabled ? 'enabled' : 'disabled'}`);
             sendResponse({ enabled });
           })
           .catch(error => {
@@ -128,6 +128,61 @@ export default defineBackground(() => {
       } else {
         sendResponse({ enabled: false });
       }
+      return true; // Keep the message channel open for async response
+    }
+    
+    // Handle OPEN_PROMPT_REFINEMENT message
+    if (message.type === 'OPEN_PROMPT_REFINEMENT') {
+      // Forward the message to the active tab's content script
+      chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+        if (tabs.length > 0 && tabs[0]?.id) {
+          try {
+            // First, try to inject the content script if not already present
+            // This ensures our refinement UI will work even if the content script wasn't already loaded
+            try {
+              await chrome.scripting.executeScript({
+                target: { tabId: tabs[0].id },
+                files: ['entrypoints/prompt-refinement.content.js']
+              });
+              console.log('Injected prompt-refinement content script');
+            } catch (err) {
+              // Script might already be injected, which is fine
+              console.log('Content script might already be injected:', err);
+            }
+            
+            // Now send the message to open the refinement UI
+            chrome.tabs.sendMessage(tabs[0].id, {
+              type: 'OPEN_PROMPT_REFINEMENT',
+              initialText: message.initialText || ''
+            }, (response) => {
+              if (chrome.runtime.lastError) {
+                console.error('Error opening prompt refinement:', chrome.runtime.lastError);
+              } else {
+                console.log('Prompt refinement opened successfully:', response);
+              }
+            });
+          } catch (error) {
+            console.error('Error handling OPEN_PROMPT_REFINEMENT:', error);
+          }
+        }
+      });
+      sendResponse({ success: true });
+      return true;
+    }
+    
+    // Handle REFINE_PROMPT message
+    if (message.type === 'REFINE_PROMPT') {
+      handleRefinePrompt(message.prompt, sendResponse);
+      return true; // Keep the message channel open for async response
+    }
+    
+    // Handle SUBMIT_PROMPT message
+    if (message.type === 'SUBMIT_PROMPT') {
+      console.log('Final prompt submitted:', message.prompt);
+      // Here you would typically send the prompt to your AI service
+      // or store it for later use
+      sendResponse({ success: true });
+      return true;
     }
     
     // Get current tab's URL
@@ -321,5 +376,151 @@ export default defineBackground(() => {
         error: error instanceof Error ? error.message : 'Unknown error in auth diagnostics' 
       });
     }
+  }
+
+  // Function to handle prompt refinement
+  async function handleRefinePrompt(prompt: string, sendResponse: (response: any) => void) {
+    try {
+      // In a production environment, this would call an AI service API
+      // Here we'll implement more sophisticated prompt refinement logic
+      
+      if (!prompt || prompt.trim() === '') {
+        // Default suggestion for empty prompts
+        const refinedPrompt = 'Generate a detailed explanation with examples and code snippets.';
+        sendResponse({ success: true, refinedPrompt });
+        return;
+      }
+      
+      const trimmedPrompt = prompt.trim();
+      
+      // More sophisticated refinement logic
+      // The goal is to make the prompt more specific, actionable, and clear
+      
+      // Analyze the prompt to determine its type
+      const isQuestion = trimmedPrompt.endsWith('?') || 
+                          /^(what|how|why|when|where|who|can|could|would|should|is|are|will|do)/i.test(trimmedPrompt);
+      
+      const isCodeRequest = /code|function|script|implement|develop|create a|build a|write a/i.test(trimmedPrompt);
+      
+      const isExplanationRequest = /explain|describe|clarify|elaborate|detail|tell me about/i.test(trimmedPrompt);
+      
+      // Generate an improved prompt based on the type
+      let refinedPrompt = '';
+      
+      if (isCodeRequest) {
+        // Code generation improvements
+        refinedPrompt = enhanceCodePrompt(trimmedPrompt);
+      } else if (isExplanationRequest) {
+        // Explanation improvements
+        refinedPrompt = enhanceExplanationPrompt(trimmedPrompt);
+      } else if (isQuestion) {
+        // Question improvements
+        refinedPrompt = enhanceQuestionPrompt(trimmedPrompt);
+      } else {
+        // General improvements
+        refinedPrompt = enhanceGeneralPrompt(trimmedPrompt);
+      }
+      
+      // Send the refined prompt back
+      sendResponse({ success: true, refinedPrompt });
+    } catch (error) {
+      console.error('Error refining prompt:', error);
+      sendResponse({ success: false, error: 'Failed to refine prompt' });
+    }
+  }
+  
+  // Helper functions for different prompt types
+  function enhanceCodePrompt(prompt: string): string {
+    let enhanced = prompt;
+    
+    // If it doesn't specify language, we won't add it as we don't know the user's preference
+    
+    // If it doesn't specify requirements, add some common ones
+    if (!/(require|specification|constraint|must|should)/i.test(enhanced)) {
+      enhanced += '. The code should be efficient, well-documented, and follow best practices.';
+    }
+    
+    // If it doesn't ask for examples, add that
+    if (!/(example|sample|demonstrate)/i.test(enhanced)) {
+      enhanced += ' Include usage examples.';
+    }
+    
+    // If it's a complex functionality, suggest breaking it down
+    if (/(complex|advanced|sophisticated|multiple|several)/i.test(enhanced) && 
+        !/(step by step|breakdown|break down)/i.test(enhanced)) {
+      enhanced += ' Break down the implementation into step-by-step phases.';
+    }
+    
+    return enhanced;
+  }
+  
+  function enhanceExplanationPrompt(prompt: string): string {
+    let enhanced = prompt;
+    
+    // Make it more detailed if not already specified
+    if (!/(detailed|comprehensive|thorough|in depth|in-depth)/i.test(enhanced)) {
+      enhanced += ' Provide a comprehensive and detailed explanation.';
+    }
+    
+    // Add examples request if not present
+    if (!/(example|instance|illustration|demonstrate)/i.test(enhanced)) {
+      enhanced += ' Include practical examples to illustrate key points.';
+    }
+    
+    // If technical topic, ask for diagrams/visuals description
+    if (/(technical|technology|system|architecture|process|workflow)/i.test(enhanced) && 
+        !/(diagram|visual|illustration|graph)/i.test(enhanced)) {
+      enhanced += ' Describe any relevant diagrams or visual representations that would help understanding.';
+    }
+    
+    return enhanced;
+  }
+  
+  function enhanceQuestionPrompt(prompt: string): string {
+    let enhanced = prompt;
+    
+    // Remove unnecessary politeness to make question more direct
+    enhanced = enhanced.replace(/^(can you|could you|please|i would like to|i want to|i'd like to|i need to)/i, '');
+    enhanced = enhanced.trim();
+    
+    // If it's a "what is" question, ask for examples
+    if (/^what is|^what are/i.test(enhanced) && !/(example|instance|case)/i.test(enhanced)) {
+      enhanced += ' Include examples.';
+    }
+    
+    // For "how to" questions, ask for step-by-step
+    if (/^how (to|do|can|would)/i.test(enhanced) && !/(step by step|procedure|process)/i.test(enhanced)) {
+      enhanced += ' Provide a step-by-step approach.';
+    }
+    
+    // For comparison questions, ask for a structured comparison
+    if (/(vs|versus|compared to|difference between|similarities? between)/i.test(enhanced) && 
+        !/(table|chart|structured comparison)/i.test(enhanced)) {
+      enhanced += ' Present the comparison in a structured format highlighting key differences and similarities.';
+    }
+    
+    return enhanced;
+  }
+  
+  function enhanceGeneralPrompt(prompt: string): string {
+    let enhanced = prompt;
+    
+    // For general prompts, make them more specific
+    if (!/(specific|exactly|precisely)/i.test(enhanced)) {
+      enhanced += ' Be specific and comprehensive in your response.';
+    }
+    
+    // Add context request if applicable
+    if (/(concept|idea|term|topic)/i.test(enhanced) && !/(context|background|history)/i.test(enhanced)) {
+      enhanced += ' Provide relevant context and background information.';
+    }
+    
+    // For creative prompts, enhance creativity aspects
+    if (/(creative|imagine|story|narrative|design)/i.test(enhanced) && 
+        !/(innovative|unique|original|unconventional)/i.test(enhanced)) {
+      enhanced += ' Be innovative and original in your approach.';
+    }
+    
+    return enhanced;
   }
 });

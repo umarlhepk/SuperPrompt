@@ -148,6 +148,27 @@ export default defineContentScript({
               console.log('No focused input element found');
             }
             
+            // Trigger the prompt refinement UI
+            // Get selected text or text from focused element
+            let initialText = '';
+            const selection = window.getSelection();
+            if (selection && selection.toString().trim() !== '') {
+              initialText = selection.toString();
+            } else if (focusedElement) {
+              if (focusedElement instanceof HTMLInputElement || 
+                  focusedElement instanceof HTMLTextAreaElement) {
+                initialText = focusedElement.value;
+              } else if (focusedElement.hasAttribute('contenteditable')) {
+                initialText = focusedElement.textContent || '';
+              }
+            }
+            
+            // Open the prompt refinement UI by sending a message to the prompt-refinement content script
+            chrome.runtime.sendMessage({ 
+              type: 'OPEN_PROMPT_REFINEMENT',
+              initialText
+            });
+            
             // Prevent event propagation
             e.stopPropagation();
           };
