@@ -8,7 +8,7 @@ const env = loadEnv('', process.cwd(), 'VITE_');
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   manifest: {
-    name: 'SuperPrompt',
+    name: 'nueway.ai',
     description: 'AI-powered prompt enhancement for various platforms',
     version: '1.0.0',
     action: {
@@ -34,6 +34,7 @@ export default defineConfig({
     host_permissions: [
       "https://*.supabase.co/*",
       "https://*.googleapis.com/*",
+      "https://api.portkey.ai/*",
       "<all_urls>"
     ],
     oauth2: {
@@ -47,7 +48,7 @@ export default defineConfig({
       ],
     },
     content_security_policy: {
-      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://accounts.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
+      extension_pages: "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://accounts.google.com https://api.portkey.ai; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
     },
     web_accessible_resources: [
       {
@@ -64,6 +65,9 @@ export default defineConfig({
       'process.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL),
       'process.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(env.VITE_SUPABASE_ANON_KEY),
       'process.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify(env.VITE_GOOGLE_CLIENT_ID),
+      'process.env.VITE_PORTKEY_API_KEY': JSON.stringify(env.VITE_PORTKEY_API_KEY),
+      'process.env.VITE_PORTKEY_VIRTUAL_KEY': JSON.stringify(env.VITE_PORTKEY_VIRTUAL_KEY),
+      'process.env.VITE_PORTKEY_PROJECT_NAME': JSON.stringify('APG test'),
     }
   }),
   srcDir: '.',

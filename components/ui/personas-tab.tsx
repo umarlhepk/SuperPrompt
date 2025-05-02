@@ -20,7 +20,21 @@ import {
   Bot,
   Code,
   Coffee,
-  Book
+  Book,
+  CircleUser,
+  Code2,
+  Crown,
+  Dices,
+  Flower,
+  Gem,
+  GraduationCap,
+  Key,
+  Languages,
+  Layers,
+  Library,
+  Lightbulb,
+  PencilLine,
+  Bot as BotIcon
 } from "lucide-react";
 import {
   Popover,
@@ -32,6 +46,7 @@ import { HelpPopover } from "./help-popover";
 import { cn } from "@/lib/utils";
 import { usePersonasStore, PersonaType, IconType } from "@/lib/store/usePersonasStore";
 import { Progress } from "./progress";
+import { testConnection, dumpConfig } from "@/lib/portkey-client";
 
 // Function to map icon string to Lucide component
 const getIconComponent = (iconName: IconType) => {
@@ -64,6 +79,31 @@ const validateIconName = (name: string): IconType => {
   const validIcons: IconType[] = ['sparkles', 'wand2', 'zap', 'brain', 'bot', 'code', 'coffee', 'book'];
   return validIcons.includes(name as IconType) ? (name as IconType) : 'bot';
 };
+
+// Add this helper function somewhere in the file, before the PersonasTab component
+async function testPortkeyConnection() {
+  try {
+    console.log("Testing Portkey connection...");
+    
+    // Dump configuration first for diagnostics
+    console.log("Portkey configuration:");
+    dumpConfig();
+    
+    // Now test the connection
+    const isConnected = await testConnection();
+    
+    if (isConnected) {
+      console.log("✅ Portkey connection successful!");
+      alert("✅ Portkey connection successful!");
+    } else {
+      console.error("❌ Failed to connect to Portkey API");
+      alert("❌ Failed to connect to Portkey API. Check browser console for details.");
+    }
+  } catch (error) {
+    console.error("Error testing Portkey connection:", error);
+    alert(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
 
 export function PersonasTab() {
   // Local UI state
@@ -243,13 +283,24 @@ export function PersonasTab() {
             )}
           </div>
         ) : (
-          <Button 
-            className="w-full bg-blue-600 hover:bg-blue-700 font-medium"
-            onClick={() => setShowGenerateForm(true)}
-          >
-            <Sparkles className="mr-2 h-4 w-4" />
-            Generate New Persona
-          </Button>
+          <div className="space-y-2">
+            <Button 
+              className="w-full bg-blue-600 hover:bg-blue-700 font-medium"
+              onClick={() => setShowGenerateForm(true)}
+            >
+              <Sparkles className="mr-2 h-4 w-4" />
+              Generate New Persona
+            </Button>
+            
+            <Button 
+              className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300 font-medium"
+              onClick={testPortkeyConnection}
+              size="sm"
+            >
+              <HelpCircle className="mr-2 h-3 w-3" />
+              Test Portkey Connection
+            </Button>
+          </div>
         )}
       </Card>
 

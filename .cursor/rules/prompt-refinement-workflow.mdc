@@ -3,196 +3,152 @@ description:
 globs: 
 alwaysApply: false
 ---
+Overview
+This guide outlines how to enhance this app with prompt refinement capabilities using three specific prompt templates. These templates will refine user input based on personas (selected, auto-detected, or newly generated) and integrate seamlessly with this app’s workflow via the Portkey.ai API. The process involves capturing user input, triggering refinement, displaying results in a modern UI, and ensuring smooth integration with current tech stack.
 
+Feature 1: Detect Input from Textboxes or Chatboxes
+Objective
+Automatically detect user input from textboxes, chatboxes, or similar fields on a webpage to prepare it for refinement and replacement.
+
+Steps
+Identify Input Fields:
+Look for standard HTML elements like <textarea> and <input type="text">, as well as custom chatbox components where users might enter text.
+Monitor these fields dynamically, accounting for pages where content loads after the initial render.
+Capture the Input:
+Extract the text as the user types or when they complete their entry (e.g., when focus shifts away from the field).
+Ensure this process is unobtrusive and doesn’t disrupt the user’s interaction with the page.
+Prepare for Refinement:
+Temporarily store the captured input for processing.
+Use triggers like a typing pause (e.g., 500ms of inactivity) or focus change to signal readiness for refinement.
+Tips
+Add a brief delay to avoid processing incomplete input during active typing.
+Ensure compatibility with diverse webpage structures, including nested or dynamically generated elements.
+
+Feature 2: Utilize the Icon Trigger Button and Keyboard Shortcut
+Objective
+Enable users to initiate the prompt refinement workflow using either the Icon Trigger Button or a keyboard shortcut. The Refine Window should display the refined prompt when the user types input and presses the shortcut, or when the button is clicked.
+
+Steps
+Set Up Triggers:
+Icon Trigger Button: Configure the button to start the refinement workflow when clicked.
+Keyboard Shortcut: Assign a keyboard shortcut (e.g., Ctrl + Shift + R) that activates the workflow after the user types input and presses it.
+Initiate the Workflow:
+Button Click: When the Icon Trigger Button is clicked, capture the user’s input (from Feature 1) and process it through the refinement workflow.
+Keyboard Shortcut: After the user types and presses the shortcut, retrieve the typed input and send it through the refinement process.
+Apply the appropriate prompt template and refine the input using the selected or auto-detected persona.
+Display the Refine Window:
+Once refinement is complete (via either trigger), automatically open the Refine Window to present the refined prompt.
+Ensure the window appears smoothly and consistently for both the button and shortcut triggers.
+Handle Edge Cases:
+If no input is present when the button is clicked or the shortcut is pressed, display a message (e.g., “Please enter text to refine”) to prompt the user.
+Tips
+User Feedback:
+For the button, show a loading indicator (e.g., a spinner) while the workflow processes.
+For the shortcut, provide a brief notification (e.g., a toast message) if pressed without input.
+Customization: Allow the shortcut to be user-configurable to avoid conflicts with other shortcuts (e.g., browser or system defaults).
+Consistency: Ensure both triggers deliver the same refined output and user experience.
+
+Feature 3: Design a Sleek Refine Window
+Objective
+Create a modern, minimal, and intuitive Refine Window for users to review, accept, or discard the refined prompt.
+
+Steps
+Window Structure:
+Present the Refine Window as a pop-up or overlay that appears after refinement completes.
+Include:
+Refined Prompt Display: A read-only text area showing the refined prompt.
+Accept Button: A clear, prominent option (e.g., “Accept” or “Replace”) to apply the refined prompt.
+Discard Button: A subtler option (e.g., “Discard” or “Cancel”) to close without changes.
+Optional Copy Button: A small icon to copy the refined prompt to the clipboard.
+Usability Features:
+Allow easy closure via an “X” button or by clicking outside the window.
+Use smooth animations for opening and closing to enhance the experience.
+Ensure responsiveness across different screen sizes.
+Visual Design:
+Match colors to your app’s theme, using high-contrast buttons for visibility.
+Add a subtle border or shadow for a polished, layered appearance.
+Tips
+Keep the window simple, focusing solely on reviewing and acting on the refined prompt.
+Test for accessibility, ensuring keyboard navigation and readability for all users.
+Feature 4: Integrate Prompt Templates with Portkey.ai
+Objective
+Incorporate three prompt templates and configure the Portkey.ai client to process them, enabling prompt refinement and persona generation.
+
+Steps
+Implement Prompt Templates:
+Use the three templates outlined below to handle different refinement scenarios.
+Each follows a structure: SYSTEM, USER PROMPT, REFINER INSTRUCTIONS, and REFINED PROMPT.
+Set Up Portkey.ai Client:
+Add the Portkey.ai client to your project via pnpm.
+Configure it with your API key, model selection, and response constraints (e.g., length limits).
+Create a function to send requests to the Portkey.ai API with the chosen template and input, then retrieve the response.
+Workflow Integration:
+Determine the appropriate template based on context (e.g., user-selected persona, auto-detected persona, or need for a new persona).
+Combine the input with the template, send it to the API, and display the result in the Refine Window.
+Tips
+Secure your API key in an environment variable or config file.
+Handle API errors with user-friendly messages if refinement fails.
+Prompt Templates
 Prompt Template 1: Refinement with User-Selected Persona
 Purpose
-This template refines the user’s input prompt using a persona selected from the "Persona Tab." It ensures the prompt is clear, specific, and aligned with the persona’s characteristics, preparing it for optimal LLM performance.
+Refines the user’s input using a persona selected from the "Persona Tab," aligning it with the persona’s traits for optimal LLM performance.
 
-Template Structure
+Structure
 SYSTEM:
-
 You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
 USER PROMPT:
-
 {inputPrompt}
-
 REFINER INSTRUCTIONS:
-
 Correct grammatical errors or ambiguities in the prompt.
 Remove extraneous details that do not affect the main question or task.
 Refine the prompt to align with the persona: {personaName}, a {personaTraits}.
 Keep the refined prompt concise, ensuring it includes all essential information.
 Do not add new information or assumptions beyond the persona’s perspective.
 REFINED PROMPT:
-
 (Please provide the refined version of the user prompt here.)
-
-Explanation
-Flowchart Context: Used when a user selects a persona from the "Persona Tab," and the workflow applies "Prompt Template 1 + Input / Prompt" to refine the prompt via the LLM API (Portkey.ai).
-Details:
-{inputPrompt} is the raw user input.
-{personaName} and {personaTraits} are filled with the selected persona’s details.
-The instructions ensure the refinement respects the persona’s perspective while maintaining clarity and conciseness.
-TypeScript Implementation
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-interface Persona {
-  name: string;
-  traits: string;
-}
-
-const promptTemplate1 = (persona: Persona, inputPrompt: string): string => `
-**SYSTEM:**  
-You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
-**USER PROMPT:**  
-${inputPrompt}
-
-**REFINER INSTRUCTIONS:**  
-1. Correct grammatical errors or ambiguities in the prompt.  
-2. Remove extraneous details that do not affect the main question or task.  
-3. Refine the prompt to align with the persona: ${persona.name}, a ${persona.traits}.  
-4. Keep the refined prompt concise, ensuring it includes all essential information.  
-5. Do not add new information or assumptions beyond the persona’s perspective.
-
-**REFINED PROMPT:**  
-(Please provide the refined version of the user prompt here.)
-`;
 Example
-Input:
-persona: { name: "Alex", traits: "creative writer" }
-inputPrompt: "Write a short story about a dog, maybe include some adventure, I don’t know."
-Generated Prompt:
-text
-
-Collapse
-
-Wrap
-
-Copy
-**SYSTEM:**  
-You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
-**USER PROMPT:**  
-Write a short story about a dog, maybe include some adventure, I don’t know.
-
-**REFINER INSTRUCTIONS:**  
-1. Correct grammatical errors or ambiguities in the prompt.  
-2. Remove extraneous details that do not affect the main question or task.  
-3. Refine the prompt to align with the persona: Alex, a creative writer.  
-4. Keep the refined prompt concise, ensuring it includes all essential information.  
-5. Do not add new information or assumptions beyond the persona’s perspective.
-
-**REFINED PROMPT:**  
-(Please provide the refined version of the user prompt here.)
-Expected API Response:
-REFINED PROMPT:
+Input: “Write a short story about a dog, maybe include some adventure, I don’t know.”
+Persona: { name: "Alex", traits: "creative writer" }
+Expected Output:
 Craft a concise short story about a dog’s adventure, written in the imaginative style of Alex, a creative writer.
+Usage
+Applied when a user selects a persona, combining the input with this template for refinement via the Portkey.ai API.
+
 Prompt Template 2: Refinement with Persona (Selected or Auto-Detected)
 Purpose
-This template refines the user’s input prompt using either a user-selected or auto-detected persona, ensuring the prompt is clear and optimized for LLM performance while aligning with the persona’s traits.
+Refines the input using either a user-selected or auto-detected persona, ensuring clarity and alignment with the persona’s traits.
 
-Template Structure
+Structure
 SYSTEM:
-
 You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
 USER PROMPT:
-
 {inputPrompt}
-
 REFINER INSTRUCTIONS:
-
 Correct grammatical errors or ambiguities in the prompt.
 Remove extraneous details that do not affect the main question or task.
 Refine the prompt to align with the persona: {personaName}, a {personaTraits}, ensuring it suits their perspective.
 Keep the refined prompt concise, ensuring it includes all essential information.
 Do not add new information or assumptions beyond the persona’s perspective.
 REFINED PROMPT:
-
 (Please provide the refined version of the user prompt here.)
-
-Explanation
-Flowchart Context: Used in both "User Selected" and "Auto Detect" paths, where "Prompt Template 2 + Input / Prompt" is applied to refine the prompt with the chosen persona.
-Details:
-Similar to Template 1 but designed for broader use (selected or auto-detected personas).
-The instructions ensure the prompt is refined with the persona’s perspective, maintaining clarity.
-TypeScript Implementation
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-const promptTemplate2 = (persona: Persona, inputPrompt: string): string => `
-**SYSTEM:**  
-You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
-**USER PROMPT:**  
-${inputPrompt}
-
-**REFINER INSTRUCTIONS:**  
-1. Correct grammatical errors or ambiguities in the prompt.  
-2. Remove extraneous details that do not affect the main question or task.  
-3. Refine the prompt to align with the persona: ${persona.name}, a ${persona.traits}, ensuring it suits their perspective.  
-4. Keep the refined prompt concise, ensuring it includes all essential information.  
-5. Do not add new information or assumptions beyond the persona’s perspective.
-
-**REFINED PROMPT:**  
-(Please provide the refined version of the user prompt here.)
-`;
 Example
-Input:
-persona: { name: "Sam", traits: "analytical thinker" }
-inputPrompt: "Explain quantum physics in a simple way, I think."
-Generated Prompt:
-text
-
-Collapse
-
-Wrap
-
-Copy
-**SYSTEM:**  
-You are a “Prompt Refiner.” Your job is to refine the user’s prompt to be clear, specific, and optimized for an LLM, while incorporating the perspective of a specific persona.
-
-**USER PROMPT:**  
-Explain quantum physics in a simple way, I think.
-
-**REFINER INSTRUCTIONS:**  
-1. Correct grammatical errors or ambiguities in the prompt.  
-2. Remove extraneous details that do not affect the main question or task.  
-3. Refine the prompt to align with the persona: Sam, a analytical thinker, ensuring it suits their perspective.  
-4. Keep the refined prompt concise, ensuring it includes all essential information.  
-5. Do not add new information or assumptions beyond the persona’s perspective.
-
-**REFINED PROMPT:**  
-(Please provide the refined version of the user prompt here.)
-Expected API Response:
-REFINED PROMPT:
+Input: “Explain quantum physics in a simple way, I think.”
+Persona: { name: "Sam", traits: "analytical thinker" }
+Expected Output:
 Provide a clear and structured explanation of quantum physics in simple terms, as suited for Sam, an analytical thinker.
+Usage
+Used for both selected and auto-detected personas, offering flexibility in the refinement process.
+
 Prompt Template 3: Persona Generation
 Purpose
-This template generates a new persona based on the user’s input prompt when no suitable persona is available. The output is a structured JSON object for storage in the "Persona Tab."
+Generates a new persona based on the input when no suitable persona exists, outputting it in JSON format for storage in the "Persona Tab."
 
-Template Structure
+Structure
 SYSTEM:
-
 You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
-
 USER PROMPT:
-
 {inputPrompt}
-
 REFINER INSTRUCTIONS:
-
 Analyze the user prompt to determine the type of task or question it represents.
 Generate a persona that would be well-suited to handle this prompt, including:
 A name for the persona.
@@ -202,178 +158,30 @@ Output the persona in JSON format with fields: name, traits, preferences.
 Ensure the output is a valid JSON object.
 Do not include unnecessary details beyond the required fields.
 REFINED PROMPT:
-
 (Please provide the generated persona in JSON format here.)
-
-Explanation
-Flowchart Context: Used in the "Generate New Persona" step, where "Input + Prompt Template 3" is sent to the LLM API to create a new persona, which is then stored in the "Persona Tab."
-Details:
-The template focuses on generating a persona rather than refining a prompt, so the "REFINED PROMPT" section is repurposed to output the JSON persona.
-The instructions ensure a structured, machine-readable output.
-TypeScript Implementation
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-const promptTemplate3 = (inputPrompt: string): string => `
-**SYSTEM:**  
-You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
-
-**USER PROMPT:**  
-${inputPrompt}
-
-**REFINER INSTRUCTIONS:**  
-1. Analyze the user prompt to determine the type of task or question it represents.  
-2. Generate a persona that would be well-suited to handle this prompt, including:  
-   - A name for the persona.  
-   - Traits that describe their expertise or personality.  
-   - Preferences for how they approach tasks (e.g., concise, detailed).  
-3. Output the persona in JSON format with fields: \`name\`, \`traits\`, \`preferences\`.  
-4. Ensure the output is a valid JSON object.  
-5. Do not include unnecessary details beyond the required fields.
-
-**REFINED PROMPT:**  
-(Please provide the generated persona in JSON format here.)
-`;
 Example
-Input:
-inputPrompt: "Analyze market trends for tech stocks."
-Generated Prompt:
-text
-
-Collapse
-
-Wrap
-
-Copy
-**SYSTEM:**  
-You are a “Persona Generator.” Your job is to create a persona that would be ideal for interacting with the user’s prompt, outputting the result in a structured JSON format.
-
-**USER PROMPT:**  
-Analyze market trends for tech stocks.
-
-**REFINER INSTRUCTIONS:**  
-1. Analyze the user prompt to determine the type of task or question it represents.  
-2. Generate a persona that would be well-suited to handle this prompt, including:  
-   - A name for the persona.  
-   - Traits that describe their expertise or personality.  
-   - Preferences for how they approach tasks (e.g., concise, detailed).  
-3. Output the persona in JSON format with fields: \`name\`, \`traits\`, \`preferences\`.  
-4. Ensure the output is a valid JSON object.  
-5. Do not include unnecessary details beyond the required fields.
-
-**REFINED PROMPT:**  
-(Please provide the generated persona in JSON format here.)
-Expected API Response:
-REFINED PROMPT:
+Input: “Analyze market trends for tech stocks.”
+Expected Output:
 {"name": "Emma", "traits": "data-driven analyst", "preferences": "concise, factual responses"}
+Usage
+Used when a new persona is needed, storing the result for future refinements.
+
 Integration with Your Tech Stack
 React 19
-Component Usage: Use these templates in a React component to handle user input and persona selection:
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-import { useState } from "react";
-
-const RefineComponent = () => {
-  const [inputPrompt, setInputPrompt] = useState("");
-  const [persona, setPersona] = useState<Persona | null>(null);
-
-  const handleRefine = async () => {
-    if (persona) {
-      const prompt = promptTemplate1(persona, inputPrompt);
-      const response = await callPortkeyApi(prompt);
-      console.log(response); // Handle the refined prompt
-    }
-  };
-
-  return (
-    <div>
-      <input
-        value={inputPrompt}
-        onChange={(e) => setInputPrompt(e.target.value)}
-        placeholder="Enter your prompt"
-      />
-      <button onClick={handleRefine}>Refine</button>
-    </div>
-  );
-};
+Use React components to manage input fields, persona selection, and the Refine Window.
+Handle state changes (e.g., input text, selected persona) efficiently.
 TypeScript
-Define interfaces for type safety:
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-interface Persona {
-  name: string;
-  traits: string;
-  preferences?: string;
-}
+Define clear interfaces for personas (e.g., name, traits, preferences) to ensure type safety.
+Leverage type-checking to reduce errors during development.
 WXT & Chrome Extension
-Icon-Trigger: Use WXT to trigger the workflow on icon click:
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-// background.ts
-import { promptTemplate1 } from "./templates";
-chrome.action.onClicked.addListener((tab) => {
-  const persona: Persona = { name: "User", traits: "default" };
-  const input = "Sample input";
-  const prompt = promptTemplate1(persona, input);
-  callPortkeyApi(prompt).then((response) => {
-    console.log(response);
-  });
-});
+Use WXT to manage the Icon Trigger Button’s behavior and interact with webpage content.
+Handle background processes to capture input and trigger refinement.
 Portkey.ai API
-Send the prompt to the API and parse the response:
-typescript
-
-Collapse
-
-Wrap
-
-Copy
-const callPortkeyApi = async (prompt: string) => {
-  const response = await fetch("https://api.portkey.ai/v1", {
-    method: "POST",
-    body: JSON.stringify({ prompt }),
-    headers: { "Content-Type": "application/json" },
-  });
-  const data = await response.json();
-  // Extract the REFINED PROMPT section
-  const refinedPrompt = data.match(/\*\*REFINED PROMPT:\*\*\s*(.+)/)?.[1];
-  return refinedPrompt;
-};
+Send constructed prompts to the API and parse responses to extract refined prompts or personas.
+Ensure proper handling of API-specific formatting (e.g., JSON for Template 3).
 pnpm
-Ensure dependencies are managed with pnpm for efficient builds:
-json
-
-Collapse
-
-Wrap
-
-Copy
-{
-  "dependencies": {
-    "react": "^19.0.0",
-    "wxt": "^0.18.12"
-  }
-}
-Summary
-Prompt Template 1: Refines prompts with a user-selected persona, ensuring alignment with the persona’s traits.
-Prompt Template 2: Refines prompts with either a selected or auto-detected persona, offering flexibility.
-Prompt Template 3: Generates a new persona in JSON format for storage in the "Persona Tab."
+Manage project dependencies efficiently, keeping the build lightweight and fast.
+Additional Recommendations
+User Feedback: Use visual cues like loading spinners or success messages to keep users informed.
+Testing: Validate the workflow with diverse inputs and personas to ensure reliability.
+Documentation: Maintain notes on template structures and API integration for future reference.

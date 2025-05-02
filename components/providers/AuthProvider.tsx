@@ -1,14 +1,23 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../lib/store/useAuthStore';
+
+// Define mock session and user types for our mock implementation
+interface MockSession {
+  user?: MockUser | null;
+}
+
+interface MockUser {
+  id?: string;
+  email?: string;
+}
 
 /**
  * Auth context type definition
  */
 export interface AuthContextType {
-  session: Session | null;
-  user: User | null;
+  session: MockSession | null;
+  user: MockUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   signInWithGoogle: () => Promise<{ success: boolean; error?: string }>;
@@ -36,14 +45,12 @@ export const useAuth = () => {
  * Auth provider component
  */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<MockSession | null>(null);
+  const [user, setUser] = useState<MockUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
   const { 
-    setSession: setStoreSession,
-    setUser: setStoreUser,
     setLoading,
     setError: setStoreError
   } = useAuthStore();
@@ -60,8 +67,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // When auth status changes, update our state
         setSession(session);
         setUser(session?.user ?? null);
-        setStoreSession(session);
-        setStoreUser(session?.user ?? null);
         
         // If authenticated, navigate to main view
         if (session && event === 'SIGNED_IN') {
@@ -108,13 +113,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (response.success && response.session) {
             setSession(response.session);
             setUser(response.session.user);
-            setStoreSession(response.session);
-            setStoreUser(response.session.user);
           } else {
             setSession(null);
             setUser(null);
-            setStoreSession(null);
-            setStoreUser(null);
             
             if (response.error) {
               setError(response.error || null);
@@ -187,15 +188,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     console.log('Retrieved session directly from Supabase');
                     setSession(data.session);
                     setUser(data.session.user);
-                    setStoreSession(data.session);
-                    setStoreUser(data.session.user);
                   }
                 });
               } else {
                 setSession(response.session);
                 setUser(response.user || response.session?.user);
-                setStoreSession(response.session);
-                setStoreUser(response.user || response.session?.user);
               }
               
               setIsLoading(false);
@@ -250,8 +247,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (response.success) {
               setSession(null);
               setUser(null);
-              setStoreSession(null);
-              setStoreUser(null);
               setIsLoading(false);
               setLoading(false);
               resolve({ success: true });

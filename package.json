@@ -15,7 +15,8 @@
     "postinstall": "wxt prepare",
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
-    "format": "prettier --write \"**/*.{ts,tsx,css,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,css,json,md}\"",
+    "test:portkey": "tsx scripts/test-portkey.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.1",
@@ -43,6 +44,7 @@
     "lucide-react": "^0.475.0",
     "motion": "^12.4.7",
     "ofetch": "^1.4.1",
+    "portkey-ai": "^1.7.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
@@ -61,11 +63,13 @@
     "@wxt-dev/auto-icons": "^1.0.2",
     "@wxt-dev/module-react": "^1.1.2",
     "autoprefixer": "10.4.16",
+    "dotenv": "^16.5.0",
     "eslint": "^9.21.0",
     "eslint-config-prettier": "^10.0.2",
     "eslint-plugin-prettier": "^5.2.3",
     "eslint-plugin-react": "^7.37.4",
     "eslint-plugin-react-hooks": "^5.2.0",
+    "node-fetch": "^3.3.2",
     "postcss": "8.4.31",
     "prettier": "^3.5.3",
     "tailwindcss": "3.3.0",

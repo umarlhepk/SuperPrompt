@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { createChromeStorage } from './chromeStorage';
+import { generatePersona as generatePersonaWithPortkey, GeneratedPersona as PortkeyGeneratedPersona } from '../portkey-client';
 
 // Define IconType as a string literal type of available icons
 export type IconType = 'sparkles' | 'wand2' | 'zap' | 'brain' | 'bot' | 'code' | 'coffee' | 'book';
@@ -81,6 +82,11 @@ export const validateIconName = (name: unknown): IconType => {
     : 'bot'; // Default fallback
 };
 
+// Generate a random color
+const generateRandomColor = (): string => {
+  return `#${Math.floor(Math.random()*16777215).toString(16).padStart(6, '0')}`;
+};
+
 // Create the personas store with Chrome storage persistence
 export const usePersonasStore = create<PersonasState>()(
   persist(
@@ -138,40 +144,50 @@ export const usePersonasStore = create<PersonasState>()(
         set(state => { state.isGeneratingPersona = true; });
         
         try {
-          // In a real implementation, this would call an API with the LLM
-          // For now, we'll simulate with a timeout and a hardcoded response
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          // Generate persona using Portkey.ai
+          const portkeyPersona = await generatePersonaWithPortkey(requirements);
           
-          // Generate a random color
-          const randomColor = `#${Math.floor(Math.random()*16777215).toString(16)}`;
+          // Generate a random color for the persona
+          const randomColor = generateRandomColor();
           
-          // Create a persona based on the requirements
-          const icons: IconType[] = ["wand2", "zap", "brain", "bot", "code", "coffee", "book"];
-          const randomIconName = icons[Math.floor(Math.random() * icons.length)];
-          // Validate the icon name to ensure it's valid
-          const validIcon = validateIconName(randomIconName);
-          
-          // Extract a name from the requirements or use a default
-          let name = "Custom";
-          if (requirements.includes("expert")) name = "Expert";
-          else if (requirements.includes("creative")) name = "Creative";
-          else if (requirements.includes("analytical")) name = "Analytical";
-          
-          // Create a prompt based on the requirements
-          const prompt = `You are a ${name.toLowerCase()} assistant. ${requirements}`;
+          // Create the persona for the store with the required format
+          const newPersona = {
+            name: portkeyPersona.name,
+            prompt: `You are ${portkeyPersona.name}. 
+Background: ${portkeyPersona.background}
+Personality: ${portkeyPersona.personality}
+Expertise: ${portkeyPersona.expertise}
+Quirks: ${portkeyPersona.quirks}
+
+When responding, stay in character with these traits.`,
+            icon: "bot" as IconType,
+            color: randomColor
+          };
           
           // Add the new persona
-          get().addPersona({
-            name,
-            prompt,
-            icon: validIcon,
-            color: randomColor
-          });
+          get().addPersona(newPersona);
+          
+          // Auto-select the new persona
+          const newPersonas = get().personas;
+          const createdPersona = newPersonas[newPersonas.length - 1];
+          if (createdPersona) {
+            get().selectPersona(createdPersona.id);
+          }
           
           set(state => { state.isGeneratingPersona = false; });
         } catch (error) {
           console.error("Error generating persona:", error);
           set(state => { state.isGeneratingPersona = false; });
+          
+          // Fallback to a default persona if generation fails
+          const fallbackPersona = {
+            name: "Custom",
+            prompt: `Custom persona based on: ${requirements}`,
+            icon: "bot" as IconType,
+            color: generateRandomColor()
+          };
+          
+          get().addPersona(fallbackPersona);
         }
       },
       

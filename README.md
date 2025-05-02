@@ -39,6 +39,7 @@ A Chrome extension for AI-powered prompt enhancement across various platforms.
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
    VITE_GOOGLE_CLIENT_ID=your_google_client_id
+   VITE_PORTKEY_API_KEY=your_portkey_api_key
    ```
 
 4. Start the development server:
@@ -87,6 +88,7 @@ pnpm format
 - `lib/`: Utilities and services
   - `store/`: Zustand stores
   - `auth/`: Authentication utilities
+  - `portkey-client.ts`: Portkey.ai integration for prompt refinement
 - `public/`: Static assets
 
 ## Authentication Flow
@@ -117,6 +119,46 @@ The extension adds an interactive trigger icon to input fields on enabled websit
 - **Text Selection**: Clicking the icon automatically selects all text in the input field for quick enhancement
 - **Persistence**: User's preferred icon positions are saved per input element
 - **Platform-Specific**: Only activates on websites enabled in the extension's Integrations tab
+
+## Prompt Refinement with Portkey.ai
+
+The extension uses Portkey.ai for AI-powered prompt refinement:
+
+```typescript
+import { refinePrompt, applyTemplate } from './lib/portkey-client';
+
+// Simple prompt refinement
+const refinedPrompt = await refinePrompt('Your original prompt here');
+
+// Using a template
+const refinedPrompt = await applyTemplate('enhance', 'Your input here');
+```
+
+Available templates:
+- `enhance`: General prompt improvement with more detail and clarity
+- `persona`: Adapts the input to match a specific persona's style
+- `technical`: Optimizes the prompt for technical accuracy and precision
+
+## AI-Powered Persona Generation
+
+The extension can generate custom personas using the Portkey.ai API based on user descriptions:
+
+```typescript
+import { generatePersona } from './lib/portkey-client';
+
+// Generate a persona from a description
+const persona = await generatePersona('A cybersecurity expert who explains complex concepts simply');
+console.log(persona);
+// {
+//   name: "CyberSage",
+//   traits: "cybersecurity expert, clear communicator",
+//   preferences: "simplifies technical concepts, provides practical advice",
+//   icon: "shield", 
+//   prompt: "Explain complex cybersecurity concepts in simple terms with practical examples. Focus on clarity and actionable advice."
+// }
+```
+
+The generated personas are automatically saved to the Personas tab and can be selected for use in prompt refinement.
 
 ## License
 
