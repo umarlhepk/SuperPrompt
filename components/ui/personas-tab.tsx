@@ -219,15 +219,15 @@ export function PersonasTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Personas</h3>
+        <h3 className="text-sm font-medium">AI Assistants</h3>
         <HelpPopover
           content={
             <div className="space-y-2 p-1">
               <p className="text-sm">
-                Personas shape how AI responds to your prompts. Each persona has a unique style and tone.
+                AI Assistants are specialized processing modes that optimize how AI handles different types of tasks.
               </p>
               <p className="text-sm">
-                Select a persona before sending a prompt to get responses tailored to that persona's style.
+                Each assistant uses specific cognitive approaches, quality standards, and verification methods tailored to their domain.
               </p>
             </div>
           }
@@ -241,15 +241,15 @@ export function PersonasTab() {
         </div>
         <h4 className="text-sm font-medium mb-2 flex items-center">
           <Sparkles className="w-4 h-4 mr-2 text-blue-500" />
-          AI-Powered Persona Generation
+          AI Assistant Generator
         </h4>
         <p className="text-xs text-muted-foreground mb-3">
-          Let AI create a custom persona for you based on your description
+          Create specialized AI assistants optimized for specific tasks and domains
         </p>
         {showGenerateForm ? (
           <div className="space-y-3">
             <Textarea
-              placeholder="Describe the persona you want, e.g., 'A cybersecurity expert who explains complex concepts simply'"
+              placeholder="Describe the type of AI assistant you need, e.g., 'A data analysis specialist for financial reporting' or 'A code review assistant for Python development'"
               className="min-h-[80px] resize-none"
               value={llmRequirements}
               onChange={(e) => setLlmRequirements(e.target.value)}
@@ -271,10 +271,10 @@ export function PersonasTab() {
                 {isGeneratingPersona ? (
                   <>
                     <Sparkles className="mr-2 h-3 w-3 animate-pulse" />
-                    Generating...
+                    Creating Assistant...
                   </>
                 ) : (
-                  "Generate Persona"
+                  "Create AI Assistant"
                 )}
               </Button>
             </div>
@@ -289,7 +289,7 @@ export function PersonasTab() {
               onClick={() => setShowGenerateForm(true)}
             >
               <Sparkles className="mr-2 h-4 w-4" />
-              Generate New Persona
+              Create AI Assistant
             </Button>
             
             <Button 

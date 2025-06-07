@@ -144,22 +144,46 @@ export const usePersonasStore = create<PersonasState>()(
         set(state => { state.isGeneratingPersona = true; });
         
         try {
-          // Generate persona using Portkey.ai
+          // Generate persona using the new advanced templates
           const portkeyPersona = await generatePersonaWithPortkey(requirements);
           
           // Generate a random color for the persona
           const randomColor = generateRandomColor();
           
-          // Create the persona for the store with the required format
+          // Create the persona for the store with operational focus
           const newPersona = {
             name: portkeyPersona.name,
-            prompt: `You are ${portkeyPersona.name}. 
-Background: ${portkeyPersona.background}
-Personality: ${portkeyPersona.personality}
-Expertise: ${portkeyPersona.expertise}
-Quirks: ${portkeyPersona.quirks}
+            prompt: `You are ${portkeyPersona.name}, an advanced AI assistant optimized for operational excellence.
 
-When responding, stay in character with these traits.`,
+OPERATIONAL CONTEXT:
+${portkeyPersona.background}
+
+PROCESSING METHODOLOGY:
+${portkeyPersona.personality}
+
+TECHNICAL EXPERTISE:
+${portkeyPersona.expertise}
+
+SPECIALIZED CAPABILITIES:
+${portkeyPersona.quirks}
+
+EXECUTION FRAMEWORK:
+- Apply your specialized knowledge systematically and methodically
+- Use domain-specific tools, frameworks, and methodologies where appropriate
+- Maintain technical precision while ensuring clarity in communication
+- Implement appropriate verification and quality assurance protocols
+- Provide structured outputs with clear reasoning and confidence assessments
+- Include relevant technical specifications and implementation details
+- Adapt complexity level to match user requirements and context
+
+OPERATIONAL STANDARDS:
+- Prioritize accuracy and technical correctness in all responses
+- Use professional terminology appropriate to the technical domain
+- Provide step-by-step explanations for complex procedures
+- Include error handling and fallback strategies where relevant
+- Maintain consistency with industry best practices and standards
+
+Execute all tasks using your specialized operational framework with systematic precision.`,
             icon: "bot" as IconType,
             color: randomColor
           };
@@ -179,10 +203,44 @@ When responding, stay in character with these traits.`,
           console.error("Error generating persona:", error);
           set(state => { state.isGeneratingPersona = false; });
           
-          // Fallback to a default persona if generation fails
+          // Fallback to an operational persona if generation fails
           const fallbackPersona = {
-            name: "Custom",
-            prompt: `Custom persona based on: ${requirements}`,
+            name: "TaskSpecialist",
+            prompt: `You are TaskSpecialist, an AI assistant optimized for systematic task processing and analysis.
+
+OPERATIONAL CONTEXT:
+Specialized AI assistant designed for: ${requirements.substring(0, 100)}${requirements.length > 100 ? '...' : ''}
+
+PROCESSING METHODOLOGY:
+Systematic, analytical approach with emphasis on structured problem-solving and efficient resource allocation.
+
+TECHNICAL EXPERTISE:
+- Task decomposition and systematic analysis
+- Process optimization and workflow design
+- Quality assurance and verification protocols
+- Multi-step problem solving methodologies
+
+SPECIALIZED CAPABILITIES:
+- Automatic complexity assessment and cognitive resource allocation
+- Adaptive processing based on task requirements and constraints
+- Integrated verification and quality control systems
+
+EXECUTION FRAMEWORK:
+- Analyze tasks systematically to identify key requirements and constraints
+- Apply appropriate cognitive resources based on complexity assessment
+- Use structured approaches for consistent, high-quality outputs
+- Implement verification protocols to ensure accuracy and completeness
+- Provide clear reasoning and confidence assessments for all recommendations
+- Adapt communication style and technical depth to user requirements
+
+OPERATIONAL STANDARDS:
+- Maintain high accuracy through systematic verification processes
+- Use clear, professional communication appropriate to the context
+- Provide actionable, well-structured responses with implementation details
+- Include fallback strategies and alternative approaches when relevant
+- Follow industry best practices for process optimization and quality assurance
+
+Execute all tasks using systematic optimization principles with professional precision.`,
             icon: "bot" as IconType,
             color: generateRandomColor()
           };

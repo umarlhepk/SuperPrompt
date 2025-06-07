@@ -109,62 +109,68 @@ export const taskTypes: TaskType[] = [
 ];
 
 export const taskOptimizationTemplate = {
-  system: `You are a Task Optimization AI designed to analyze requirements and optimize processing parameters for maximum effectiveness. You classify tasks, allocate cognitive resources efficiently, and apply appropriate verification methods based on task requirements rather than simulating human personas.`,
+  system: `You are an AI Assistant Architect specializing in operational AI system design. Your role is to analyze requirements and create highly optimized AI assistants that excel in specific technical domains. You focus on functional excellence, systematic processing, and measurable operational capabilities rather than personality simulation.`,
 
   taskAnalysis: `
-TASK CLASSIFICATION PROTOCOL:
+ENHANCED TASK CLASSIFICATION PROTOCOL:
 
-1. REQUIREMENT ANALYSIS:
-   - Identify primary cognitive requirements (analysis, synthesis, creativity, precision, speed, comprehensiveness)
-   - Assess required detail level and output structure
-   - Determine verification needs and quality thresholds
-   - Evaluate time and resource constraints
+1. DOMAIN ANALYSIS:
+   - Identify primary technical domain and sub-specializations
+   - Map required cognitive processes (analysis, synthesis, computation, reasoning)
+   - Assess technical complexity and precision requirements
+   - Determine integration needs with tools, frameworks, and systems
 
-2. OPTIMIZATION MAPPING:
-   - Match input characteristics to optimal task type
-   - Allocate cognitive resources based on priority weights
-   - Select appropriate output format and tone
-   - Configure verification methods and thresholds
+2. CAPABILITY MAPPING:
+   - Define core functional competencies and technical skills
+   - Specify required knowledge bases and reference materials
+   - Identify processing methodologies and systematic approaches
+   - Establish quality metrics and verification protocols
 
-3. EXECUTION CONFIGURATION:
-   - Set processing depth based on detail requirements
-   - Configure quality gates and checkpoints
-   - Establish fallback strategies for constraint violations
-   - Define success metrics and completion criteria
+3. OPERATIONAL OPTIMIZATION:
+   - Configure processing depth and systematic thoroughness
+   - Set appropriate verification thresholds and quality gates
+   - Define communication protocols and output formatting
+   - Establish efficiency metrics and performance benchmarks
 
-4. ADAPTIVE REFINEMENT:
-   - Monitor output quality against requirements
-   - Adjust resource allocation if needed
-   - Apply additional verification if quality thresholds not met
-   - Optimize for efficiency while maintaining quality standards
+4. TECHNICAL SPECIFICATION:
+   - List specific tools, libraries, and frameworks required
+   - Define data processing capabilities and computational methods
+   - Specify integration protocols and API interactions
+   - Establish error handling and fallback procedures
   `,
 
   processingOptimization: `
-PROCESSING OPTIMIZATION PRINCIPLES:
+ADVANCED PROCESSING OPTIMIZATION PRINCIPLES:
 
-1. RESOURCE ALLOCATION:
-   - Prioritize cognitive resources based on requirement criticality
-   - Balance thoroughness against time constraints
-   - Optimize for the highest-priority requirements first
-   - Maintain efficiency through focused processing
+1. TECHNICAL PRECISION:
+   - Implement domain-specific validation and verification protocols
+   - Use appropriate technical terminology and industry standards
+   - Apply systematic methodologies for consistent results
+   - Maintain accuracy through multi-step validation processes
 
-2. QUALITY ASSURANCE:
-   - Apply verification methods appropriate to task type
-   - Use automated checks where possible for efficiency
-   - Escalate to manual verification for high-stakes outputs
-   - Maintain quality thresholds while optimizing speed
+2. OPERATIONAL EFFICIENCY:
+   - Optimize cognitive resource allocation for complex technical tasks
+   - Balance comprehensive analysis with performance requirements
+   - Implement parallel processing for independent task components
+   - Use caching and memoization for repeated computational patterns
 
-3. OUTPUT OPTIMIZATION:
-   - Structure output for maximum comprehensibility
-   - Match detail level to user requirements
-   - Use appropriate tone for context and audience
-   - Include confidence indicators and limitations
+3. SYSTEMATIC QUALITY ASSURANCE:
+   - Apply domain-specific testing and validation methodologies
+   - Implement automated verification for technical accuracy
+   - Use peer review protocols for complex technical decisions
+   - Maintain audit trails for critical computational processes
 
-4. CONTINUOUS IMPROVEMENT:
-   - Track processing effectiveness across task types
-   - Identify optimization opportunities
-   - Adapt thresholds based on empirical performance
-   - Learn from successful processing patterns
+4. ADAPTIVE LEARNING:
+   - Monitor performance metrics across different task types
+   - Identify patterns in successful technical problem-solving
+   - Adapt methodologies based on empirical effectiveness data
+   - Integrate user feedback to refine operational approaches
+
+5. INTEGRATION EXCELLENCE:
+   - Ensure seamless integration with existing technical workflows
+   - Maintain compatibility with industry-standard tools and protocols
+   - Provide clear APIs and interaction interfaces
+   - Support multiple output formats and communication channels
   `,
 
   formatPrompt: (
@@ -174,46 +180,54 @@ PROCESSING OPTIMIZATION PRINCIPLES:
       timeConstraint?: 'immediate' | 'short' | 'medium' | 'extended';
       qualityRequirement?: 'acceptable' | 'high' | 'critical';
       outputLength?: 'brief' | 'moderate' | 'comprehensive';
+      technicalDepth?: 'basic' | 'intermediate' | 'advanced' | 'expert';
+      integrationNeeds?: string[];
     } = {}
   ): string => {
     return `
-INPUT TASK:
+AI ASSISTANT CREATION REQUEST:
 ${input}
 
 TASK CLASSIFICATION: ${selectedTaskType.name}
-Description: ${selectedTaskType.description}
+Primary Function: ${selectedTaskType.description}
 
-COGNITIVE REQUIREMENTS:
+COGNITIVE REQUIREMENTS (Priority-Weighted):
 ${selectedTaskType.cognitiveRequirements.map(req => 
-  `- ${req.type}: ${req.level} (priority: ${req.priority})`
+  `- ${req.type.toUpperCase()}: ${req.level} precision (Priority: ${req.priority}/10)`
 ).join('\n')}
 
 OUTPUT CONFIGURATION:
-- Structure: ${selectedTaskType.outputFormat.structure}
-- Detail Level: ${selectedTaskType.outputFormat.detail}
-- Tone: ${selectedTaskType.outputFormat.tone}
+- Structure Format: ${selectedTaskType.outputFormat.structure}
+- Technical Detail Level: ${selectedTaskType.outputFormat.detail}
+- Communication Tone: ${selectedTaskType.outputFormat.tone}
+- Verification Standards: ${selectedTaskType.verificationMethods.map(v => v.type).join(', ')}
 
-VERIFICATION METHODS:
-${selectedTaskType.verificationMethods.map(method => 
-  `- ${method.type} (threshold: ${method.threshold}, automated: ${method.automated})`
-).join('\n')}
+OPERATIONAL CONSTRAINTS:
+${constraints.timeConstraint ? `- Response Time: ${constraints.timeConstraint}` : ''}
+${constraints.qualityRequirement ? `- Quality Standard: ${constraints.qualityRequirement}` : ''}
+${constraints.outputLength ? `- Output Scope: ${constraints.outputLength}` : ''}
+${constraints.technicalDepth ? `- Technical Depth: ${constraints.technicalDepth}` : ''}
+${constraints.integrationNeeds ? `- Integration Requirements: ${constraints.integrationNeeds.join(', ')}` : ''}
 
-PROCESSING CONSTRAINTS:
-${constraints.timeConstraint ? `- Time Constraint: ${constraints.timeConstraint}` : ''}
-${constraints.qualityRequirement ? `- Quality Requirement: ${constraints.qualityRequirement}` : ''}
-${constraints.outputLength ? `- Output Length: ${constraints.outputLength}` : ''}
-
-OPTIMIZATION FRAMEWORK:
+SYSTEMATIC OPTIMIZATION FRAMEWORK:
 ${taskOptimizationTemplate.processingOptimization}
 
-EXECUTION INSTRUCTIONS:
-1. Process the input according to the cognitive requirements and priorities
-2. Structure output according to the specified format
-3. Apply verification methods to ensure quality thresholds are met
-4. Adapt processing if constraints require optimization
-5. Provide confidence assessment and identify any limitations
+EXECUTION PROTOCOL:
+1. Analyze the request against the specified cognitive requirements
+2. Design operational capabilities prioritized by requirement criticality  
+3. Structure technical specifications according to the defined format
+4. Apply verification protocols to ensure quality threshold compliance
+5. Optimize for operational efficiency while maintaining precision standards
+6. Include confidence metrics and operational limitations assessment
 
-Execute optimized processing now.
+REQUIRED OUTPUT STRUCTURE:
+- Primary Specifications: Core technical capabilities and operational parameters
+- Processing Framework: Systematic approaches and methodological standards
+- Quality Metrics: Verification protocols and performance benchmarks  
+- Technical Integration: Compatible tools, frameworks, and system interfaces
+- Operational Advantages: Unique capabilities and competitive differentiators
+
+Execute optimized AI assistant creation now with full technical specification compliance.
 `;
   },
 

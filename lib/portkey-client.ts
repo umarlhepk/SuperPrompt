@@ -1,5 +1,5 @@
 import { Portkey } from 'portkey-ai';
-import { personaGenerationTemplate } from './templates/persona-template';
+import { createOptimizedPrompt, selectOptimalTemplate } from './templates';
 import { IconType } from './store/usePersonasStore';
 
 // Define interface for configuration options
@@ -226,7 +226,7 @@ class PortkeyService {
   }
   
   /**
-   * Generate a persona using AI
+   * Generate a persona using AI with the new advanced templates
    */
   async generatePersona(prompt: string): Promise<GeneratedPersona> {
     try {
@@ -235,20 +235,83 @@ class PortkeyService {
         console.log('Using project name:', this.projectName);
       }
 
+      // Use the new advanced AI operational templates for persona generation
+      const requirements = {
+        quality: 'high' as const,
+        speed: 'standard' as const,
+        complexity: 'medium' as const,
+        adaptability: 'basic' as const
+      };
+
+      // Select optimal template for this task
+      const templateSelection = selectOptimalTemplate(
+        `Create an AI assistant persona based on: ${prompt}`,
+        requirements
+      );
+
+      // Generate optimized prompt using the selected template
+      const optimizedPrompt = createOptimizedPrompt(
+        `Create a specialized AI assistant with these requirements: ${prompt}
+        
+        OUTPUT SPECIFICATION:
+        Design a functional AI assistant optimized for operational efficiency rather than personality simulation.
+        
+        REQUIRED JSON STRUCTURE:
+        {
+          "name": "Professional AI assistant name (2-3 words, no generic terms)",
+          "background": "Specific operational domains and technical context (50-80 words)",
+          "personality": "Processing methodology and systematic approach (40-60 words)", 
+          "expertise": "Concrete technical capabilities and methodologies (60-100 words)",
+          "quirks": "Unique operational advantages and specialized features (40-60 words)",
+          "image_prompt": "Professional avatar description for technical interface (30-50 words)"
+        }
+        
+        DESIGN PRINCIPLES:
+        - Focus on functional capabilities over character traits
+        - Emphasize technical precision and systematic processing
+        - Include specific tools, frameworks, and methodologies
+        - Define clear operational advantages and specializations
+        - Use professional, technical language throughout`,
+        templateSelection.template as 'task-optimization' | 'advanced-processing' | 'meta-cognitive',
+        {
+          context: {
+            domain: 'ai_assistant_design',
+            complexity: 6,
+            timeConstraint: 'medium',
+            accuracyRequirement: 'precise',
+            stakeholderLevel: 'individual'
+          }
+        }
+      );
+
       const response = await this.client.chat.completions.create({
         model: 'gpt-4',
         messages: [
           {
             role: 'system',
-            content: 'You are a creative AI specialized in character creation. Create a detailed persona based on the user\'s input. Return a JSON object with the following fields: name, background, personality, expertise, quirks, and image_prompt (a detailed prompt to generate an image of this persona).'
+            content: `You are an AI Assistant Architect specializing in designing operational AI systems. Your expertise is in creating functional AI assistants that optimize for specific technical domains and operational requirements.
+
+CORE PRINCIPLES:
+- Design for operational efficiency and technical precision
+- Focus on systematic processing approaches and methodologies
+- Emphasize concrete capabilities over abstract personality traits
+- Include specific tools, frameworks, and technical specifications
+- Ensure all responses are professionally structured and technically accurate
+
+OUTPUT REQUIREMENTS:
+- Must return valid JSON with exact field structure
+- Use technical terminology appropriate to the domain
+- Specify concrete methodologies and approaches
+- Include measurable capabilities and operational features
+- Maintain professional tone throughout all descriptions`
           },
           {
             role: 'user',
-            content: prompt
+            content: optimizedPrompt
           }
         ],
-        temperature: 0.8,
-        max_tokens: 1000,
+        temperature: 0.6, // Reduced for more consistent, professional output
+        max_tokens: 1200,
         project: this.projectName
       });
 
@@ -261,22 +324,54 @@ class PortkeyService {
       
       // Parse the JSON response
       try {
-        const parsedResult = JSON.parse(result);
+        // Extract JSON from the response if it's wrapped in text
+        const jsonMatch = result.match(/\{[\s\S]*\}/);
+        const jsonString = jsonMatch ? jsonMatch[0] : result;
         
-        // Ensure all required fields are present
+        if (this.debug) {
+          console.log('Attempting to parse JSON:', jsonString);
+        }
+        
+        const parsedResult = JSON.parse(jsonString);
+        
+        // Validate required fields and ensure operational standards
         const persona: GeneratedPersona = {
-          name: parsedResult.name || 'Unknown',
-          background: parsedResult.background || 'No background provided',
-          personality: parsedResult.personality || 'No personality defined',
-          expertise: parsedResult.expertise || 'No expertise defined',
-          quirks: parsedResult.quirks || 'No quirks defined',
-          image_prompt: parsedResult.image_prompt || 'A generic professional portrait',
+          name: parsedResult.name || 'TechnicalSpecialist',
+          background: parsedResult.background || 'Specialized AI assistant for technical optimization and systematic processing',
+          personality: parsedResult.personality || 'Methodical, precise, and analytically-focused with emphasis on systematic approaches',
+          expertise: parsedResult.expertise || 'Technical analysis, systematic problem-solving, and operational optimization methodologies',
+          quirks: parsedResult.quirks || 'Automatically adapts processing complexity and verification protocols based on task requirements',
+          image_prompt: parsedResult.image_prompt || 'Professional AI interface with clean technical design, displaying analytical dashboards and systematic workflow indicators',
         };
         
-        return persona;
+        // Validate that all fields have meaningful content (not just defaults)
+        if (parsedResult.name && parsedResult.background && parsedResult.expertise) {
+          if (this.debug) {
+            console.log('Successfully created persona:', persona);
+          }
+          return persona;
+        } else {
+          throw new Error('Incomplete persona data received');
+        }
       } catch (parseError) {
         console.error('Error parsing persona result:', parseError);
-        throw new Error('Failed to parse persona result');
+        console.log('Raw response for debugging:', result);
+        
+        // Enhanced fallback: Create a domain-specific persona based on the original prompt
+        const fallbackPersona: GeneratedPersona = {
+          name: this.generateFallbackName(prompt),
+          background: `AI assistant specialized in ${this.extractDomain(prompt)} with focus on systematic processing and technical precision`,
+          personality: 'Systematic and methodical processing approach with emphasis on accuracy, verification, and structured problem-solving',
+          expertise: `${this.extractTechnicalAreas(prompt)} with systematic methodologies, quality assurance protocols, and domain-specific optimization techniques`,
+          quirks: 'Automatically adjusts cognitive complexity and verification thresholds based on task requirements and quality standards',
+          image_prompt: 'Modern professional AI interface with technical dashboard elements, clean geometric design, and systematic workflow indicators'
+        };
+        
+        if (this.debug) {
+          console.log('Using enhanced fallback persona:', fallbackPersona);
+        }
+        
+        return fallbackPersona;
       }
     } catch (error) {
       console.error('Error generating persona:', error);
@@ -351,6 +446,84 @@ class PortkeyService {
     
     console.table(config);
     return config;
+  }
+
+  /**
+   * Generate a fallback name based on the prompt content
+   */
+  private generateFallbackName(prompt: string): string {
+    const prompt_lower = prompt.toLowerCase();
+    
+    // Look for specific domains and create appropriate names
+    if (prompt_lower.includes('data') || prompt_lower.includes('analytics')) {
+      return 'DataSpecialist';
+    } else if (prompt_lower.includes('code') || prompt_lower.includes('programming') || prompt_lower.includes('python') || prompt_lower.includes('javascript')) {
+      return 'CodeAnalyst';
+    } else if (prompt_lower.includes('research') || prompt_lower.includes('analysis')) {
+      return 'ResearchAssistant';
+    } else if (prompt_lower.includes('design') || prompt_lower.includes('ui') || prompt_lower.includes('ux')) {
+      return 'DesignOptimizer';
+    } else if (prompt_lower.includes('security') || prompt_lower.includes('cyber')) {
+      return 'SecurityExpert';
+    } else if (prompt_lower.includes('financial') || prompt_lower.includes('finance')) {
+      return 'FinanceAnalyst';
+    } else if (prompt_lower.includes('geo') || prompt_lower.includes('spatial') || prompt_lower.includes('mapping')) {
+      return 'GeoAnalyst';
+    } else {
+      return 'TechnicalSpecialist';
+    }
+  }
+
+  /**
+   * Extract domain information from the prompt
+   */
+  private extractDomain(prompt: string): string {
+    const prompt_lower = prompt.toLowerCase();
+    
+    if (prompt_lower.includes('geospatial') || prompt_lower.includes('geo') || prompt_lower.includes('spatial')) {
+      return 'geospatial analysis and computational geography';
+    } else if (prompt_lower.includes('data') && prompt_lower.includes('science')) {
+      return 'data science and statistical analysis';
+    } else if (prompt_lower.includes('machine learning') || prompt_lower.includes('ml') || prompt_lower.includes('ai')) {
+      return 'machine learning and artificial intelligence';
+    } else if (prompt_lower.includes('web') && prompt_lower.includes('development')) {
+      return 'web development and frontend technologies';
+    } else if (prompt_lower.includes('python') || prompt_lower.includes('programming')) {
+      return 'software development and programming';
+    } else if (prompt_lower.includes('security') || prompt_lower.includes('cyber')) {
+      return 'cybersecurity and system protection';
+    } else if (prompt_lower.includes('research')) {
+      return 'research methodology and academic analysis';
+    } else {
+      return 'technical analysis and systematic problem-solving';
+    }
+  }
+
+  /**
+   * Extract technical areas from the prompt
+   */
+  private extractTechnicalAreas(prompt: string): string {
+    const prompt_lower = prompt.toLowerCase();
+    const areas: string[] = [];
+    
+    if (prompt_lower.includes('python')) areas.push('Python programming');
+    if (prompt_lower.includes('javascript') || prompt_lower.includes('js')) areas.push('JavaScript development');
+    if (prompt_lower.includes('data') && (prompt_lower.includes('analysis') || prompt_lower.includes('science'))) areas.push('data analysis');
+    if (prompt_lower.includes('machine learning') || prompt_lower.includes('ml')) areas.push('machine learning');
+    if (prompt_lower.includes('geospatial') || prompt_lower.includes('gis')) areas.push('geospatial computing');
+    if (prompt_lower.includes('web') || prompt_lower.includes('frontend')) areas.push('web technologies');
+    if (prompt_lower.includes('database') || prompt_lower.includes('sql')) areas.push('database systems');
+    if (prompt_lower.includes('api') || prompt_lower.includes('rest')) areas.push('API development');
+    if (prompt_lower.includes('cloud') || prompt_lower.includes('aws') || prompt_lower.includes('azure')) areas.push('cloud computing');
+    if (prompt_lower.includes('security')) areas.push('security protocols');
+    if (prompt_lower.includes('algorithm')) areas.push('algorithmic optimization');
+    if (prompt_lower.includes('research')) areas.push('research methodologies');
+    
+    if (areas.length === 0) {
+      return 'Technical analysis and systematic problem-solving';
+    }
+    
+    return areas.join(', ');
   }
 }
 
