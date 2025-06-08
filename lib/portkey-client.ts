@@ -198,7 +198,7 @@ class PortkeyService {
         messages: [
           {
             role: 'system',
-            content: `You are an AI prompt engineer. Your task is to refine the user's prompt to make it more effective for ${target}.`
+            content: `How to write this prompt better way`
           },
           {
             role: 'user',

@@ -288,149 +288,56 @@ export default defineBackground(() => {
     });
   }
 
-  // Function to handle prompt refinement
+  // Function to handle prompt refinement - basic fallback for background script context
   async function handleRefinePrompt(prompt: string, sendResponse: (response: any) => void) {
     try {
-      // In a production environment, this would call an AI service API
-      // Here we'll implement more sophisticated prompt refinement logic
+      console.log('Background: Handling prompt refinement fallback for:', prompt);
       
-      if (!prompt || prompt.trim() === '') {
-        // Default suggestion for empty prompts
-        const refinedPrompt = 'Generate a detailed explanation with examples and code snippets.';
-        sendResponse({ success: true, refinedPrompt });
-        return;
-      }
+      // Since PortkeyAI doesn't work well in service worker context,
+      // we'll provide a basic enhancement and recommend using the content script directly
+      const basicRefinement = createBasicRefinement(prompt);
       
-      const trimmedPrompt = prompt.trim();
-      
-      // More sophisticated refinement logic
-      // The goal is to make the prompt more specific, actionable, and clear
-      
-      // Analyze the prompt to determine its type
-      const isQuestion = trimmedPrompt.endsWith('?') || 
-                          /^(what|how|why|when|where|who|can|could|would|should|is|are|will|do)/i.test(trimmedPrompt);
-      
-      const isCodeRequest = /code|function|script|implement|develop|create a|build a|write a/i.test(trimmedPrompt);
-      
-      const isExplanationRequest = /explain|describe|clarify|elaborate|detail|tell me about/i.test(trimmedPrompt);
-      
-      // Generate an improved prompt based on the type
-      let refinedPrompt = '';
-      
-      if (isCodeRequest) {
-        // Code generation improvements
-        refinedPrompt = enhanceCodePrompt(trimmedPrompt);
-      } else if (isExplanationRequest) {
-        // Explanation improvements
-        refinedPrompt = enhanceExplanationPrompt(trimmedPrompt);
-      } else if (isQuestion) {
-        // Question improvements
-        refinedPrompt = enhanceQuestionPrompt(trimmedPrompt);
-      } else {
-        // General improvements
-        refinedPrompt = enhanceGeneralPrompt(trimmedPrompt);
-      }
-      
-      // Send the refined prompt back
-      sendResponse({ success: true, refinedPrompt });
+      sendResponse({ 
+        success: true, 
+        refinedPrompt: basicRefinement,
+        note: 'Basic enhancement applied - for advanced AI refinement, use the global trigger icon directly'
+      });
     } catch (error) {
-      console.error('Error refining prompt:', error);
-      sendResponse({ success: false, error: 'Failed to refine prompt' });
+      console.error('Background: Error in prompt refinement:', error);
+      
+      // Fallback to minimal enhancement
+      const fallbackRefinement = prompt.trim() || 'Please provide a clear description of what you want to accomplish.';
+      sendResponse({ 
+        success: true, 
+        refinedPrompt: fallbackRefinement,
+        error: 'Minimal enhancement applied due to service limitations'
+      });
     }
   }
   
-  // Helper functions for different prompt types
-  function enhanceCodePrompt(prompt: string): string {
-    let enhanced = prompt;
-    
-    // If it doesn't specify language, we won't add it as we don't know the user's preference
-    
-    // If it doesn't specify requirements, add some common ones
-    if (!/(require|specification|constraint|must|should)/i.test(enhanced)) {
-      enhanced += '. The code should be efficient, well-documented, and follow best practices.';
+  // Basic refinement fallback function
+  function createBasicRefinement(prompt: string): string {
+    if (!prompt || prompt.trim() === '') {
+      return 'Please provide a clear description of what you want to accomplish, including any specific requirements or context.';
     }
     
-    // If it doesn't ask for examples, add that
-    if (!/(example|sample|demonstrate)/i.test(enhanced)) {
-      enhanced += ' Include usage examples.';
+    const trimmed = prompt.trim();
+    let enhanced = trimmed;
+    
+    // Add basic enhancements
+    if (enhanced.length < 30) {
+      enhanced += '. Please provide detailed explanations with examples.';
     }
     
-    // If it's a complex functionality, suggest breaking it down
-    if (/(complex|advanced|sophisticated|multiple|several)/i.test(enhanced) && 
-        !/(step by step|breakdown|break down)/i.test(enhanced)) {
-      enhanced += ' Break down the implementation into step-by-step phases.';
+    if (/\b(code|function|script)\b/i.test(enhanced) && !enhanced.includes('comment')) {
+      enhanced += ' Include code comments and documentation.';
+    }
+    
+    if (enhanced.endsWith('?') && !enhanced.includes('example')) {
+      enhanced = enhanced.slice(0, -1) + ', with relevant examples?';
     }
     
     return enhanced;
   }
-  
-  function enhanceExplanationPrompt(prompt: string): string {
-    let enhanced = prompt;
-    
-    // Make it more detailed if not already specified
-    if (!/(detailed|comprehensive|thorough|in depth|in-depth)/i.test(enhanced)) {
-      enhanced += ' Provide a comprehensive and detailed explanation.';
-    }
-    
-    // Add examples request if not present
-    if (!/(example|instance|illustration|demonstrate)/i.test(enhanced)) {
-      enhanced += ' Include practical examples to illustrate key points.';
-    }
-    
-    // If technical topic, ask for diagrams/visuals description
-    if (/(technical|technology|system|architecture|process|workflow)/i.test(enhanced) && 
-        !/(diagram|visual|illustration|graph)/i.test(enhanced)) {
-      enhanced += ' Describe any relevant diagrams or visual representations that would help understanding.';
-    }
-    
-    return enhanced;
-  }
-  
-  function enhanceQuestionPrompt(prompt: string): string {
-    let enhanced = prompt;
-    
-    // Remove unnecessary politeness to make question more direct
-    enhanced = enhanced.replace(/^(can you|could you|please|i would like to|i want to|i'd like to|i need to)/i, '');
-    enhanced = enhanced.trim();
-    
-    // If it's a "what is" question, ask for examples
-    if (/^what is|^what are/i.test(enhanced) && !/(example|instance|case)/i.test(enhanced)) {
-      enhanced += ' Include examples.';
-    }
-    
-    // For "how to" questions, ask for step-by-step
-    if (/^how (to|do|can|would)/i.test(enhanced) && !/(step by step|procedure|process)/i.test(enhanced)) {
-      enhanced += ' Provide a step-by-step approach.';
-    }
-    
-    // For comparison questions, ask for a structured comparison
-    if (/(vs|versus|compared to|difference between|similarities? between)/i.test(enhanced) && 
-        !/(table|chart|structured comparison)/i.test(enhanced)) {
-      enhanced += ' Present the comparison in a structured format highlighting key differences and similarities.';
-    }
-    
-    return enhanced;
-  }
-  
-  function enhanceGeneralPrompt(prompt: string): string {
-    let enhanced = prompt;
-    
-    // For general prompts, make them more specific
-    if (!/(specific|exactly|precisely)/i.test(enhanced)) {
-      enhanced += ' Be specific and comprehensive in your response.';
-    }
-    
-    // Add context request if applicable
-    if (/(concept|idea|term|topic)/i.test(enhanced) && !/(context|background|history)/i.test(enhanced)) {
-      enhanced += ' Provide relevant context and background information.';
-    }
-    
-    // For creative prompts, enhance creativity aspects
-    if (/(creative|imagine|story|narrative|design)/i.test(enhanced) && 
-        !/(innovative|unique|original|unconventional)/i.test(enhanced)) {
-      enhanced += ' Be innovative and original in your approach.';
-    }
-    
-    return enhanced;
-  }
+
 });

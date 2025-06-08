@@ -145,4 +145,80 @@
   background-color: #edf2fd;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   border-color: rgba(59, 130, 246, 0.5);
+}
+
+/* Processing animation (shining effect) */
+.superprompt-trigger-icon.processing {
+  animation: shine 1.5s ease-in-out infinite;
+  background-color: #f0f5ff;
+  border-color: rgba(59, 130, 246, 0.8);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6);
+}
+
+@keyframes shine {
+  0% {
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.8), 0 0 15px rgba(59, 130, 246, 0.6);
+    transform: scale(1.05);
+  }
+  100% {
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6);
+    transform: scale(1);
+  }
+}
+
+/* Back button styles */
+.superprompt-back-button {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #10b981;
+  border: 2px solid white;
+  display: none; /* Hidden by default */
+  z-index: 3;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  color: white;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.superprompt-back-button svg {
+  width: 14px;
+  height: 14px;
+  stroke: white;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.superprompt-back-button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+  background-color: #059669;
+}
+
+/* Show back button when trigger has been used */
+.superprompt-trigger-icon.has-back .superprompt-back-button {
+  display: flex;
+}
+
+/* Modify trigger appearance when back button is available */
+.superprompt-trigger-icon.has-back {
+  background-color: #f0fdf4;
+  border-color: rgba(16, 185, 129, 0.3);
+  cursor: help;
+}
+
+.superprompt-trigger-icon.has-back:hover {
+  background-color: #ecfdf5;
+  border-color: rgba(16, 185, 129, 0.5);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 } 

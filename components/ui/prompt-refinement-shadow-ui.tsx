@@ -215,27 +215,7 @@ export function injectStyles(shadowRoot: ShadowRoot) {
       border-radius: 50%;
     }
     
-    /* Float button - Grammarly style */
-    .float-button {
-      position: absolute;
-      background-color: hsl(var(--primary));
-      color: white;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      transition: all 0.2s ease;
-      z-index: 2147483646;
-    }
-    
-    .float-button:hover {
-      transform: scale(1.05);
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-    }
+
     
     /* Dark mode support */
     @media (prefers-color-scheme: dark) {
