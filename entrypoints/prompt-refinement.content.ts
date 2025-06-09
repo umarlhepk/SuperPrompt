@@ -110,7 +110,7 @@ export default defineContentScript({
                   strategy: response.metadata?.strategy?.name
                 });
                 return response.optimizedPrompt;
-              } else {
+                    } else {
                 console.log('Content Script: SuperPrompt optimization failed, using fallback:', response?.error);
                 
                 // Try the legacy global trigger service as fallback
