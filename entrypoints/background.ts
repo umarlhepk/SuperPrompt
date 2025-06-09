@@ -1,5 +1,6 @@
 import { defineBackground } from 'wxt/sandbox';
 import { SyncService } from '../lib/background';
+import { initializeRevolutionarySuperPrompt, revolutionizePrompt, setupRevolutionaryGlobalTrigger } from '../lib/superprompt-integration';
 // Remove Supabase imports and disable auth functionality temporarily
 // import { supabase } from '../lib/supabase';
 // import { signInWithGoogle, signOut, debugAuth } from '../lib/auth/authUtils';
@@ -64,8 +65,23 @@ async function updateExtensionIcon(tabId: number, url: string) {
 }
 
 export default defineBackground(() => {
-  console.log('Background script loaded');
+  console.log('🚀 Revolutionary SuperPrompt background script starting...');
   
+  // Initialize Revolutionary SuperPrompt Engine
+  const initialized = initializeRevolutionarySuperPrompt(
+    'your-portkey-api-key', // You'll need to replace this
+    'https://api.portkey.ai/v1'
+  );
+  
+  if (initialized) {
+    console.log('✅ Revolutionary SuperPrompt Engine ready for >100% effectiveness');
+  } else {
+    console.log('⚠️ Revolutionary SuperPrompt initialization failed, using fallback');
+  }
+  
+  // Set up revolutionary global trigger system
+  const revolutionaryTrigger = setupRevolutionaryGlobalTrigger();
+
   // Initialize services
   const syncService = new SyncService();
   syncService.init();
@@ -221,6 +237,41 @@ export default defineBackground(() => {
       handleDebugAuth(sendResponse);
       return true; // Keep the message channel open for the async response
     }
+    
+    // Handle revolutionary optimization requests
+    if (message.type === 'REVOLUTIONARY_SUPERPROMPT_OPTIMIZE') {
+      console.log('🎯 Revolutionary optimization request received:', message.input);
+      
+      revolutionaryTrigger.handleRevolutionaryOptimization({
+        input: message.input,
+        tabId: sender.tab?.id || 0
+      }).then(result => {
+        console.log('🚀 Revolutionary result:', {
+          effectiveness: `${result.effectivenessScore}%`,
+          transformations: result.transformations.length,
+          addedValue: result.addedValue.length,
+          success: result.success
+        });
+        
+        sendResponse(result);
+      }).catch(error => {
+        console.error('❌ Revolutionary optimization error:', error);
+        sendResponse({
+          success: false,
+          originalInput: message.input,
+          revolutionaryPrompt: message.input,
+          effectivenessScore: 0,
+          transformations: [],
+          addedValue: [],
+          processingTime: 0,
+          error: error.message
+        });
+      });
+      
+      return true; // Keep channel open for async response
+    }
+    
+    return false;
   });
   
   // Handle platform status check
@@ -394,4 +445,63 @@ export default defineBackground(() => {
     return enhanced;
   }
   
+  // Global keyboard shortcut for revolutionary optimization
+  chrome.commands.onCommand.addListener(async (command) => {
+    if (command === 'revolutionary-optimize') {
+      console.log('⚡ Revolutionary global trigger activated');
+      
+      try {
+        // Get active tab
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        
+        if (activeTab?.id) {
+          // Inject content script to get selected text or input
+          const results = await chrome.scripting.executeScript({
+            target: { tabId: activeTab.id },
+            func: () => {
+              // Get selected text or focused input
+              const selection = window.getSelection()?.toString();
+              if (selection) return selection;
+              
+              const activeElement = document.activeElement;
+              if (activeElement && (activeElement instanceof HTMLInputElement || activeElement instanceof HTMLTextAreaElement)) {
+                return activeElement.value;
+              }
+              
+              return null;
+            }
+          });
+          
+          const userInput = results[0]?.result;
+          
+          if (userInput) {
+            console.log('🎯 Revolutionary optimization triggered for:', userInput);
+            
+            const result = await revolutionizePrompt(userInput);
+            
+            if (result.success) {
+              // Inject the revolutionary result back
+              await chrome.scripting.executeScript({
+                target: { tabId: activeTab.id },
+                func: (revolutionaryPrompt: string) => {
+                  const activeElement = document.activeElement;
+                  if (activeElement && (activeElement instanceof HTMLInputElement || activeElement instanceof HTMLTextAreaElement)) {
+                    activeElement.value = revolutionaryPrompt;
+                    activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+                  }
+                },
+                args: [result.revolutionaryPrompt]
+              });
+              
+              console.log(`🚀 Revolutionary optimization complete! Effectiveness: ${result.effectivenessScore}%`);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('❌ Revolutionary global trigger error:', error);
+      }
+    }
+  });
+
+  console.log('🎉 Revolutionary SuperPrompt background script ready!');
 });
