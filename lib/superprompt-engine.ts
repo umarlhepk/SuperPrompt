@@ -155,27 +155,50 @@ export class SuperPromptEngine {
   }
 
   /**
-   * AI optimization using Portkey
+   * AI optimization using Portkey WITH quantum calculations
    */
   private async optimizeWithAI(userInput: string): Promise<{ optimizedPrompt: string; score: number }> {
-    const optimizationPrompt = `You are a world-class prompt optimization expert. Transform this user input to be clearer, more specific, and more effective for AI processing.
+    // FIRST: Calculate quantum metrics to guide AI optimization
+    const quantumScore = this.calculateQuantumScore(userInput);
+    const clarityScore = this.calculateClarityScore(userInput);
+    const optimalLength = userInput.split(' ').length * 1.618; // Golden ratio
+    const currentLength = userInput.split(' ').length;
+    const lengthGap = optimalLength - currentLength;
+    
+    // Build calculation-guided prompt for AI
+    const optimizationPrompt = `You are a quantum-mathematical prompt optimization expert. Use these CALCULATION RESULTS to guide your optimization:
 
-OPTIMIZATION PRINCIPLES:
+QUANTUM ANALYSIS RESULTS:
+- Current Quantum Score: ${(quantumScore * 100).toFixed(1)}%
+- Clarity Score: ${(clarityScore * 100).toFixed(1)}%
+- Current Length: ${currentLength} words
+- Optimal Length (φ=1.618): ${optimalLength.toFixed(1)} words
+- Length Gap: ${lengthGap > 0 ? '+' + lengthGap.toFixed(1) : lengthGap.toFixed(1)} words needed
+
+CALCULATION-BASED OPTIMIZATION RULES:
+1. ${quantumScore < 0.5 ? 'APPLY: Golden ratio restructuring (φ=1.618)' : 'MAINTAIN: Good quantum structure'}
+2. ${clarityScore < 0.6 ? 'ENHANCE: Add specific, clear terminology' : 'MAINTAIN: Clarity is acceptable'}
+3. ${lengthGap > 5 ? 'EXPAND: Add ' + Math.floor(lengthGap) + ' more words for optimal length' : lengthGap < -5 ? 'CONDENSE: Remove ' + Math.floor(Math.abs(lengthGap)) + ' words' : 'MAINTAIN: Length is optimal'}
+4. Structure using golden ratio: 61.8% primary content, 38.2% supporting details
+5. Add mathematical precision: specific numbers, clear metrics, actionable steps
+6. How to write this prompt in a better way using quantum-mathematical principles
+
+OPTIMIZATION PRINCIPLES (Apply based on calculations above):
 1. Maintain the original intent and context
-2. Add clarity where ambiguous
+2. Add clarity where ambiguous (especially if clarity < 60%)
 3. Make implicit requests explicit
 4. Use direct, actionable language
 5. Add specific details that improve results
-6. Structure complex requests logically
-7. How to write this prompt in a better way
+6. Structure complex requests using golden ratio logic
+7. Target optimal word count: ${optimalLength.toFixed(0)} words
 
 USER INPUT: "${userInput}"
 
-TASK: Transform this into an optimized prompt that will get better AI responses. Make it:
-- Clear and unambiguous
-- Specific and actionable  
-- Well-structured
-- Professional but natural
+TASK: Transform this using the CALCULATION RESULTS above. Create an optimized prompt that:
+- Achieves target quantum score of 70%+
+- Reaches optimal length of ~${optimalLength.toFixed(0)} words  
+- Follows golden ratio structuring (61.8% main content, 38.2% details)
+- Uses mathematical precision and specific terminology
 
 Return ONLY the optimized prompt, nothing else.`;
 
@@ -344,6 +367,16 @@ Return ONLY the optimized prompt, nothing else.`;
     const professionalScore = (prompt.includes('Please') || prompt.includes('Could you')) ? 0.05 : 0;
     
     return Math.min(1.0, semanticScore + lengthScore + clarityScore + structureScore + professionalScore);
+  }
+
+  private calculateClarityScore(text: string): number {
+    const clarityWords = ['please', 'specific', 'detailed', 'clear', 'exactly'];
+    const clarityCount = clarityWords.filter(word => text.toLowerCase().includes(word)).length;
+    
+    const vagueWords = ['it', 'this', 'that', 'good', 'nice', 'some', 'stuff'];
+    const vagueCount = vagueWords.filter(word => text.toLowerCase().includes(word)).length;
+    
+    return Math.max(0, Math.min(1, (clarityCount * 0.2) - (vagueCount * 0.1) + 0.3));
   }
 
   /**
