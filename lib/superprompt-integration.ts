@@ -6,7 +6,7 @@
  * intelligent engine.
  */
 
-import { createSuperPromptEngine, SuperPromptEngine, OptimizationResult } from './superprompt-engine';
+import { createQuantumSuperPromptEngine, SuperPromptEngine, OptimizationResult } from './superprompt-engine';
 import { Portkey } from 'portkey-ai';
 
 // Integration state management
@@ -36,9 +36,9 @@ let superPromptState: SuperPromptState = {
  */
 export const initializeSuperPrompt = (portkeyClient: Portkey): void => {
   try {
-    superPromptState.engine = createSuperPromptEngine(portkeyClient);
+    superPromptState.engine = createQuantumSuperPromptEngine(portkeyClient);
     superPromptState.isInitialized = true;
-    console.log('SuperPrompt Engine initialized successfully');
+    console.log('🔬 Quantum SuperPrompt Engine initialized successfully');
   } catch (error) {
     console.error('Failed to initialize SuperPrompt Engine:', error);
     superPromptState.isInitialized = false;

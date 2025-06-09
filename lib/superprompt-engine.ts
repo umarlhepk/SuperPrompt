@@ -6,6 +6,7 @@
  */
 
 import { Portkey } from 'portkey-ai';
+import { optimizeWithQuantumMath, QUANTUM_PRESETS, QuantumSuperpromptResult } from './superprompt-integration-quantum';
 
 // Simplified interfaces for cost-effective optimization
 export interface OptimizationResult {
@@ -13,6 +14,12 @@ export interface OptimizationResult {
   optimizedPrompt: string;
   improvementType: 'clarity' | 'structure' | 'specificity' | 'minimal';
   processingTime: number;
+  quantumMetrics?: {
+    mathematicalScore: number;
+    optimizationLevel: string;
+    tensorScore?: number;
+    quantumCoherence?: number;
+  };
 }
 
 // Core optimization principles for input clarification
@@ -50,9 +57,11 @@ CORE PRINCIPLES FOR INPUT CLARIFICATION:
 export class SuperPromptEngine {
   private client: Portkey;
   private optimizationCache: Map<string, OptimizationResult> = new Map();
+  private useQuantumOptimization: boolean = true; // Enable quantum by default
   
-  constructor(portkeyClient: Portkey) {
+  constructor(portkeyClient: Portkey, useQuantum: boolean = true) {
     this.client = portkeyClient;
+    this.useQuantumOptimization = useQuantum;
   }
 
   /**
@@ -63,7 +72,8 @@ export class SuperPromptEngine {
     options: {
       preserveContext?: boolean;
       minimalChanges?: boolean;
-    } = { preserveContext: true, minimalChanges: true }
+      useQuantum?: boolean;
+    } = { preserveContext: true, minimalChanges: true, useQuantum: undefined }
   ): Promise<OptimizationResult> {
     
     const startTime = Date.now();
@@ -73,6 +83,9 @@ export class SuperPromptEngine {
     if (this.optimizationCache.has(cacheKey)) {
       return this.optimizationCache.get(cacheKey)!;
     }
+
+    // Determine if we should use quantum optimization
+    const shouldUseQuantum = options.useQuantum !== undefined ? options.useQuantum : this.useQuantumOptimization;
 
     // Handle very short or already clear inputs with minimal processing
     if (userInput.trim().length < 10 || this.isAlreadyClear(userInput)) {
@@ -87,14 +100,41 @@ export class SuperPromptEngine {
     }
 
     try {
-      // Single API call for optimization
-      const optimizedPrompt = await this.clarifyInput(userInput);
+      let optimizedPrompt: string;
+      let quantumMetrics: any = undefined;
+
+      if (shouldUseQuantum) {
+        // Use revolutionary quantum-semantic optimization
+        console.log('🔬 Using Quantum-Semantic Optimization Engine');
+        const quantumResult = await optimizeWithQuantumMath(userInput, 
+          options.minimalChanges ? QUANTUM_PRESETS.SPEED_OPTIMIZED : QUANTUM_PRESETS.MAXIMUM_PRECISION
+        );
+        
+        if (quantumResult.success) {
+          optimizedPrompt = quantumResult.optimizedPrompt;
+          quantumMetrics = {
+            mathematicalScore: quantumResult.mathematicalScore,
+            optimizationLevel: quantumResult.optimizationLevel,
+            tensorScore: quantumResult.quantumMetrics?.tensorScore,
+            quantumCoherence: quantumResult.quantumMetrics?.quantumCoherence
+          };
+          console.log(`🧮 Quantum Score: ${(quantumResult.mathematicalScore * 100).toFixed(1)}%`);
+          console.log(`🎯 Level: ${quantumResult.optimizationLevel}`);
+        } else {
+          console.warn('Quantum optimization failed, falling back to traditional method');
+          optimizedPrompt = await this.clarifyInput(userInput);
+        }
+      } else {
+        // Use traditional clarification
+        optimizedPrompt = await this.clarifyInput(userInput);
+      }
       
       const result: OptimizationResult = {
         originalInput: userInput,
         optimizedPrompt,
         improvementType: this.detectImprovementType(userInput, optimizedPrompt),
-        processingTime: Date.now() - startTime
+        processingTime: Date.now() - startTime,
+        quantumMetrics
       };
       
       // Cache the result
@@ -262,8 +302,13 @@ OUTPUT: Return ONLY the refined input, nothing else.
 }
 
 // Export simplified utility functions
-export const createSuperPromptEngine = (portkeyClient: Portkey): SuperPromptEngine => {
-  return new SuperPromptEngine(portkeyClient);
+export const createSuperPromptEngine = (portkeyClient: Portkey, useQuantum: boolean = true): SuperPromptEngine => {
+  return new SuperPromptEngine(portkeyClient, useQuantum);
+};
+
+// Create quantum-enabled engine (recommended)
+export const createQuantumSuperPromptEngine = (portkeyClient: Portkey): SuperPromptEngine => {
+  return new SuperPromptEngine(portkeyClient, true);
 };
 
 // Quick optimization function for most use cases
