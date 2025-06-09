@@ -26,7 +26,7 @@ async function main() {
         'x-portkey-project': projectName
       },
       body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
+        model: 'gpt-4',
         messages: [{ role: 'user', content: 'Say hello' }],
         max_tokens: 50,
         project: projectName

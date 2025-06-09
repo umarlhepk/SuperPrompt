@@ -89,27 +89,39 @@ export default defineContentScript({
           // Inject styles into the shadow root
           injectStyles(shadowRoot);
           
-          // Function to handle refinement requests
+          // Function to handle refinement requests using SuperPrompt Engine
           const handleRefinementRequest = async (prompt: string): Promise<string> => {
             try {
-                             // Use the Global Trigger Service directly in content script context
-               const { refineWithGlobalTrigger } = await import('../lib/services/global-trigger-service');
+              console.log('Content Script: Using SuperPrompt Engine for refinement:', prompt);
               
-              console.log('Content Script: Starting direct refinement for:', prompt);
+              // Send message to background script to use SuperPrompt Engine
+              const response = await chrome.runtime.sendMessage({
+                type: 'SUPERPROMPT_OPTIMIZE',
+                prompt: prompt,
+                options: {
+                  qualityLevel: 'high',
+                  useAdvancedAnalysis: true
+                }
+              });
               
-              const result = await refineWithGlobalTrigger(prompt);
-              
-              if (result.success) {
-                console.log('Content Script: Refinement successful');
-                return result.refinedPrompt;
-                    } else {
-                console.log('Content Script: Refinement failed, using fallback');
-                return result.refinedPrompt; // Still return the fallback
+              if (response && response.success) {
+                console.log('Content Script: SuperPrompt optimization successful:', {
+                  confidence: response.metadata?.confidenceScore,
+                  strategy: response.metadata?.strategy?.name
+                });
+                return response.optimizedPrompt;
+              } else {
+                console.log('Content Script: SuperPrompt optimization failed, using fallback:', response?.error);
+                
+                // Try the legacy global trigger service as fallback
+                const { refineWithGlobalTrigger } = await import('../lib/services/global-trigger-service');
+                const fallbackResult = await refineWithGlobalTrigger(prompt);
+                return fallbackResult.refinedPrompt;
               }
             } catch (error) {
-              console.error('Content Script: Error in direct refinement:', error);
+              console.error('Content Script: Error in SuperPrompt refinement:', error);
               
-              // Fallback to local improvement if service fails
+              // Final fallback to local improvement
               return improveFallbackPrompt(prompt);
             }
           };

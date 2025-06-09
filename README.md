@@ -4,13 +4,17 @@ A Chrome extension for AI-powered prompt enhancement across various platforms.
 
 ## Features
 
-- **Authentication**: Secure Google authentication using Chrome's identity API and Supabase
-- **State Management**: Zustand with Chrome storage persistence
-- **Modern UI**: React 19 with Tailwind CSS, Shadcn UI, and Framer Motion
-- **Interactive Input Triggers**: Draggable trigger icons for text input enhancement
-- **Platform-Specific Integration**: Enable/disable functionality per website
-- **TypeScript**: Full type safety throughout the codebase
-- **ESLint & Prettier**: Code quality and formatting
+- **🧠 SuperPrompt Engine**: Next-generation prompt engineering companion using first principles thinking
+- **🎯 Intelligent Optimization**: Deep analysis and strategic optimization of user prompts for superior AI outputs
+- **⚡ Smart Quality Selection**: Automatic selection of optimization strategies based on input complexity
+- **🔄 Global Trigger Integration**: Seamless integration with draggable trigger icons for instant prompt enhancement
+- **📊 Performance Tracking**: Comprehensive metrics and quality predictions for optimization results
+- **🔐 Authentication**: Secure Google authentication using Chrome's identity API and Supabase
+- **🏪 State Management**: Zustand with Chrome storage persistence
+- **🎨 Modern UI**: React 19 with Tailwind CSS, Shadcn UI, and Framer Motion
+- **🎛️ Platform-Specific Integration**: Enable/disable functionality per website
+- **📝 TypeScript**: Full type safety throughout the codebase
+- **🔧 ESLint & Prettier**: Code quality and formatting
 
 ## Getting Started
 
@@ -61,6 +65,16 @@ pnpm zip
 ```
 
 The packaged extension will be available in the `.output` directory.
+
+### Testing the SuperPrompt Engine
+
+Test the next-generation prompt engineering capabilities:
+
+```bash
+pnpm test:superprompt
+```
+
+For detailed documentation on the SuperPrompt Engine, see [SUPERPROMPT_ENGINE.md](./SUPERPROMPT_ENGINE.md).
 
 ## Development
 
@@ -120,24 +134,41 @@ The extension adds an interactive trigger icon to input fields on enabled websit
 - **Persistence**: User's preferred icon positions are saved per input element
 - **Platform-Specific**: Only activates on websites enabled in the extension's Integrations tab
 
-## Prompt Refinement with Portkey.ai
+## SuperPrompt Engine - Next-Generation Prompt Optimization
 
-The extension uses Portkey.ai for AI-powered prompt refinement:
+The extension features a revolutionary SuperPrompt Engine that uses first principles thinking to transform user inputs into highly optimized prompts:
+
+```typescript
+import { optimizeWithSuperPrompt, smartOptimize } from './lib/superprompt-integration';
+
+// Smart optimization (automatically selects quality level)
+const smartResult = await smartOptimize('help me with coding');
+
+// Expert-level optimization with specific requirements
+const expertResult = await optimizeWithSuperPrompt('analyze market trends', {
+  qualityLevel: 'expert',
+  targetDomain: 'business_analysis',
+  outputFormat: 'structured_report'
+});
+```
+
+### Optimization Strategies:
+- **Clarity Maximization**: Eliminates ambiguity and ensures precise communication
+- **Context Enrichment**: Adds comprehensive background for optimal AI understanding
+- **Cognitive Structuring**: Organizes prompts to align with AI processing patterns
+- **Output Optimization**: Defines desired output characteristics and format
+- **Meta-Prompting**: Guides AI reasoning and self-monitoring processes
+
+### Legacy Prompt Refinement (Portkey.ai)
+
+For backward compatibility, the extension still supports the original Portkey.ai refinement:
 
 ```typescript
 import { refinePrompt, applyTemplate } from './lib/portkey-client';
 
-// Simple prompt refinement
+// Simple prompt refinement (now routes through SuperPrompt Engine)
 const refinedPrompt = await refinePrompt('Your original prompt here');
-
-// Using a template
-const refinedPrompt = await applyTemplate('enhance', 'Your input here');
 ```
-
-Available templates:
-- `enhance`: General prompt improvement with more detail and clarity
-- `persona`: Adapts the input to match a specific persona's style
-- `technical`: Optimizes the prompt for technical accuracy and precision
 
 ## AI-Powered Persona Generation
 

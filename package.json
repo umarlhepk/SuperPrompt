@@ -18,7 +18,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,css,json,md}\"",
     "test:portkey": "tsx scripts/test-portkey.ts",
     "test:global-trigger": "tsx scripts/test-global-trigger.ts",
-    "test:content-refinement": "tsx scripts/test-content-script-refinement.ts"
+    "test:content-refinement": "tsx scripts/test-content-script-refinement.ts",
+    "test:superprompt": "tsx scripts/test-superprompt.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.1",

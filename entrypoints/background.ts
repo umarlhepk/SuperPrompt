@@ -177,6 +177,12 @@ export default defineBackground(() => {
       return true; // Keep the message channel open for async response
     }
     
+    // Handle SUPERPROMPT_OPTIMIZE message - NEW SuperPrompt Engine
+    if (message.type === 'SUPERPROMPT_OPTIMIZE') {
+      handleSuperPromptOptimize(message.prompt, message.options || {}, sendResponse);
+      return true; // Keep the message channel open for async response
+    }
+    
     // Handle SUBMIT_PROMPT message
     if (message.type === 'SUBMIT_PROMPT') {
       console.log('Final prompt submitted:', message.prompt);
@@ -286,6 +292,54 @@ export default defineBackground(() => {
         message: 'Authentication is disabled until Supabase is properly configured'
       }
     });
+  }
+
+  // Function to handle SuperPrompt optimization
+  async function handleSuperPromptOptimize(
+    prompt: string, 
+    options: any, 
+    sendResponse: (response: any) => void
+  ) {
+    try {
+      console.log('Background: Handling SuperPrompt optimization for:', prompt);
+      
+      // Dynamic import of SuperPrompt integration to avoid service worker issues
+      const { optimizeWithSuperPrompt } = await import('../lib/superprompt-integration-simple');
+      
+      const result = await optimizeWithSuperPrompt(prompt, options);
+      
+      if (result.success) {
+        console.log('Background: SuperPrompt optimization successful');
+        sendResponse({
+          success: true,
+          optimizedPrompt: result.optimizedPrompt,
+          metadata: result.metadata,
+          processingTime: result.metadata?.processingTime
+        });
+      } else {
+        console.log('Background: SuperPrompt optimization failed, using fallback');
+        
+        // Fallback to basic refinement
+        const fallbackPrompt = createBasicRefinement(prompt);
+        sendResponse({
+          success: false,
+          optimizedPrompt: fallbackPrompt,
+          error: result.error || 'SuperPrompt optimization failed',
+          fallback: true
+        });
+      }
+    } catch (error) {
+      console.error('Background: Error in SuperPrompt optimization:', error);
+      
+      // Final fallback to basic enhancement
+      const fallbackPrompt = createBasicRefinement(prompt);
+      sendResponse({
+        success: false,
+        optimizedPrompt: fallbackPrompt,
+        error: error instanceof Error ? error.message : 'Unknown SuperPrompt error',
+        fallback: true
+      });
+    }
   }
 
   // Function to handle prompt refinement - basic fallback for background script context
