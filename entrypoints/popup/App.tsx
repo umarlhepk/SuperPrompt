@@ -474,9 +474,9 @@ const NotificationsTab = () => {
               <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Notifications</h2>
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Notifications</h2>
               {unreadCount > 0 && (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{unreadCount} unread</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{unreadCount} unread</p>
               )}
             </div>
           </div>
@@ -513,7 +513,7 @@ const NotificationsTab = () => {
             <button
               key={filter.key}
               onClick={() => setActiveFilter(filter.key)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
                 activeFilter === filter.key
                   ? "bg-blue-600 text-white shadow-sm"
                   : "bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300"
@@ -521,7 +521,7 @@ const NotificationsTab = () => {
             >
               <span>{filter.label}</span>
               {filter.count > 0 && (
-                <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-medium rounded-full ${
+                <span className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 text-xs font-medium rounded-full ${
                   activeFilter === filter.key
                     ? "bg-white/20 text-white"
                     : "bg-gray-300 text-gray-600 dark:bg-gray-600 dark:text-gray-200"
@@ -541,11 +541,11 @@ const NotificationsTab = () => {
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800"
         >
-          <div className="text-sm text-blue-900 dark:text-blue-100">
-            {selectedNotifications.length > 0 
-              ? `${selectedNotifications.length} notification${selectedNotifications.length > 1 ? 's' : ''} selected` 
-              : "Select notifications to manage"}
-          </div>
+                     <div className="text-xs text-blue-900 dark:text-blue-100">
+             {selectedNotifications.length > 0 
+               ? `${selectedNotifications.length} notification${selectedNotifications.length > 1 ? 's' : ''} selected` 
+               : "Select notifications to manage"}
+           </div>
           {selectedNotifications.length > 0 && (
             <div className="flex items-center gap-2">
               <Button 
@@ -568,10 +568,10 @@ const NotificationsTab = () => {
             <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-full w-fit mx-auto mb-4">
               <Bell className="h-8 w-8 text-gray-400" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-              {activeFilter === "all" ? "No notifications" : "No notifications found"}
-            </h3>
-            <p className="text-gray-500 dark:text-gray-400">
+                         <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+               {activeFilter === "all" ? "No notifications" : "No notifications found"}
+             </h3>
+             <p className="text-xs text-gray-500 dark:text-gray-400">
               {activeFilter === "all" 
                 ? "You're all caught up! We'll notify you when something new happens." 
                 : "Try selecting a different filter to see more notifications."}
@@ -626,17 +626,17 @@ const NotificationsTab = () => {
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm leading-tight">
-                              {notification.title}
-                            </h3>
-                            {notification.unread && (
-                              <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0"></div>
-                            )}
-                          </div>
-                          <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
-                            {notification.message}
-                          </p>
+                                               <div className="flex items-center gap-2 mb-1">
+                       <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-xs leading-tight">
+                         {notification.title}
+                       </h3>
+                       {notification.unread && (
+                         <div className="w-1.5 h-1.5 bg-blue-600 rounded-full flex-shrink-0"></div>
+                       )}
+                     </div>
+                     <p className="text-gray-600 dark:text-gray-400 text-xs leading-relaxed">
+                       {notification.message}
+                     </p>
                         </div>
 
                         {/* Actions */}

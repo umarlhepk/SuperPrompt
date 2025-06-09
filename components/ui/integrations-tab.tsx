@@ -202,17 +202,17 @@ export function IntegrationsTab() {
               <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Integrations</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{enabledCount} active</p>
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Integrations</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{enabledCount} active</p>
             </div>
           </div>
           
           {enabledPlatforms.length > 0 && (
             <Button 
-              variant={selectionMode ? "destructive" : "ghost"}
-              size="sm"
-              onClick={toggleSelectionMode}
-              className="h-8 px-3 text-sm font-medium transition-colors"
+                              variant={selectionMode ? "destructive" : "ghost"}
+                size="sm"
+                onClick={toggleSelectionMode}
+                className="h-7 px-2 text-xs font-medium transition-colors"
             >
               {selectionMode ? "Cancel" : "Select"}
             </Button>
@@ -349,9 +349,9 @@ export function IntegrationsTab() {
                     setSearchInput("");
                   }}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`w-2 h-2 rounded-full ${platform.enabled ? 'bg-green-500' : 'bg-gray-300'}`} />
-                    <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{platform.name}</span>
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div className={`w-1.5 h-1.5 rounded-full ${platform.enabled ? 'bg-green-500' : 'bg-gray-300'}`} />
+                    <span className="truncate text-xs font-medium text-gray-900 dark:text-gray-100">{platform.name}</span>
                   </div>
                   <Switch checked={platform.enabled} />
                 </motion.div>
@@ -372,13 +372,13 @@ export function IntegrationsTab() {
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800"
         >
-          <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
+          <span className="text-xs font-medium text-blue-900 dark:text-blue-100">
             {selectedCount} integration{selectedCount > 1 ? 's' : ''} selected
           </span>
         <Button
             variant="destructive" 
             onClick={removeSelected}
-            className="h-8 px-4 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+            className="h-7 px-3 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
           >
             Disable Selected
         </Button>
@@ -388,10 +388,10 @@ export function IntegrationsTab() {
       {/* Professional Active List */}
       {enabledPlatforms.length > 0 && (
         <div className="space-y-4">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+          <h4 className="text-xs font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
             Active Integrations
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-full">
               {enabledPlatforms.length}
             </span>
           </h4>
@@ -402,29 +402,29 @@ export function IntegrationsTab() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className="flex items-center justify-between p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+                className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
               >
-                <div className="flex items-center gap-4 min-w-0 flex-1">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   {selectionMode && (
                     <div 
-                      className={`w-5 h-5 rounded-md border-2 cursor-pointer flex items-center justify-center transition-all ${
+                      className={`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${
                         platform.selected 
                           ? "bg-blue-600 border-blue-600" 
                           : "border-gray-300 dark:border-gray-600 hover:border-blue-400"
                       }`}
                       onClick={() => togglePlatformSelection(platform.id)}
                     >
-                      {platform.selected && <Check className="w-3 h-3 text-white" />}
+                      {platform.selected && <Check className="w-2.5 h-2.5 text-white" />}
                     </div>
                   )}
                   
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-green-500 rounded-full shadow-sm"></div>
-                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate">{platform.name}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                      <span className="font-medium text-gray-900 dark:text-gray-100 text-xs truncate">{platform.name}</span>
                     </div>
                     {platform.url && (
-                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate pl-6">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 truncate pl-3.5 mt-0.5">
                         {platform.url.replace(/^https?:\/\//, '')}
                       </div>
                     )}
@@ -459,10 +459,10 @@ export function IntegrationsTab() {
       {/* Professional Available List */}
       {disabledPlatforms.length > 0 && (
         <div className="space-y-4">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+          <h4 className="text-xs font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
             Available Integrations
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-full">
               {disabledPlatforms.length}
             </span>
           </h4>
@@ -473,16 +473,16 @@ export function IntegrationsTab() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className="flex items-center justify-between p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group opacity-75"
+                className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group opacity-75"
               >
-                <div className="flex items-center gap-4 min-w-0 flex-1">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-gray-400 rounded-full shadow-sm"></div>
-                      <span className="font-semibold text-gray-600 dark:text-gray-400 text-sm truncate">{platform.name}</span>
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                      <span className="font-medium text-gray-600 dark:text-gray-400 text-xs truncate">{platform.name}</span>
                     </div>
                     {platform.url && (
-                      <div className="text-sm text-gray-400 dark:text-gray-500 truncate pl-6">
+                      <div className="text-xs text-gray-400 dark:text-gray-500 truncate pl-3.5 mt-0.5">
                         {platform.url.replace(/^https?:\/\//, '')}
                       </div>
                     )}
