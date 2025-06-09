@@ -339,5 +339,5 @@ export default defineBackground(() => {
     
     return enhanced;
   }
-
+  
 });

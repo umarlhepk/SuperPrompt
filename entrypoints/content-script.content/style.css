@@ -145,7 +145,7 @@
   background-color: #edf2fd;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   border-color: rgba(59, 130, 246, 0.5);
-}
+} 
 
 /* Processing animation (shining effect) */
 .superprompt-trigger-icon.processing {

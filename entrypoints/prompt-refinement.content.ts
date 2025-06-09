@@ -102,7 +102,7 @@ export default defineContentScript({
               if (result.success) {
                 console.log('Content Script: Refinement successful');
                 return result.refinedPrompt;
-              } else {
+                    } else {
                 console.log('Content Script: Refinement failed, using fallback');
                 return result.refinedPrompt; // Still return the fallback
               }
@@ -141,7 +141,7 @@ export default defineContentScript({
             });
             
             // Insert the prompt into the active element if it's an input
-            insertTextIntoActiveElement(finalPrompt);
+              insertTextIntoActiveElement(finalPrompt);
             
             // Close the UI after submission
             if (activeUI) {
