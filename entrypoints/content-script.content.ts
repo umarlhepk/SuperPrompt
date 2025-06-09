@@ -27,12 +27,81 @@ export default defineContentScript({
     let currentTargetElement: Element | null = null;
     let isProcessing = false;
     let isEnabled = false;
+    let promptRefinementEnabled = true;
 
-    // Check if current website is enabled in integration tab
+    // Check if current website is enabled in integration tab and prompt refinement is enabled
     function checkIfEnabled() {
-      chrome.runtime.sendMessage({ type: 'CHECK_PLATFORM_STATUS' }, (response) => {
-        isEnabled = response?.enabled || false;
-        console.log('🌍 Platform status:', isEnabled ? 'ENABLED' : 'DISABLED');
+      Promise.all([
+        new Promise<boolean>((resolve) => {
+          chrome.runtime.sendMessage({ type: 'CHECK_PLATFORM_STATUS' }, (response) => {
+            resolve(response?.enabled || false);
+          });
+        }),
+        new Promise<boolean>((resolve) => {
+          chrome.storage.sync.get(['settings-storage'], (result) => {
+            let enabled = true; // Default to true
+            
+            try {
+              const rawData = result['settings-storage'];
+              
+              console.log('🔧 Raw storage data:', { 
+                rawData, 
+                type: typeof rawData,
+                keys: rawData ? Object.keys(rawData) : 'null' 
+              });
+              
+              if (rawData) {
+                let settingsData;
+                
+                // Zustand persist stores as JSON string, parse it
+                if (typeof rawData === 'string') {
+                  settingsData = JSON.parse(rawData);
+                  console.log('🔧 Parsed JSON data:', settingsData);
+                } else {
+                  settingsData = rawData;
+                  console.log('🔧 Direct object data:', settingsData);
+                }
+                
+                // Now check for the setting in the parsed data
+                if (settingsData) {
+                  // Try direct access first
+                  if (typeof settingsData.promptRefinementEnabled === 'boolean') {
+                    enabled = settingsData.promptRefinementEnabled;
+                    console.log('🔧 Found setting (direct):', enabled);
+                  }
+                  // Try state nested access  
+                  else if (settingsData.state && typeof settingsData.state.promptRefinementEnabled === 'boolean') {
+                    enabled = settingsData.state.promptRefinementEnabled;
+                    console.log('🔧 Found setting (state nested):', enabled);
+                  }
+                  // Try version nested access (Zustand persist format)
+                  else if (settingsData.version && settingsData.state && typeof settingsData.state.promptRefinementEnabled === 'boolean') {
+                    enabled = settingsData.state.promptRefinementEnabled;
+                    console.log('🔧 Found setting (version nested):', enabled);
+                  }
+                  else {
+                    console.log('🔧 Setting not found in any expected location, using default:', enabled);
+                  }
+                }
+              } else {
+                console.log('🔧 No settings data found, using default:', enabled);
+              }
+            } catch (error) {
+              console.error('🔧 Error parsing settings data:', error);
+              enabled = true; // Default to true on error
+            }
+            
+            console.log('🔧 Final prompt refinement enabled value:', enabled);
+            resolve(enabled);
+          });
+        })
+      ]).then(([platformEnabled, refinementEnabled]) => {
+        isEnabled = platformEnabled && refinementEnabled;
+        promptRefinementEnabled = refinementEnabled;
+        
+        console.log('🌍 Platform status:', platformEnabled ? 'ENABLED' : 'DISABLED');
+        console.log('🔧 Prompt refinement:', refinementEnabled ? 'ENABLED' : 'DISABLED');
+        console.log('📊 Overall trigger status:', isEnabled ? 'ACTIVE' : 'INACTIVE');
         
         if (isEnabled && !triggerContainer) {
           initializeGlobalTrigger();
@@ -45,14 +114,45 @@ export default defineContentScript({
     // Listen for platform status updates from background
     chrome.runtime.onMessage.addListener((message) => {
       if (message.type === 'PLATFORM_STATUS_UPDATE') {
-        isEnabled = message.enabled;
-        console.log('📡 Platform status updated:', isEnabled ? 'ENABLED' : 'DISABLED');
+        checkIfEnabled(); // Re-check both platform and setting status
+      }
+      else if (message.type === 'SETTINGS_CHANGED' && message.setting === 'promptRefinementEnabled') {
+        console.log('🔧 Direct settings update received:', message.value);
+        promptRefinementEnabled = message.value;
+        checkIfEnabled(); // Re-check with new setting
+      }
+    });
+
+    // Listen for settings changes
+    chrome.storage.onChanged.addListener((changes, namespace) => {
+      if (namespace === 'sync' && changes['settings-storage']) {
+        console.log('🔧 Settings changed in storage:', changes['settings-storage']);
         
-        if (isEnabled && !triggerContainer) {
-          initializeGlobalTrigger();
-        } else if (!isEnabled && triggerContainer) {
-          cleanup();
+        // Parse the new value and extract promptRefinementEnabled
+        try {
+          const newValue = changes['settings-storage'].newValue;
+          if (newValue) {
+            let settingsData;
+            if (typeof newValue === 'string') {
+              settingsData = JSON.parse(newValue);
+            } else {
+              settingsData = newValue;
+            }
+            
+            // Update local variable immediately
+            if (settingsData && typeof settingsData.promptRefinementEnabled === 'boolean') {
+              promptRefinementEnabled = settingsData.promptRefinementEnabled;
+              console.log('🔧 Updated promptRefinementEnabled from storage change:', promptRefinementEnabled);
+            } else if (settingsData?.state && typeof settingsData.state.promptRefinementEnabled === 'boolean') {
+              promptRefinementEnabled = settingsData.state.promptRefinementEnabled;
+              console.log('🔧 Updated promptRefinementEnabled from storage change (nested):', promptRefinementEnabled);
+            }
+          }
+        } catch (error) {
+          console.error('🔧 Error parsing storage change:', error);
         }
+        
+        checkIfEnabled(); // Re-check when settings change
       }
     });
 

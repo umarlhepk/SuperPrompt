@@ -16,6 +16,7 @@ import {
   ArrowDownCircle,
   CircleDollarSign,
   Clock9,
+  Clock,
   Twitter,
   Linkedin,
   PlayCircle,
@@ -23,6 +24,8 @@ import {
   PlusCircle,
   Globe,
   Loader2,
+  Check,
+  Trash2,
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -37,7 +40,6 @@ import { Textarea } from "../../components/ui/textarea";
 import { Card, CardHeader, CardContent } from "../../components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import "../../globals.css";
-import { NotificationPopover } from "../../components/ui/notification";
 import { ExpandableTabs } from "../../components/ui/expandable-tabs";
 import { ThemeToggleNew } from "../../components/ui/theme-toggle-new";
 import { Badge } from "../../components/ui/badge";
@@ -46,7 +48,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../../components/ui/popover";
-import { PersonasTab } from "../../components/ui/personas-tab";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { ShineBorder } from "../../components/ui/shine-border";
 import {
@@ -61,6 +62,7 @@ import { AuthProvider, useAuth } from "../../lib/auth/auth-context";
 import { AuthDialog } from "../../components/ui/auth/auth-dialog";
 import { UserProfileCard } from "../../components/ui/auth/user-profile-card";
 import { Toaster } from "../../components/ui/toaster";
+import { useSettingsStore } from "../../lib/store/useSettingsStore";
 
 // Animation variants
 const fadeInUp = {
@@ -79,7 +81,7 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "personas", title: "Personas", icon: User },
+  { id: "notifications", title: "Notifications", icon: Bell },
   { id: "integrations", title: "Integrations", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
@@ -111,9 +113,6 @@ const Header = () => (
       </h1>
     </div>
     <div className="flex items-center gap-3">
-      <motion.div {...springScale}>
-        <NotificationPopover />
-      </motion.div>
       <motion.div {...springScale}>
         <ThemeToggleNew />
       </motion.div>
@@ -321,11 +320,368 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
   </div>
 );
 
+// Notifications Tab Content  
+const NotificationsTab = () => {
+  const initialNotifications = [
+    {
+      id: 1,
+      title: "Subscription Renewed",
+      message: "Your PRO subscription has been successfully renewed for the next month.",
+      timestamp: "15 minutes ago",
+      unread: true,
+      type: "subscription",
+      icon: CircleDollarSign,
+    },
+    {
+      id: 2,
+      title: "Low Credits Warning", 
+      message: "You're running low on credits. Consider purchasing more to continue using all features.",
+      timestamp: "45 minutes ago",
+      unread: true,
+      type: "warning",
+      icon: AlertCircle,
+    },
+    {
+      id: 3,
+      title: "New Update Available",
+      message: "SuperPrompt v2.4.0 is now available with new features and improvements.",
+      timestamp: "4 hours ago",
+      unread: false,
+      type: "update",
+      icon: ArrowUpCircle,
+    },
+    {
+      id: 4,
+      title: "Feature Announcement",
+      message: "Try our new AI model integration for enhanced prompt responses.",
+      timestamp: "2 days ago",
+      unread: false,
+      type: "feature",
+      icon: Crown,
+    },
+  ];
+
+  const [notifications, setNotifications] = useState(initialNotifications);
+  const [selectedNotifications, setSelectedNotifications] = useState<number[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [activeTab, setActiveTab] = useState("all");
+  const { notificationsEnabled, setNotificationsEnabled } = useSettingsStore();
+  
+  const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const handleMarkAllAsRead = () => {
+    setNotifications(
+      notifications.map((notification) => ({
+        ...notification,
+        unread: false,
+      })),
+    );
+  };
+
+  const handleNotificationClick = (id: number) => {
+    if (selectionMode) {
+      toggleNotificationSelection(id);
+    } else {
+      setNotifications(
+        notifications.map((notification) =>
+          notification.id === id ? { ...notification, unread: false } : notification,
+        ),
+      );
+    }
+  };
+
+  const toggleNotificationSelection = (id: number) => {
+    setSelectedNotifications(prev => 
+      prev.includes(id) 
+        ? prev.filter(notificationId => notificationId !== id) 
+        : [...prev, id]
+    );
+  };
+
+  const handleDeleteSelected = () => {
+    setNotifications(notifications.filter(n => !selectedNotifications.includes(n.id)));
+    setSelectedNotifications([]);
+    if (selectedNotifications.length === notifications.length) {
+      setSelectionMode(false);
+    }
+  };
+
+  const handleClearAll = () => {
+    setNotifications([]);
+    setSelectedNotifications([]);
+    setSelectionMode(false);
+  };
+
+  const toggleSelectionMode = () => {
+    setSelectionMode(prev => !prev);
+    if (selectionMode) {
+      setSelectedNotifications([]);
+    }
+  };
+
+  const filteredNotifications = notifications.filter(notification => {
+    if (activeTab === "all") return true;
+    if (activeTab === "unread") return notification.unread;
+    return notification.type === activeTab;
+  });
+
+  const getIconBackground = (type: string): string => {
+    const backgrounds: Record<string, string> = {
+      subscription: "bg-blue-500",
+      warning: "bg-yellow-500", 
+      update: "bg-green-500",
+      feature: "bg-purple-500",
+      security: "bg-red-500"
+    };
+    return backgrounds[type] || "bg-gray-500";
+  };
+
+  return (
+    <motion.div 
+      className="space-y-4"
+      {...fadeInUp}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-medium text-foreground text-sm">Notifications</h3>
+          {unreadCount > 0 && (
+            <p className="text-xs text-muted-foreground mt-1">{unreadCount} unread notifications</p>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          {notifications.length > 0 && (
+            <>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={toggleSelectionMode}
+                title="Select notifications"
+              >
+                <Check className="h-3.5 w-3.5" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={handleClearAll}
+                title="Clear all notifications"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Filter Tabs */}
+      {notifications.length > 0 && (
+        <div className="border border-border rounded-lg p-1">
+          <div className="grid grid-cols-4 gap-1">
+            {["all", "unread", "update", "subscription"].map((tab) => (
+              <Button
+                key={tab}
+                variant={activeTab === tab ? "default" : "ghost"}
+                size="sm"
+                className="h-7 text-xs capitalize"
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Selection Mode Bar */}
+      {selectionMode && (
+        <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
+          <div className="text-xs text-muted-foreground">
+            {selectedNotifications.length > 0 
+              ? `${selectedNotifications.length} selected` 
+              : "Select notifications"}
+          </div>
+          <div className="flex items-center gap-2">
+            {selectedNotifications.length > 0 && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 px-2 text-xs text-destructive hover:text-destructive/90 hover:bg-destructive/10"
+                onClick={handleDeleteSelected}
+              >
+                Delete
+              </Button>
+            )}
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-7 px-2 text-xs"
+              onClick={toggleSelectionMode}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Notifications List */}
+      <Card>
+        <CardContent className="p-0">
+          {filteredNotifications.length === 0 ? (
+            <div className="py-12 text-center">
+              <Bell className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+              <h4 className="text-sm font-medium mb-2">No notifications</h4>
+              <p className="text-xs text-muted-foreground">
+                {activeTab !== "all" ? "Try changing your filter" : "You're all caught up!"}
+              </p>
+            </div>
+          ) : (
+            <>
+              {unreadCount > 0 && !selectionMode && (
+                <div className="flex items-center justify-between px-4 py-2 bg-muted/20 border-b border-border">
+                  <div className="text-xs text-muted-foreground">
+                    {unreadCount} unread
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-7 px-2 text-xs text-primary hover:text-primary/90"
+                    onClick={handleMarkAllAsRead}
+                  >
+                    Mark all read
+                  </Button>
+                </div>
+              )}
+              
+              <div className="divide-y divide-border">
+                {filteredNotifications.map((notification) => {
+                  const IconComponent = notification.icon;
+                  return (
+                    <div
+                      key={notification.id}
+                      className={`relative px-4 py-3 text-sm transition-colors hover:bg-accent/50 group cursor-pointer ${
+                        notification.unread ? "bg-primary/5" : ""
+                      } ${selectedNotifications.includes(notification.id) ? "bg-primary/10" : ""}`}
+                      onClick={() => handleNotificationClick(notification.id)}
+                    >
+                      <div className="flex items-start gap-3">
+                        {selectionMode && (
+                          <div className="mt-1">
+                            <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                              selectedNotifications.includes(notification.id) 
+                                ? "bg-primary border-primary" 
+                                : "border-muted-foreground/30"
+                            }`}>
+                              {selectedNotifications.includes(notification.id) && (
+                                <Check className="w-2.5 h-2.5 text-primary-foreground" />
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className={`w-8 h-8 rounded-full ${getIconBackground(notification.type)} flex items-center justify-center flex-shrink-0 mt-0.5`}>
+                          <IconComponent className="w-4 h-4 text-white" />
+                        </div>
+                        
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-medium text-foreground text-sm truncate">
+                                  {notification.title}
+                                </h4>
+                                {notification.unread && (
+                                  <div className="w-2 h-2 bg-primary rounded-full flex-shrink-0"></div>
+                                )}
+                              </div>
+                              <p className="text-muted-foreground text-xs mt-1 line-clamp-2">
+                                {notification.message}
+                              </p>
+                              <div className="flex items-center gap-1 mt-2">
+                                <Clock className="w-3 h-3 text-muted-foreground/70" />
+                                <span className="text-muted-foreground/70 text-xs">
+                                  {notification.timestamp}
+                                </span>
+                              </div>
+                            </div>
+                            
+                            {!selectionMode && (
+                              <div className="absolute right-0 top-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setNotifications(notifications.filter(n => n.id !== notification.id));
+                                  }}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+      
+      {/* Notification Settings */}
+      <Card>
+        <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
+          <h3 className="font-medium text-foreground text-sm">Notification Settings</h3>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-sm font-medium">Browser Notifications</h4>
+                <p className="text-xs text-muted-foreground mt-1">Get notified about updates and new features</p>
+              </div>
+              <Switch
+                checked={notificationsEnabled}
+                onCheckedChange={setNotificationsEnabled}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+};
+
 // Settings Tab Content
 const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
-  const [promptEnabled, setPromptEnabled] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { signOut } = useAuth();
+  const { promptRefinementEnabled, setPromptRefinementEnabled } = useSettingsStore();
+  
+  // Enhanced handler to broadcast settings changes
+  const handlePromptRefinementToggle = (enabled: boolean) => {
+    setPromptRefinementEnabled(enabled);
+    
+    // Broadcast to all content scripts immediately
+    chrome.tabs.query({}, (tabs) => {
+      tabs.forEach((tab) => {
+        if (tab.id) {
+          chrome.tabs.sendMessage(tab.id, {
+            type: 'SETTINGS_CHANGED',
+            setting: 'promptRefinementEnabled',
+            value: enabled
+          }).catch(() => {
+            // Content script might not be loaded, which is fine
+          });
+        }
+      });
+    });
+  };
   
   const handleLogout = async () => {
     try {
@@ -358,8 +714,8 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
                 <p className="text-xs text-muted-foreground mt-1">Enable selecting text on the integrated website for prompt-enhanced functionality</p>
               </div>
               <Switch
-                checked={promptEnabled}
-                onCheckedChange={setPromptEnabled}
+                checked={promptRefinementEnabled}
+                onCheckedChange={handlePromptRefinementToggle}
               />
             </div>
           </div>
@@ -425,7 +781,8 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
           </div>
         </CardContent>
       </Card>
-      
+
+
       {/* Logout Button */}
       <Button 
         variant="destructive" 
@@ -657,10 +1014,10 @@ const App = () => {
                 />
               )}
 
-              {activeTab === "personas" && (
+              {activeTab === "notifications" && (
                 <div className="space-y-6">
                   <motion.div {...fadeInUp}>
-                    <PersonasTab />
+                    <NotificationsTab />
                   </motion.div>
                 </div>
               )}

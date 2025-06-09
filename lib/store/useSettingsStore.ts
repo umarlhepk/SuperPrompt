@@ -19,12 +19,16 @@ interface SettingsState {
   // Notification settings
   notificationsEnabled: boolean;
   
+  // AI Features
+  promptRefinementEnabled: boolean;
+  
   // Actions
   setTheme: (theme: Theme) => void;
   setAutoSwitchTheme: (autoSwitch: boolean) => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setFontSize: (size: number) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  setPromptRefinementEnabled: (enabled: boolean) => void;
   resetSettings: () => void;
 }
 
@@ -35,6 +39,7 @@ const defaultSettings = {
   sidebarCollapsed: false,
   fontSize: 16,
   notificationsEnabled: true,
+  promptRefinementEnabled: true,
 };
 
 // Create the settings store with Chrome storage persistence
@@ -63,6 +68,10 @@ export const useSettingsStore = create<SettingsState>()(
       
       setNotificationsEnabled: (enabled) => set(state => {
         state.notificationsEnabled = enabled;
+      }),
+      
+      setPromptRefinementEnabled: (enabled) => set(state => {
+        state.promptRefinementEnabled = enabled;
       }),
       
       resetSettings: () => set(() => ({ ...defaultSettings })),

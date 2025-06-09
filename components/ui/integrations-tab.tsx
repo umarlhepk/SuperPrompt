@@ -1,9 +1,10 @@
 import { ChangeEvent, useState } from "react";
 import { Button } from "./button";
-import { Plus, X, Search, ChevronRight, Check, Trash2, Globe, ExternalLink, Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { Plus, X, Search, Check, Trash2, Globe, ExternalLink, Loader2, AlertCircle, Settings, Power, PowerOff } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "./switch";
 import { Badge } from "./badge";
+import { Card, CardContent, CardHeader } from "./card";
 import {
   Popover,
   PopoverContent,
@@ -12,7 +13,7 @@ import {
 import { useIntegrationsStore } from "../../lib/store/useIntegrationsStore";
 import { useToast } from "./toast-hook";
 
-// Simple Input component since we don't have the actual one
+// Compact Input for extension popup
 const Input = ({ 
   className, 
   placeholder, 
@@ -30,7 +31,7 @@ const Input = ({
 }) => (
   <input
     type={type}
-    className={`w-full py-2 px-2 focus:outline-none bg-transparent ${className}`}
+    className={`w-full py-1.5 px-2 text-xs border border-border rounded bg-background focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 ${className}`}
     placeholder={placeholder}
     value={value}
     onChange={onChange}
@@ -74,7 +75,7 @@ export function IntegrationsTab() {
     getEnabledCount
   } = useIntegrationsStore();
   
-  // Get the current tab information when the Add Current Website button is clicked
+  // Get the current tab information
   const fetchCurrentTab = async () => {
     if (!chrome?.runtime?.sendMessage) {
       console.error('Chrome runtime not available');
@@ -89,14 +90,13 @@ export function IntegrationsTab() {
       
       if (response.success && response.tab) {
         setCurrentTab(response.tab);
-        // Pre-fill the form with the tab info
         setNewWebsiteName(response.tab.title || '');
         setNewWebsiteUrl(response.tab.url || '');
       } else {
         toast({
           variant: "destructive",
-          title: "Error fetching tab info",
-          description: response.error || "Could not get current tab information"
+          title: "Error",
+          description: response.error || "Could not get tab info"
         });
       }
     } catch (error) {
@@ -113,16 +113,16 @@ export function IntegrationsTab() {
       await addCurrentWebsite();
       
       toast({
-        title: "Website Added",
-        description: "Current website has been added to your integrations",
+        title: "Added",
+        description: "Website added successfully",
         variant: "success",
       });
     } catch (error) {
       console.error('Error adding current website:', error);
       toast({
         variant: "destructive",
-        title: "Error Adding Website",
-        description: "Failed to add the current website"
+        title: "Error",
+        description: "Failed to add website"
       });
     } finally {
       setIsLoading(false);
@@ -136,8 +136,8 @@ export function IntegrationsTab() {
     addWebsite(newWebsiteName, newWebsiteUrl);
     
     toast({
-      title: "Website Added",
-      description: "New website has been added to your integrations",
+      title: "Added",
+      description: "Website added successfully",
       variant: "success",
     });
     
@@ -150,37 +150,78 @@ export function IntegrationsTab() {
   const enabledPlatforms = getEnabledPlatforms();
   const disabledPlatforms = getDisabledPlatforms();
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Supported Platforms</h3>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-primary/10 text-primary border-0">
-            {enabledCount} enabled
-          </Badge>
-          {platforms.length > 0 && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-7 px-2 text-xs"
-              onClick={toggleSelectionMode}
-            >
-              {selectionMode ? "Cancel" : "Select"}
-            </Button>
-          )}
+  // Compact empty state for extension
+  if (platforms.length === 0) {
+    return (
+      <div className="text-center py-8 px-4">
+        <Globe className="w-8 h-8 text-muted-foreground/60 mx-auto mb-3" />
+        <h3 className="text-sm font-semibold mb-1">No Integrations</h3>
+        <p className="text-xs text-muted-foreground mb-4">
+          Add websites to enable SuperPrompt features
+        </p>
+        <div className="space-y-2">
+          <Button 
+            size="sm"
+            onClick={handleAddCurrentWebsite} 
+            disabled={isLoading}
+            className="w-full h-7 text-xs"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                Adding...
+              </>
+            ) : (
+              <>
+                <Globe className="w-3 h-3 mr-1" />
+                Add Current Site
+              </>
+            )}
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setShowAddWebsiteForm(true)}
+            className="w-full h-7 text-xs"
+          >
+            <Plus className="w-3 h-3 mr-1" />
+            Add Manually
+          </Button>
         </div>
       </div>
+    );
+  }
 
-      {/* Search Input */}
-      <div className="relative mb-4">
-        <div className="flex items-center border border-input rounded-md overflow-hidden">
-          <div className="pl-3 pr-2 text-muted-foreground">
-            <Search className="w-4 h-4" />
-          </div>
+  return (
+    <div className="space-y-3">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between pb-2 border-b">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">Integrations</h3>
+          <Badge variant="secondary" className="text-xs h-4 px-1.5">
+            {enabledCount}
+          </Badge>
+        </div>
+        {enabledPlatforms.length > 0 && (
+          <Button 
+            variant={selectionMode ? "destructive" : "outline"} 
+            size="sm"
+            onClick={toggleSelectionMode}
+            className="h-6 px-2 text-xs"
+          >
+            {selectionMode ? "Cancel" : "Select"}
+          </Button>
+        )}
+      </div>
+
+      {/* Compact Search & Add Bar */}
+      <div className="space-y-2">
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-muted-foreground" />
           <Input
-            type="text"
-            className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-            placeholder="Search platforms..."
+            className="pl-6 pr-6"
+            placeholder="Search..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onFocus={() => setShowDropdown(true)}
@@ -189,159 +230,183 @@ export function IntegrationsTab() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 w-8 p-0 mr-1"
+              className="absolute right-1 top-1/2 transform -translate-y-1/2 h-4 w-4 p-0"
               onClick={() => {
                 setSearchInput("");
                 setShowDropdown(false);
               }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-2 w-2" />
             </Button>
           )}
         </div>
-        
+
+        {/* Compact Add Buttons */}
+        <div className="flex gap-1">
+          <Button
+            onClick={handleAddCurrentWebsite}
+            disabled={isLoading}
+            size="sm"
+            className="flex-1 h-6 text-xs"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                Adding...
+              </>
+            ) : (
+              <>
+                <Globe className="w-3 h-3 mr-1" />
+                Current
+              </>
+            )}
+          </Button>
+
+          <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  fetchCurrentTab();
+                  setShowAddWebsiteForm(true);
+                }}
+                className="h-6 px-2 text-xs"
+              >
+                <Plus className="w-3 h-3" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-3" align="end">
+              <div className="space-y-3">
+                <div>
+                  <h4 className="text-xs font-semibold mb-2">Add Website</h4>
+                  <div className="space-y-2">
+                    <div>
+                      <label className="text-xs text-muted-foreground">Name</label>
+                      <Input
+                        placeholder="Website name"
+                        value={newWebsiteName}
+                        onChange={(e) => setNewWebsiteName(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground">URL</label>
+                      <Input
+                        placeholder="https://example.com"
+                        value={newWebsiteUrl}
+                        onChange={(e) => setNewWebsiteUrl(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm"
+                    className="flex-1 h-6 text-xs"
+                    onClick={handleAddWebsiteManually}
+                    disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
+                  >
+                    Add
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => setShowAddWebsiteForm(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      {/* Compact Search Dropdown */}
+      <AnimatePresence>
         {showDropdown && searchInput && (
-          <div className="absolute z-10 w-full mt-1 bg-background border border-border rounded-md shadow-lg max-h-[200px] overflow-y-auto">
+          <motion.div 
+            className="absolute z-20 left-0 right-0 bg-background border border-border rounded shadow-lg max-h-32 overflow-y-auto"
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -5 }}
+          >
             {filteredPlatforms.length > 0 ? (
               filteredPlatforms.map((platform) => (
                 <div 
                   key={platform.id}
-                  className="px-4 py-2 hover:bg-accent cursor-pointer flex items-center justify-between"
-                  onClick={() => togglePlatform(platform.id)}
+                  className="flex items-center justify-between p-2 hover:bg-accent cursor-pointer text-xs"
+                  onClick={() => {
+                    togglePlatform(platform.id);
+                    setShowDropdown(false);
+                    setSearchInput("");
+                  }}
                 >
-                  <span className="text-sm">{platform.name}</span>
+                  <span className="truncate">{platform.name}</span>
                   <Switch checked={platform.enabled} />
                 </div>
               ))
             ) : (
-              <div className="px-4 py-2 text-muted-foreground text-sm">No platforms found</div>
+              <div className="p-2 text-xs text-muted-foreground text-center">
+                No results
+              </div>
             )}
-          </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
-      {/* Add Website Button or Current Website */}
-      <div className="flex items-center gap-2 mb-4">
-        <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 px-3 text-xs flex items-center gap-1.5 rounded-full bg-background border shadow-sm hover:bg-accent/50"
-              onClick={() => {
-                fetchCurrentTab();
-                setShowAddWebsiteForm(true);
-              }}
-            >
-              <Plus className="w-3.5 h-3.5 text-primary" />
-              <span>Manual</span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-4 shadow-md rounded-lg">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium">Add Website</h3>
-                <Button 
-                  variant="ghost" 
-                  className="h-6 w-6 p-0 rounded-full hover:bg-muted"
-                  onClick={() => setShowAddWebsiteForm(false)}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">Website Name</label>
-                <Input
-                  type="text"
-                  className="h-8 text-sm border rounded-md focus:ring-1 focus:ring-primary/20"
-                  placeholder="e.g., My Website"
-                  value={newWebsiteName}
-                  onChange={(e) => setNewWebsiteName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-medium text-muted-foreground">Website URL</label>
-                <Input
-                  type="text"
-                  className="h-8 text-sm border rounded-md focus:ring-1 focus:ring-primary/20"
-                  placeholder="e.g., https://example.com"
-                  value={newWebsiteUrl}
-                  onChange={(e) => setNewWebsiteUrl(e.target.value)}
-                />
-              </div>
-              <Button 
-                size="sm"
-                className="w-full mt-1 h-8 text-xs"
-                onClick={handleAddWebsiteManually}
-                disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
-              >
-                Add Website
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-9 px-3 text-xs flex items-center gap-1.5 rounded-full bg-primary/10 border-primary/20 border text-primary hover:bg-primary/20 shadow-sm"
-          onClick={handleAddCurrentWebsite}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Adding...</span>
-            </>
-          ) : (
-            <>
-              <Globe className="w-3.5 h-3.5" />
-              <span>Current Site</span>
-            </>
-          )}
-        </Button>
-      </div>
+      {/* Compact Selection Actions */}
+      {selectionMode && selectedCount > 0 && (
+        <div className="flex items-center justify-between p-2 bg-muted/50 rounded text-xs">
+          <span>{selectedCount} selected</span>
+          <Button 
+            variant="destructive" 
+            size="sm"
+            onClick={removeSelected}
+            className="h-5 px-2 text-xs"
+          >
+            Disable
+          </Button>
+        </div>
+      )}
 
-      {/* Selected Platforms */}
+      {/* Compact Active List */}
       {enabledPlatforms.length > 0 && (
-        <div className="space-y-2 mb-4">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-medium text-muted-foreground">ENABLED PLATFORMS</h4>
-            {selectionMode && selectedCount > 0 && (
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-7 px-2 text-xs text-destructive hover:text-destructive/90 hover:bg-destructive/10"
-                onClick={removeSelected}
-              >
-                Disable Selected
-              </Button>
-            )}
-          </div>
-          <div className="border rounded-md overflow-hidden max-h-[200px] overflow-y-auto">
-            {enabledPlatforms.map((platform, index, arr) => (
+        <div className="space-y-2">
+          <h4 className="text-xs font-medium text-muted-foreground">ACTIVE ({enabledPlatforms.length})</h4>
+          <div className="space-y-1">
+            {enabledPlatforms.map((platform) => (
               <div 
-                key={platform.id}
-                className={`flex items-center justify-between p-3 ${
-                  index < arr.length - 1 ? "border-b border-border" : ""
-                } ${selectionMode && platform.selected ? "bg-accent/50" : "hover:bg-accent/30"}`}
+                key={platform.id} 
+                className="flex items-center justify-between p-2 border rounded hover:bg-accent/30 text-xs"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   {selectionMode && (
                     <div 
-                      className={`flex h-4 w-4 items-center justify-center rounded-sm border cursor-pointer ${
+                      className={`w-3 h-3 rounded border cursor-pointer flex items-center justify-center ${
                         platform.selected 
-                          ? "border-primary bg-primary text-primary-foreground" 
-                          : "border-primary"
+                          ? "bg-primary border-primary text-primary-foreground" 
+                          : "border-muted-foreground"
                       }`}
                       onClick={() => togglePlatformSelection(platform.id)}
                     >
-                      {platform.selected && (
-                        <Check className="h-3 w-3" />
-                      )}
+                      {platform.selected && <Check className="w-2 h-2" />}
                     </div>
                   )}
-                  <span className="text-sm">{platform.name}</span>
+                  
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                      <span className="font-medium truncate">{platform.name}</span>
+                    </div>
+                    {platform.url && (
+                      <div className="text-xs text-muted-foreground truncate">
+                        {platform.url.replace(/^https?:\/\//, '')}
+                      </div>
+                    )}
+                  </div>
+                  
                   {platform.url && (
                     <a 
                       href={platform.url} 
@@ -350,58 +415,67 @@ export function IntegrationsTab() {
                       className="text-muted-foreground hover:text-primary"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
-                  {!selectionMode && (
-                    <Switch 
-                      checked={platform.enabled} 
-                      onCheckedChange={() => togglePlatform(platform.id)}
-                    />
-                  )}
-                </div>
+                
+                {!selectionMode && (
+                  <Switch 
+                    checked={platform.enabled} 
+                    onCheckedChange={() => togglePlatform(platform.id)}
+                  />
+                )}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Disabled Platforms */}
+      {/* Compact Available List */}
       {disabledPlatforms.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-medium text-muted-foreground">AVAILABLE PLATFORMS</h4>
-          <div className="border rounded-md overflow-hidden max-h-[200px] overflow-y-auto">
-            {disabledPlatforms.map((platform, index, arr) => (
+          <h4 className="text-xs font-medium text-muted-foreground">AVAILABLE ({disabledPlatforms.length})</h4>
+          <div className="space-y-1">
+            {disabledPlatforms.map((platform) => (
               <div 
-                key={platform.id}
-                className={`flex items-center justify-between p-3 ${
-                  index < arr.length - 1 ? "border-b border-border" : ""
-                } hover:bg-accent/30`}
+                key={platform.id} 
+                className="flex items-center justify-between p-2 border rounded hover:bg-accent/30 text-xs opacity-70"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-sm">{platform.name}</span>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <div className="w-1.5 h-1.5 bg-muted-foreground rounded-full opacity-50"></div>
+                      <span className="text-muted-foreground truncate">{platform.name}</span>
+                    </div>
+                    {platform.url && (
+                      <div className="text-xs text-muted-foreground/70 truncate">
+                        {platform.url.replace(/^https?:\/\//, '')}
+                      </div>
+                    )}
+                  </div>
+                  
                   {platform.url && (
                     <a 
                       href={platform.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-primary"
+                      className="text-muted-foreground/60 hover:text-primary"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                
+                <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                    size="sm"
+                    className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
                     onClick={() => removePlatform(platform.id)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="w-3 h-3" />
                   </Button>
                   <Switch 
                     checked={platform.enabled} 
