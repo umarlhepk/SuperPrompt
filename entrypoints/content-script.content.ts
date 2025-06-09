@@ -33,7 +33,7 @@ export default defineContentScript({
     function checkIfEnabled() {
       Promise.all([
         new Promise<boolean>((resolve) => {
-          chrome.runtime.sendMessage({ type: 'CHECK_PLATFORM_STATUS' }, (response) => {
+      chrome.runtime.sendMessage({ type: 'CHECK_PLATFORM_STATUS' }, (response) => {
             resolve(response?.enabled || false);
           });
         }),
