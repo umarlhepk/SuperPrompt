@@ -1,143 +1,161 @@
 /**
- * SuperPrompt Integration - Revolutionary System
- * 
- * Integrates the Revolutionary SuperPrompt Engine for >100% effectiveness
+ * SuperPrompt Integration - Production Ready
+ * Integrates with Chrome extension and provides optimized prompts
  */
 
 import { Portkey } from 'portkey-ai';
-import { RevolutionarySuperPromptEngine, createRevolutionarySuperPromptEngine } from './revolutionary-superprompt';
+import { createSuperPromptEngine, SuperPromptEngine, OptimizationResult } from './superprompt-engine.js';
+import { portkeyClient } from './portkey-client.js';
 
-// Global instances
-let revolutionaryEngine: RevolutionarySuperPromptEngine | null = null;
-let portkeyClient: Portkey | null = null;
+// Export the main types for use in the extension
+export type { OptimizationResult, SuperPromptEngine };
 
-/**
- * Initialize the Revolutionary SuperPrompt System
- */
-export function initializeRevolutionarySuperPrompt(apiKey: string, baseURL?: string) {
-  try {
-    portkeyClient = new Portkey({
-      apiKey,
-      ...(baseURL && { baseURL })
-    });
-    
-    revolutionaryEngine = createRevolutionarySuperPromptEngine(portkeyClient);
-    
-    console.log('🚀 Revolutionary SuperPrompt Engine initialized for >100% effectiveness');
-    return true;
-  } catch (error) {
-    console.error('Failed to initialize Revolutionary SuperPrompt:', error);
-    return false;
-  }
-}
+// Singleton instance for the extension
+let engineInstance: SuperPromptEngine | null = null;
 
 /**
- * Revolutionary prompt optimization with >100% effectiveness
+ * Initialize the SuperPrompt engine for the extension
  */
-export async function revolutionizePrompt(userInput: string): Promise<{
-  success: boolean;
-  originalInput: string;
-  revolutionaryPrompt: string;
-  effectivenessScore: number;
-  transformations: string[];
-  addedValue: string[];
-  processingTime: number;
-  error?: string;
-}> {
-  if (!revolutionaryEngine) {
-    return {
-      success: false,
-      originalInput: userInput,
-      revolutionaryPrompt: userInput,
-      effectivenessScore: 0,
-      transformations: [],
-      addedValue: [],
-      processingTime: 0,
-      error: 'Revolutionary engine not initialized'
-    };
-  }
-
-  try {
-    const result = await revolutionaryEngine.revolutionizePrompt(userInput);
-    
-    return {
-      success: true,
-      originalInput: result.originalInput,
-      revolutionaryPrompt: result.revolutionaryPrompt,
-      effectivenessScore: result.effectivenessScore,
-      transformations: result.transformations,
-      addedValue: result.addedValue,
-      processingTime: result.processingTime
-    };
-  } catch (error) {
-    console.error('Revolutionary optimization failed:', error);
-    
-    // Fallback to basic enhancement
-    const fallbackPrompt = `${userInput}
-
-Please provide a comprehensive, professional response that:
-1. Addresses all requirements clearly
-2. Includes relevant examples and best practices
-3. Considers potential edge cases
-4. Provides actionable next steps`;
-
-    return {
-      success: false,
-      originalInput: userInput,
-      revolutionaryPrompt: fallbackPrompt,
-      effectivenessScore: 75, // Fallback effectiveness
-      transformations: ['Fallback enhancement'],
-      addedValue: ['Basic structure', 'Professional format'],
-      processingTime: 0,
-      error: error instanceof Error ? error.message : 'Unknown error'
-    };
-  }
-}
-
-/**
- * Global trigger integration for Revolutionary SuperPrompt
- */
-export function setupRevolutionaryGlobalTrigger() {
-  // This would be called by the background script
-  return {
-    async handleRevolutionaryOptimization(data: { input: string; tabId: number }) {
-      const result = await revolutionizePrompt(data.input);
-      
-      if (result.success) {
-        console.log(`🚀 Revolutionary optimization complete!`);
-        console.log(`📈 Effectiveness: ${result.effectivenessScore}%`);
-        console.log(`🔄 Transformations: ${result.transformations.length}`);
-        console.log(`✨ Added value: ${result.addedValue.length} enhancements`);
-      }
-      
-      return result;
+export async function initializeSuperPrompt(): Promise<SuperPromptEngine> {
+  if (!engineInstance) {
+    try {
+      const portkey = portkeyClient;
+      engineInstance = createSuperPromptEngine(portkey, {
+        useQuantum: true,
+        useAi: true
+      });
+      console.log('✅ SuperPrompt engine initialized');
+    } catch (error) {
+      console.warn('⚠️  SuperPrompt initialization with limited features:', error);
+      // Create with fallback client
+      const fallbackPortkey = new Portkey({
+        apiKey: 'demo-key',
+        baseURL: 'https://api.portkey.ai/v1'
+      });
+      engineInstance = createSuperPromptEngine(fallbackPortkey, {
+        useQuantum: true,
+        useAi: false // Disable AI if Portkey unavailable
+      });
     }
-  };
+  }
+  return engineInstance;
 }
 
 /**
- * Stats and monitoring for revolutionary engine
+ * Get the SuperPrompt engine instance
  */
-export function getRevolutionaryStats() {
-  return {
-    engineStatus: revolutionaryEngine ? 'active' : 'inactive',
-    engineType: 'Revolutionary (>100% effectiveness)',
-    features: [
-      'Intent expansion and revelation',
-      'Expert knowledge injection',
-      'Predictive enhancement',
-      'Meta-cognitive optimization',
-      'Self-recursive improvement',
-      'Multi-dimensional analysis'
-    ],
-    expectedEffectiveness: '>100%',
-    apiCalls: '5-6 per optimization',
-    capabilities: [
-      'Understand implicit user intent',
-      'Inject domain expertise',
-      'Predict future needs',
-      'Optimize thinking processes',
-      'Enable self-improvement'
-    ]
+export async function getSuperPromptEngine(): Promise<SuperPromptEngine> {
+  if (!engineInstance) {
+    return await initializeSuperPrompt();
+  }
+  return engineInstance;
+}
+
+/**
+ * Optimize a prompt using the production engine
+ */
+export async function optimizePrompt(prompt: string, options?: {
+  useQuantum?: boolean;
+  useAi?: boolean;
+  preserveContext?: boolean;
+}): Promise<OptimizationResult> {
+  const engine = await getSuperPromptEngine();
+  return engine.optimizePrompt(prompt, options);
+}
+
+/**
+ * Quick optimization - just returns the optimized text
+ */
+export async function quickOptimize(prompt: string): Promise<string> {
+  const result = await optimizePrompt(prompt);
+  return result.optimizedPrompt;
+}
+
+/**
+ * Batch optimize multiple prompts
+ */
+export async function batchOptimize(prompts: string[]): Promise<OptimizationResult[]> {
+  const engine = await getSuperPromptEngine();
+  const results = await Promise.all(
+    prompts.map(prompt => engine.optimizePrompt(prompt))
+  );
+  return results;
+}
+
+/**
+ * Get system statistics
+ */
+export async function getSystemStats(): Promise<{
+  cacheSize: number;
+  quantumEnabled: boolean;
+  aiEnabled: boolean;
+  systemType: string;
+}> {
+  const engine = await getSuperPromptEngine();
+  return engine.getStats();
+}
+
+/**
+ * Clear optimization cache
+ */
+export async function clearCache(): Promise<void> {
+  const engine = await getSuperPromptEngine();
+  engine.clearCache();
+}
+
+/**
+ * Test system functionality
+ */
+export async function testSystem(): Promise<{
+  working: boolean;
+  features: {
+    quantum: boolean;
+    ai: boolean;
+    fallback: boolean;
   };
-} 
+  sampleOptimization?: {
+    input: string;
+    output: string;
+    score: number;
+  };
+}> {
+  try {
+    const engine = await getSuperPromptEngine();
+    const testResult = await engine.optimizePrompt('test prompt');
+    
+    return {
+      working: true,
+      features: {
+        quantum: testResult.quantumScore !== undefined && testResult.quantumScore > 0,
+        ai: testResult.aiScore !== undefined && testResult.aiScore > 0,
+        fallback: true
+      },
+      sampleOptimization: {
+        input: 'test prompt',
+        output: testResult.optimizedPrompt,
+        score: testResult.combinedScore || 0
+      }
+    };
+  } catch (error) {
+    console.error('System test failed:', error);
+    return {
+      working: false,
+      features: {
+        quantum: false,
+        ai: false,
+        fallback: false
+      }
+    };
+  }
+}
+
+// Extension-specific utilities
+export const SuperPromptIntegration = {
+  initialize: initializeSuperPrompt,
+  optimize: optimizePrompt,
+  quickOptimize,
+  batchOptimize,
+  getStats: getSystemStats,
+  clearCache,
+  testSystem
+}; 

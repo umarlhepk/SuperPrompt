@@ -196,7 +196,7 @@ class PortkeyService {
       return this.legacyRefinePrompt(prompt, target);
     }
   }
-
+  
   /**
    * Legacy prompt refinement method (fallback)
    */
@@ -633,7 +633,7 @@ if (typeof window !== 'undefined') {
 export const testConnection = () => portkeyService.testConnection();
 export const refinePrompt = (prompt: string, target: string) => portkeyService.refinePrompt(prompt, target);
 export const generatePersona = (prompt: string) => portkeyService.generatePersona(prompt);
-export const dumpConfig = () => portkeyService.dumpConfig();
+export const dumpConfig = () => portkeyService.dumpConfig(); 
 
 // New SuperPrompt Engine exports
 export const quickOptimizePrompt = (prompt: string) => portkeyService.quickOptimizePrompt(prompt);

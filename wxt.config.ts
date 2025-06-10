@@ -8,8 +8,8 @@ const env = loadEnv('', process.cwd(), 'VITE_');
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   manifest: {
-    name: 'SuperPrompt - Revolutionary AI',
-    description: 'Revolutionary prompt engineering with >100% effectiveness - better than expert humans',
+    name: 'nueway.ai',
+    description: 'AI-powered prompt enhancement for various platforms',
     version: '1.0.0',
     action: {
       default_popup: 'entrypoints/popup/index.html'
@@ -29,18 +29,8 @@ export default defineConfig({
       'identity',
       'identity.email',
       'activeTab',
-      'scripting',
-      'commands'
+      'scripting'
     ],
-    commands: {
-      'revolutionary-optimize': {
-        suggested_key: {
-          default: 'Ctrl+Shift+R',
-          mac: 'Command+Shift+R'
-        },
-        description: 'Revolutionary prompt optimization (>100% effectiveness)'
-      }
-    },
     host_permissions: [
       "https://*.supabase.co/*",
       "https://*.googleapis.com/*",
