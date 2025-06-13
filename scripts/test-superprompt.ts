@@ -57,7 +57,7 @@ async function testSuperPromptEngine() {
     // Test connection first
     console.log('📡 Testing Portkey connection...');
     const connectionTest = await portkeyClient.chat.completions.create({
-      model: 'gpt-4',
+              model: 'gpt-4o',
       messages: [{ role: 'user', content: 'ping' }],
       max_tokens: 10
     });

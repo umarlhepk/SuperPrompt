@@ -294,66 +294,49 @@ export default defineBackground(() => {
     });
   }
 
-  // Function to handle SuperPrompt optimization - REVOLUTIONARY UNIFIED SYSTEM
+  // Function to handle SuperPrompt optimization
   async function handleSuperPromptOptimize(
     prompt: string, 
     options: any, 
     sendResponse: (response: any) => void
   ) {
     try {
-      console.log('Background: Handling Unified Semantic Topology optimization for:', prompt);
+      console.log('Background: Handling SuperPrompt optimization for:', prompt);
       
-      // Dynamic import of Unified SuperPrompt integration
-      const { handleUnifiedOptimizationMessage } = await import('../lib/unified-superprompt-integration');
+      // Dynamic import of SuperPrompt integration to avoid service worker issues
+      const { optimizeWithSuperPrompt } = await import('../lib/superprompt-integration-simple');
       
-      // Create unified optimization message
-      const requestId = `bg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      const message = {
-        type: 'SUPERPROMPT_TOPOLOGY_OPTIMIZE' as const,
-        payload: {
-          userInput: prompt,
-          requestId,
-          timestamp: Date.now(),
-          contextInfo: options.contextInfo || {}
-        }
-      };
+      const result = await optimizeWithSuperPrompt(prompt, options);
       
-      const result = await handleUnifiedOptimizationMessage(message);
-      
-      if (result.payload.success) {
-        console.log('Background: Unified SuperPrompt optimization successful');
+      if (result.success) {
+        console.log('Background: SuperPrompt optimization successful');
         sendResponse({
           success: true,
-          optimizedPrompt: result.payload.optimizedPrompt,
-          metadata: {
-            mathematicalAnalysis: result.payload.mathematicalAnalysis,
-            domainAnalysis: result.payload.domainAnalysis,
-            optimizationReasoning: result.payload.optimizationReasoning,
-            processingTime: result.payload.processingTimeMs,
-            systemType: 'SemanticTopologyEngine'
-          }
+          optimizedPrompt: result.optimizedPrompt,
+          metadata: result.metadata,
+          processingTime: result.metadata?.processingTime
         });
       } else {
-        console.log('Background: Unified SuperPrompt optimization failed, using fallback');
+        console.log('Background: SuperPrompt optimization failed, using fallback');
         
         // Fallback to basic refinement
-        const fallbackPrompt = createAdvancedFallback(prompt);
+        const fallbackPrompt = createBasicRefinement(prompt);
         sendResponse({
           success: false,
           optimizedPrompt: fallbackPrompt,
-          error: result.payload.errorMessage || 'Unified SuperPrompt optimization failed',
+          error: result.error || 'SuperPrompt optimization failed',
           fallback: true
         });
       }
     } catch (error) {
-      console.error('Background: Error in Unified SuperPrompt optimization:', error);
+      console.error('Background: Error in SuperPrompt optimization:', error);
       
-      // Final fallback to advanced enhancement
-      const fallbackPrompt = createAdvancedFallback(prompt);
+      // Final fallback to basic enhancement
+      const fallbackPrompt = createBasicRefinement(prompt);
       sendResponse({
         success: false,
         optimizedPrompt: fallbackPrompt,
-        error: error instanceof Error ? error.message : 'Unknown Unified SuperPrompt error',
+        error: error instanceof Error ? error.message : 'Unknown SuperPrompt error',
         fallback: true
       });
     }
@@ -386,44 +369,7 @@ export default defineBackground(() => {
     }
   }
   
-  // Advanced fallback function - Enhanced with mathematical principles
-  function createAdvancedFallback(prompt: string): string {
-    if (!prompt || prompt.trim() === '') {
-      return 'Please provide a clear description of what you want to accomplish, including any specific requirements or context.';
-    }
-    
-    const trimmed = prompt.trim();
-    let enhanced = trimmed;
-    
-    // Apply golden ratio structuring (61.8% main content, 38.2% enhancement)
-    const originalLength = enhanced.length;
-    const targetLength = Math.ceil(originalLength * 1.618); // Golden ratio expansion
-    
-    // Domain-specific enhancements
-    if (/\b(code|function|script|program|app)\b/i.test(enhanced)) {
-      enhanced += '\n\nRequirements:\n- Programming language: [specify]\n- Framework/library: [specify]\n- Performance requirements: [specify]\n- Testing approach: [specify]\n\nDeliverables:\n1. Complete implementation\n2. Code documentation\n3. Error handling\n4. Test cases';
-    } else if (/\b(design|create|build|make)\b/i.test(enhanced)) {
-      enhanced += '\n\nDesign Brief:\n- Style/aesthetic: [specify]\n- Target audience: [specify]\n- Brand guidelines: [specify]\n- Output format: [specify]\n\nSuccess Criteria:\n1. Visual impact\n2. User experience\n3. Brand alignment\n4. Technical specifications';
-    } else if (/\b(business|strategy|marketing|grow)\b/i.test(enhanced)) {
-      enhanced += '\n\nBusiness Context:\n- Industry: [specify]\n- Target market: [specify]\n- Current situation: [specify]\n- Budget: [specify]\n\nObjectives:\n1. Specific goals with metrics\n2. Timeline and milestones\n3. Success measurements\n4. Risk assessment';
-    } else {
-      // General enhancement with mathematical structuring
-      enhanced += '\n\nContext & Requirements:\n- Specific goal: [define clearly]\n- Current situation: [describe]\n- Constraints: [list any]\n- Success criteria: [measurable outcomes]\n\nPlease provide:\n1. Detailed explanation\n2. Step-by-step approach\n3. Examples or references\n4. Quality assurance method';
-    }
-    
-    // Ensure we reach optimal length using information theory
-    while (enhanced.length < targetLength && enhanced.length < originalLength * 3) {
-      if (!enhanced.includes('Please be specific')) {
-        enhanced += '\n\nPlease be specific about your requirements and provide any relevant context.';
-      } else {
-        break;
-      }
-    }
-    
-    return enhanced;
-  }
-  
-  // Basic refinement fallback function (kept for compatibility)
+  // Basic refinement fallback function
   function createBasicRefinement(prompt: string): string {
     if (!prompt || prompt.trim() === '') {
       return 'Please provide a clear description of what you want to accomplish, including any specific requirements or context.';

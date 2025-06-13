@@ -105,7 +105,33 @@ export class AdvancedTextInserter {
         }
       }
 
-      throw new Error('All insertion methods failed');
+      // Final fallback: direct value assignment with clipboard
+      console.log('🔧 Attempting final fallback insertion...');
+      try {
+        // Try simple direct assignment
+        const input = element as any;
+        input.value = text;
+        input.focus();
+        
+        // Try to set cursor position
+        if (input.setSelectionRange) {
+          input.setSelectionRange(text.length, text.length);
+        }
+        
+        // Dispatch basic events
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        
+        return {
+          success: true,
+          framework: 'fallback',
+          method: 'direct-assignment',
+          element
+        };
+      } catch (fallbackError) {
+        console.error('❌ Even fallback insertion failed:', fallbackError);
+        throw new Error('All insertion methods failed including fallback');
+      }
 
     } catch (error) {
       console.error('❌ Text insertion failed:', error);

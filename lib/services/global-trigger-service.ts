@@ -461,19 +461,26 @@ export class PersonaAwareRefiner {
       const result = await chrome.storage.local.get(['personas-storage']);
       const personasData = result['personas-storage'];
       
-      if (personasData && personasData.state) {
+      if (personasData && personasData.state && personasData.state.personas && Array.isArray(personasData.state.personas)) {
         const { personas, selectedPersonaId } = personasData.state;
-        return personas.find((p: any) => p.id === selectedPersonaId) || personas[0];
+        const selectedPersona = personas.find((p: any) => p.id === selectedPersonaId);
+        if (selectedPersona) {
+          return selectedPersona;
+        }
+        // Return first persona if selected not found
+        if (personas.length > 0) {
+          return personas[0];
+        }
       }
     } catch (error) {
       console.warn('Could not access persona storage:', error);
     }
     
-    // Fallback to auto-detect
+    // Always return simple fallback
     return {
       id: "auto-detect",
       name: "Auto Detect",
-      prompt: "How to write this prompt better way"
+      prompt: "How to write this prompt in a better way"
     };
   }
 
@@ -510,9 +517,9 @@ export class PersonaAwareRefiner {
       // Determine refinement target based on persona
       let enhancementTarget: string;
       
-      if (selectedPersona.id === "auto-detect") {
-        // Use simple template for auto-detect
-        enhancementTarget = "How to write this prompt better way";
+      if (selectedPersona.id === "auto-detect" || !selectedPersona.prompt) {
+        // Use simple template for auto-detect or when persona prompt is missing
+        enhancementTarget = "How to write this prompt in a better way";
       } else {
         // Use the selected persona's prompt for refinement
         enhancementTarget = selectedPersona.prompt;

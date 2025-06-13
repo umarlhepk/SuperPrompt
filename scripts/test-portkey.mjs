@@ -44,7 +44,7 @@ async function main() {
           ...(projectName ? { 'x-portkey-project': projectName } : {})
         },
         body: JSON.stringify({
-          model: 'gpt-4',
+          model: 'gpt-4o',
           messages: [{ role: 'user', content: 'Say hello' }],
           max_tokens: 50
           // Removed project from body to avoid conflicts
