@@ -178,6 +178,9 @@ export default defineContentScript({
       // Setup event handlers
       setupEventHandlers();
 
+      // Setup intelligent control panel interaction tracking
+      setupControlPanelInteractionTracking();
+
       // Mark as initialized
       document.body.setAttribute('data-superprompt-trigger', 'enabled');
 
@@ -355,9 +358,12 @@ export default defineContentScript({
           method: insertionResult.method
         });
 
-        // Step 4: Update UI with success state (no toast)
+        // Step 4: Update UI with success state and show controls intelligently
         ModernTriggerUI.triggerSuccessAnimation(triggerContainer);
         updateUIState();
+        
+        // Show controls after successful refinement with intelligent timing
+        showControlsAfterRefinement();
 
         console.log('🎯 Prompt refinement process completed successfully');
 
@@ -387,14 +393,31 @@ export default defineContentScript({
       });
     }
 
-    // Smart control panel management
+    // Smart control panel management with intelligent timing
+    let controlPanelTimer: NodeJS.Timeout | null = null;
+    let isUserInteracting = false;
+    let lastActionTime = 0;
+
     function showControlPanelBriefly() {
       if (!triggerContainer) return;
       
       const trigger = triggerContainer.querySelector('.superprompt-trigger-icon');
       if (trigger) {
+        // Clear any existing timer
+        if (controlPanelTimer) {
+          clearTimeout(controlPanelTimer);
+          controlPanelTimer = null;
+        }
+
         trigger.classList.remove('hide-controls');
         trigger.classList.add('show-controls');
+        
+        // Auto-hide after 3 seconds if no user interaction
+        controlPanelTimer = setTimeout(() => {
+          if (!isUserInteracting) {
+            hideControlPanelGracefully();
+          }
+        }, 3000);
       }
     }
 
@@ -403,17 +426,101 @@ export default defineContentScript({
       
       const trigger = triggerContainer.querySelector('.superprompt-trigger-icon');
       if (trigger) {
-        // Brief delay before hiding
+        lastActionTime = Date.now();
+        
+        // Show success feedback briefly, then hide
         setTimeout(() => {
-          trigger.classList.remove('show-controls');
-          trigger.classList.add('hide-controls');
-          
-          // Clean up hide class after animation
-          setTimeout(() => {
-            trigger.classList.remove('hide-controls');
-          }, 600);
-        }, 1200); // 1.2s delay to let user see the result
+          hideControlPanelGracefully();
+        }, 1500); // 1.5s to see the result
       }
+    }
+
+    function hideControlPanelGracefully() {
+      if (!triggerContainer) return;
+      
+      const trigger = triggerContainer.querySelector('.superprompt-trigger-icon');
+      if (trigger) {
+        trigger.classList.remove('show-controls');
+        trigger.classList.add('hide-controls');
+        
+        // Clean up hide class after animation
+        setTimeout(() => {
+          trigger.classList.remove('hide-controls');
+        }, 600);
+      }
+    }
+
+    // Enhanced control panel interaction tracking
+    function setupControlPanelInteractionTracking() {
+      if (!triggerContainer) return;
+
+      const controlPanel = triggerContainer.querySelector('.superprompt-control-panel');
+      const trigger = triggerContainer.querySelector('.superprompt-trigger-icon');
+      
+      if (controlPanel && trigger) {
+        // Track mouse enter/leave on control panel
+        controlPanel.addEventListener('mouseenter', () => {
+          isUserInteracting = true;
+          if (controlPanelTimer) {
+            clearTimeout(controlPanelTimer);
+            controlPanelTimer = null;
+          }
+        });
+
+        controlPanel.addEventListener('mouseleave', () => {
+          isUserInteracting = false;
+          // Auto-hide after 2 seconds of no interaction
+          controlPanelTimer = setTimeout(() => {
+            hideControlPanelGracefully();
+          }, 2000);
+        });
+
+        // Show controls on trigger hover (only if refined text exists)
+        trigger.addEventListener('mouseenter', () => {
+          const hasRefinedText = currentTargetElement 
+            ? AdvancedTextInserter.hasHistory(currentTargetElement)
+            : false;
+          
+          if (hasRefinedText) {
+            // Clear any hide timer
+            if (controlPanelTimer) {
+              clearTimeout(controlPanelTimer);
+              controlPanelTimer = null;
+            }
+            
+            // Show controls with slight delay to avoid accidental triggers
+            setTimeout(() => {
+              if (trigger.matches(':hover')) { // Still hovering
+                showControlPanelBriefly();
+              }
+            }, 200);
+          }
+        });
+
+        // Hide controls when leaving trigger (with delay)
+        trigger.addEventListener('mouseleave', () => {
+          if (!isUserInteracting) {
+            controlPanelTimer = setTimeout(() => {
+              hideControlPanelGracefully();
+            }, 800); // 0.8s delay to allow moving to control panel
+          }
+        });
+      }
+    }
+
+    // Show controls immediately after successful refinement
+    function showControlsAfterRefinement() {
+      if (!triggerContainer) return;
+      
+      // Show controls immediately after refinement success
+      showControlPanelBriefly();
+      
+      // Auto-hide after 4 seconds (longer for first-time users)
+      controlPanelTimer = setTimeout(() => {
+        if (!isUserInteracting) {
+          hideControlPanelGracefully();
+        }
+      }, 4000);
     }
 
     // Handle storage changes to update persona indicator
@@ -427,6 +534,12 @@ export default defineContentScript({
     // Cleanup function
     function cleanup() {
       console.log('🧹 Cleaning up Global Trigger...');
+      
+      // Clear any active timers
+      if (controlPanelTimer) {
+        clearTimeout(controlPanelTimer);
+        controlPanelTimer = null;
+      }
       
       if (currentTargetElement) {
         AdvancedTextInserter.clearHistory(currentTargetElement);
