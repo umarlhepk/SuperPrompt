@@ -22,7 +22,7 @@ export class SuperPromptEngine {
     const startTime = Date.now();
     
     // Create the prompt template with user input
-    const promptTemplate = `Refine this prompt for clarity and effectiveness. Return ONLY the improved prompt without any commentary, explanations, or meta-text:
+    const promptTemplate = `Refine this prompt for clarity and effectiveness. Fix any grammar, spelling, and punctuation errors. Return ONLY the improved prompt without any commentary, explanations, or meta-text:
 
 ${userInput}`;
 
