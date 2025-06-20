@@ -1,7 +1,12 @@
 import { defineBackground } from 'wxt/sandbox';
 import { SyncService } from '../lib/background';
+import {
+  supabase,
+  ensureCustomerRecord,
+  SupabaseAuthUser
+} from '../lib/supabase';
+import { StorageManager } from '../lib/storage';
 // Remove Supabase imports and disable auth functionality temporarily
-// import { supabase } from '../lib/supabase';
 // import { signInWithGoogle, signOut, debugAuth } from '../lib/auth/authUtils';
 
 // Helper function to check if a URL is from an enabled platform
@@ -198,28 +203,22 @@ export default defineBackground(() => {
       return true; // Keep the message channel open for the async response
     }
     
-    // Handle authentication requests
-    else if (message.type === 'SIGN_IN_WITH_GOOGLE') {
-      handleSignInWithGoogle(sendResponse);
-      return true; // Keep the message channel open for the async response
+    // Handle Supabase sign in
+    else if (message.type === 'SUPABASE_SIGN_IN') {
+      handleSupabaseSignIn(sendResponse);
+      return true;
     }
     
-    // Handle get session requests
-    else if (message.type === 'GET_SESSION') {
-      handleGetSession(sendResponse);
-      return true; // Keep the message channel open for the async response
+    // Handle Supabase get session
+    else if (message.type === 'SUPABASE_GET_SESSION' || message.type === 'GET_SESSION') {
+      handleSupabaseGetSession(sendResponse);
+      return true;
     }
     
-    // Handle sign out requests
-    else if (message.type === 'SIGN_OUT') {
-      handleSignOut(sendResponse);
-      return true; // Keep the message channel open for the async response
-    }
-    
-    // Handle auth debugging requests
-    else if (message.type === 'DEBUG_AUTH') {
-      handleDebugAuth(sendResponse);
-      return true; // Keep the message channel open for the async response
+    // Handle Supabase sign out
+    else if (message.type === 'SUPABASE_SIGN_OUT') {
+      handleSupabaseSignOut(sendResponse);
+      return true;
     }
   });
   
@@ -261,37 +260,173 @@ export default defineBackground(() => {
     }
   }
 
-  // Replace the auth-related handler functions with mock implementations
-  async function handleSignInWithGoogle(sendResponse: (response: any) => void) {
-    console.log('Supabase auth is temporarily disabled');
-    sendResponse({ 
-      success: false,
-      error: 'Authentication is disabled until Supabase is properly configured' 
-    });
-  }
+  // ---------- Supabase Auth bootstrap ----------
 
-  async function handleGetSession(sendResponse: (response: any) => void) {
-    console.log('Supabase session retrieval is temporarily disabled');
-    sendResponse({ 
-      success: true,
-      session: null 
-    });
-  }
+  // Restore session (if any) into Supabase client, then listen for changes
+  (async () => {
+    try {
+      const stored = await StorageManager.getAuthSession();
+      if (stored && stored.accessToken) {
+        await supabase.auth.setSession({
+          access_token: stored.accessToken,
+          refresh_token: stored.refreshToken || ''
+        });
+      }
 
-  async function handleSignOut(sendResponse: (response: any) => void) {
-    console.log('Supabase sign out is temporarily disabled');
-    sendResponse({ success: true });
-  }
+      supabase.auth.onAuthStateChange(async (_event, session) => {
+        if (session) {
+          // Build lightweight session object for storage
+          const newSession = {
+            user: {
+              id: session.user.id,
+              customer_id: session.user.user_metadata?.customer_id || '',
+              email: session.user.email || '',
+              full_name:
+                session.user.user_metadata?.full_name || session.user.email || '',
+              avatar_url: session.user.user_metadata?.avatar_url || null,
+              google_id: session.user.id,
+              created_at: session.user.created_at,
+              updated_at: new Date().toISOString()
+            },
+            accessToken: session.access_token,
+            refreshToken: session.refresh_token,
+            expiresAt: (session.expires_at || 0) * 1000
+          } as any;
 
-  async function handleDebugAuth(sendResponse: (response: any) => void) {
-    console.log('Supabase auth debugging is temporarily disabled');
-    sendResponse({ 
-      success: true,
-      authStatus: {
-        isAuthenticated: false,
-        message: 'Authentication is disabled until Supabase is properly configured'
+          await StorageManager.setAuthSession(newSession);
+        } else {
+          await StorageManager.clearAuthSession();
+        }
+      });
+    } catch (err) {
+      console.error('Supabase bootstrap failed', err);
+    }
+  })();
+
+  // ---------- Supabase OAuth helpers ----------
+
+  async function performSupabaseGoogleOAuth() {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: chrome.identity.getRedirectURL(),
+        skipBrowserRedirect: true
       }
     });
+
+    if (error || !data?.url) {
+      throw error || new Error('No OAuth URL returned');
+    }
+
+    const authUrl = data.url;
+
+    const redirectUrl: string = await new Promise((resolve, reject) => {
+      chrome.identity.launchWebAuthFlow(
+        { url: authUrl, interactive: true },
+        (responseUrl) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
+          if (!responseUrl) {
+            reject(new Error('Empty redirect URL'));
+            return;
+          }
+          resolve(responseUrl);
+        }
+      );
+    });
+
+    const urlObj = new URL(redirectUrl);
+
+    let sessionRes;
+    if (urlObj.searchParams.has('code')) {
+      // PKCE flow → we got an auth code
+      const code = urlObj.searchParams.get('code')!;
+      const { data: exchange, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+      if (exErr || !exchange?.session) {
+        throw exErr || new Error('Failed to exchange code for session');
+      }
+      sessionRes = exchange;
+    } else if (redirectUrl.includes('#')) {
+      // Implicit flow – Supabase already returned tokens in hash fragment
+      const hash = redirectUrl.split('#')[1];
+      const params = new URLSearchParams(hash);
+      const access_token = params.get('access_token');
+      const refresh_token = params.get('refresh_token');
+      const errorDesc = params.get('error_description');
+      if (errorDesc) throw new Error(errorDesc);
+      if (!access_token) throw new Error('No access_token in redirect URL');
+
+      const { data, error } = await supabase.auth.setSession({
+        access_token,
+        refresh_token: refresh_token || ''
+      });
+      if (error || !data.session) throw error || new Error('Failed to set session');
+      sessionRes = data;
+    } else {
+      throw new Error('Unexpected redirect URL format');
+    }
+
+    const { session: supaSession, user: supaUser } = sessionRes as any;
+
+    const user: SupabaseAuthUser = supaUser as SupabaseAuthUser;
+
+    // Ensure customer record exists
+    const customer = await ensureCustomerRecord(user);
+
+    // Build session object for extension storage
+    const sessionObj = {
+      user: {
+        id: customer.id,
+        customer_id: customer.customer_id,
+        email: customer.email,
+        full_name: supaUser!.user_metadata?.full_name || customer.email,
+        avatar_url: supaUser!.user_metadata?.avatar_url || null,
+        google_id: supaUser!.id,
+        created_at: customer.created_at,
+        updated_at: customer.created_at
+      },
+      accessToken: supaSession!.access_token,
+      refreshToken: supaSession!.refresh_token,
+      expiresAt: (supaSession!.expires_at || 0) * 1000
+    } as any;
+
+    // Persist session locally; Supabase client already has it.
+    await StorageManager.setAuthSession(sessionObj);
+
+    return sessionObj;
+  }
+
+  // ---------- Message Handlers ----------
+
+  async function handleSupabaseSignIn(sendResponse: (resp: any) => void) {
+    try {
+      const session = await performSupabaseGoogleOAuth();
+      sendResponse({ success: true, session });
+    } catch (err: any) {
+      console.error('Supabase sign in failed', err);
+      sendResponse({ success: false, error: err?.message || 'Sign in failed' });
+    }
+  }
+
+  async function handleSupabaseGetSession(sendResponse: (resp: any) => void) {
+    const session = await StorageManager.getAuthSession();
+    if (session) {
+      sendResponse({ success: true, session });
+    } else {
+      sendResponse({ success: false, error: 'No active session' });
+    }
+  }
+
+  async function handleSupabaseSignOut(sendResponse: (resp: any) => void) {
+    try {
+      await supabase.auth.signOut();
+      await StorageManager.clearAuthSession();
+      sendResponse({ success: true });
+    } catch (err: any) {
+      sendResponse({ success: false, error: err?.message || 'Sign out failed' });
+    }
   }
 
   // Function to handle SuperPrompt optimization

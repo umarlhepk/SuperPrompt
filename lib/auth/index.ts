@@ -1,1 +1,2 @@
-export * from './authUtils'; 
+export * from '../auth';
+export * from '../useAuth'; 

@@ -58,11 +58,11 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
-import { AuthProvider, useAuth } from "../../lib/auth/auth-context";
-import { AuthDialog } from "../../components/ui/auth/auth-dialog";
-import { UserProfileCard } from "../../components/ui/auth/user-profile-card";
+import { useAuth } from "../../lib/useAuth";
+import { AuthButton } from "../../components/ui/AuthButton";
 import { Toaster } from "../../components/ui/toaster";
 import { useSettingsStore } from "../../lib/store/useSettingsStore";
+import { OAuthTest } from '../../lib/oauth-test';
 
 // Animation variants
 const fadeInUp = {
@@ -87,7 +87,10 @@ const TABS = [
 ];
 
 // Component for the header
-const Header = () => (
+const Header = () => {
+  const { user, isAuthenticated } = useAuth();
+  
+  return (
   <motion.div 
     className="flex items-center justify-between px-6 py-3 border-b border-border bg-gradient-to-r from-background to-primary/5"
     initial={{ opacity: 0, y: -20 }}
@@ -113,12 +116,23 @@ const Header = () => (
       </h1>
     </div>
     <div className="flex items-center gap-3">
+        {isAuthenticated && user && (
+          <div className="flex items-center gap-2">
+            <img
+              src={user.avatar_url || ''}
+              alt={user.full_name}
+              className="w-6 h-6 rounded-full"
+            />
+            <span className="text-sm font-medium">{user.full_name}</span>
+          </div>
+        )}
       <motion.div {...springScale}>
         <ThemeToggleNew />
       </motion.div>
     </div>
   </motion.div>
 );
+};
 
 // Usage Card Component
 interface UsageCardProps {
@@ -312,7 +326,6 @@ interface DashboardTabProps {
 
 const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabProps) => (
   <div className="space-y-4">
-    <UserProfileCard />
     <UsageCard 
       showUsageDetails={showUsageDetails} 
       setShowUsageDetails={setShowUsageDetails} 
@@ -849,75 +862,9 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [showUsageDetails, setShowUsageDetails] = useState(true);
-  const [hasUsedExtensionBefore, setHasUsedExtensionBefore] = useState(false);
-  const [showSignup, setShowSignup] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loginDialogOpen, setLoginDialogOpen] = useState(false);
-  const [signupDialogOpen, setSignupDialogOpen] = useState(false);
   
-  // Get auth state from context
-  const { isAuthenticated, isLoading: authLoading, error: authError, clearError, session, isDevMode } = useAuth();
-
-  // Check if user has used extension before and handle authentication state
-  useEffect(() => {
-    const checkAuthState = async () => {
-      try {
-        // Skip check for stored auth if in dev mode
-        if (isDevMode) {
-          console.log('DevMode: Skipping stored auth check');
-          setHasUsedExtensionBefore(true);
-          setIsLoading(false);
-          return;
-        }
-        
-        // Check for auth data in Chrome storage
-        chrome.storage.local.get(['hasUsedExtensionBefore', 'supabase.auth.token'], (result) => {
-          console.log('Auth state from storage:', result);
-          const hasUsed = result.hasUsedExtensionBefore;
-          const hasStoredAuth = result['supabase.auth.token'] ? true : false;
-          
-          setHasUsedExtensionBefore(hasUsed || false);
-          
-          // Determine what dialog to show based on auth state and history
-          if (!isAuthenticated) {
-            if (hasUsed) {
-              // Returning user but not authenticated
-              setShowSignup(false);
-              setLoginDialogOpen(!hasStoredAuth); // Only show login if no stored auth
-            } else {
-              // New user
-              setShowSignup(true);
-              setSignupDialogOpen(!hasStoredAuth); // Only show signup if no stored auth
-            }
-          } else {
-            // User is authenticated, close dialogs
-            setLoginDialogOpen(false);
-            setSignupDialogOpen(false);
-          }
-          
-          setIsLoading(false);
-        });
-      } catch (error) {
-        console.error('Error checking auth state:', error);
-        setIsLoading(false);
-      }
-    };
-    
-    if (!authLoading) {
-      checkAuthState();
-    }
-  }, [isAuthenticated, authLoading, isDevMode]);
-  
-  // Save session to storage whenever it changes
-  useEffect(() => {
-    if (session) {
-      chrome.storage.local.set({ 
-        'hasUsedExtensionBefore': true 
-      }, () => {
-        console.log('User marked as having used extension before');
-      });
-    }
-  }, [session]);
+  // Get auth state from new auth system
+  const { isAuthenticated, isLoading, error, clearError } = useAuth();
 
   const handleTabChange = (index: number | null) => {
     if (index !== null) {
@@ -925,30 +872,9 @@ const App = () => {
     }
   };
 
-  // Handle successful authentication
-  const handleAuthSuccess = () => {
-    setHasUsedExtensionBefore(true);
-    setLoginDialogOpen(false);
-    setSignupDialogOpen(false);
-    
-    // Store that the user has used the extension before
-    chrome.storage.local.set({ 
-      'hasUsedExtensionBefore': true 
-    }, () => {
-      console.log('User marked as having used extension before');
-    });
-  };
-
   // Handle logout
   const handleLogout = () => {
     setActiveTab("dashboard");
-  };
-
-  // Toggle between signup and login
-  const toggleAuthMode = () => {
-    setShowSignup(!showSignup);
-    setLoginDialogOpen(!showSignup);
-    setSignupDialogOpen(showSignup);
   };
 
   // Memoize tab index to prevent unnecessary re-renders
@@ -956,65 +882,14 @@ const App = () => {
     return TABS.findIndex(tab => tab.id === activeTab);
   }, [activeTab]);
 
-  // Auth content to show when not authenticated
-  const authContent = (
-    <div className="flex flex-col items-center justify-center h-full w-full p-6">
-      <img
-        src={chrome.runtime.getURL("icon.png")}
-        alt="SuperPrompt Logo"
-        className="w-16 h-16 mb-4"
-      />
-      <h2 className="text-xl font-bold mb-6 text-center">
-        Welcome to SuperPrompt
-      </h2>
-      
-      {showSignup ? (
-        <>
-          <Button 
-            className="w-full" 
-            size="lg"
-            onClick={() => setSignupDialogOpen(true)}
-            aria-label="Open sign up dialog"
-          >
-            Sign Up
-          </Button>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <button 
-              onClick={toggleAuthMode}
-              className="text-primary hover:underline"
-              aria-label="Switch to login"
-            >
-              Log in
-            </button>
-          </p>
-        </>
-      ) : (
-        <>
-          <Button 
-            className="w-full" 
-            size="lg"
-            onClick={() => setLoginDialogOpen(true)}
-            aria-label="Open login dialog"
-          >
-            Log In
-          </Button>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Don't have an account?{" "}
-            <button 
-              onClick={toggleAuthMode}
-              className="text-primary hover:underline"
-              aria-label="Switch to sign up"
-            >
-              Sign up
-            </button>
-          </p>
-        </>
-      )}
-    </div>
-  );
+  // Add OAuth test when component mounts
+  useEffect(() => {
+    // Run OAuth configuration test
+    OAuthTest.testConfiguration();
+    OAuthTest.testChromeIdentity();
+  }, []);
 
-  if (isLoading || authLoading) {
+  if (isLoading) {
     return (
       <div className="w-[350px] min-h-[550px] bg-background text-foreground flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" role="status" aria-live="polite">
@@ -1074,29 +949,16 @@ const App = () => {
           </AnimatePresence>
         </>
       ) : (
-        <div className="absolute inset-0 bg-background flex items-center justify-center">
-          {authContent}
+        <div className="absolute inset-0 bg-background flex items-center justify-center p-6">
+          <AuthButton />
         </div>
       )}
 
-      {/* Auth Dialog */}
-      <AuthDialog 
-        open={!isAuthenticated && (loginDialogOpen || signupDialogOpen)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setLoginDialogOpen(false);
-            setSignupDialogOpen(false);
-          }
-        }}
-        onSuccess={handleAuthSuccess}
-        defaultTab={showSignup ? "signup" : "login"}
-      />
-
       {/* Display auth error if present */}
-      {authError && (
+      {error && (
         <div className="fixed bottom-4 right-4 bg-destructive/15 text-destructive text-sm p-3 rounded-md flex items-center gap-2 max-w-[300px] shadow-md z-50" role="alert">
           <AlertCircle size={16} />
-          <span>{authError}</span>
+          <span>{error}</span>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -1111,13 +973,13 @@ const App = () => {
   );
 };
 
-// Wrap the app with the necessary providers
+// Main app export
 const AppWithProviders = () => {
   return (
-    <AuthProvider>
+    <>
       <App />
       <Toaster />
-    </AuthProvider>
+    </>
   );
 };
 

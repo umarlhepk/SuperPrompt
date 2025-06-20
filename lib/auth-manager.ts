@@ -1,0 +1,264 @@
+import { AuthState, AuthSession, AuthEvent, AuthEventType } from './types';
+import { StorageManager } from './storage';
+
+/**
+ * Main Authentication Manager
+ * Orchestrates authentication flow using Chrome Identity API and Supabase
+ */
+export class AuthManager {
+  private static instance: AuthManager | null = null;
+  private state: AuthState;
+  private listeners: Set<(state: AuthState) => void> = new Set();
+  private eventListeners: Set<(event: AuthEvent) => void> = new Set();
+  private isInitialized = false;
+
+  private constructor() {
+    this.state = {
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      error: null
+    };
+  }
+
+  /**
+   * Get singleton instance
+   */
+  static getInstance(): AuthManager {
+    if (!this.instance) {
+      this.instance = new AuthManager();
+    }
+    return this.instance;
+  }
+
+  /**
+   * Get current authentication state
+   */
+  getState(): AuthState {
+    return { ...this.state };
+  }
+
+  /**
+   * Subscribe to authentication state changes
+   */
+  subscribe(listener: (state: AuthState) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Subscribe to authentication events
+   */
+  onAuthEvent(listener: (event: AuthEvent) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
+  }
+
+  /**
+   * Update authentication state and notify listeners
+   */
+  private setState(newState: Partial<AuthState>): void {
+    this.state = { ...this.state, ...newState };
+    this.listeners.forEach(listener => listener(this.state));
+  }
+
+  /**
+   * Emit authentication event
+   */
+  private emitEvent(event: AuthEvent): void {
+    this.eventListeners.forEach(listener => listener(event));
+  }
+
+  /**
+   * Initialize authentication system
+   */
+  async initialize(): Promise<void> {
+    if (this.isInitialized) {
+      console.log('🔄 Auth manager already initialized');
+      return;
+    }
+
+    try {
+      console.log('🚀 Initializing authentication system...');
+      this.setState({ isLoading: true, error: null });
+
+      // Check if we're in a Chrome extension environment
+      if (!this.isExtensionEnvironment()) {
+        throw new Error('Not running in Chrome extension environment');
+      }
+
+      console.log('✅ Chrome extension environment detected');
+
+      // Check for existing session
+      console.log('🔍 Checking for existing session...');
+      const existingSession = await StorageManager.getAuthSession();
+      if (existingSession) {
+        console.log('✅ Found existing session, user authenticated');
+        console.log('👤 Existing user:', { 
+          email: existingSession.user.email, 
+          name: existingSession.user.full_name 
+        });
+        this.setState({
+          user: existingSession.user,
+          isAuthenticated: true,
+          isLoading: false
+        });
+        
+        this.emitEvent({
+          type: 'SIGNED_IN',
+          session: existingSession
+        });
+      } else {
+        console.log('📝 No existing session found');
+        this.setState({
+          user: null,
+          isAuthenticated: false,
+          isLoading: false
+        });
+      }
+
+      this.isInitialized = true;
+      console.log('✅ Authentication system initialized successfully');
+    } catch (error) {
+      console.error('❌ Auth initialization failed:', error);
+      console.error('❌ Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : 'UnknownError'
+      });
+      
+      this.setState({
+        error: error instanceof Error ? error.message : 'Failed to initialize authentication',
+        isLoading: false
+      });
+      
+      this.emitEvent({
+        type: 'ERROR',
+        error: error instanceof Error ? error.message : 'Initialization failed'
+      });
+    }
+  }
+
+  /**
+   * Sign in user using Google OAuth
+   */
+  async signIn(): Promise<void> {
+    console.log('🔑 Starting Supabase sign-in…');
+    this.setState({ isLoading: true, error: null });
+
+    try {
+      const response = await new Promise<any>((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'SUPABASE_SIGN_IN' }, (resp) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(resp);
+          }
+        });
+      });
+
+      if (!response?.success) {
+        throw new Error(response?.error || 'Sign-in failed');
+      }
+
+      const session: AuthSession = response.session;
+
+      // Ensure local storage & state updated (background already stored but we keep in sync)
+      await StorageManager.setAuthSession(session);
+
+      this.setState({
+        user: session.user,
+        isAuthenticated: true,
+        isLoading: false
+      });
+
+      this.emitEvent({ type: 'SIGNED_IN', session });
+
+      console.log('🎉 Supabase sign-in completed');
+    } catch (err: any) {
+      console.error('❌ Supabase sign-in failed:', err);
+      this.setState({ error: err?.message || 'Sign-in failed', isLoading: false });
+      this.emitEvent({ type: 'ERROR', error: err?.message || 'Sign-in failed' });
+      throw err;
+    }
+  }
+
+  /**
+   * Sign out user
+   */
+  async signOut(): Promise<void> {
+    console.log('🚪 Supabase sign-out…');
+    this.setState({ isLoading: true, error: null });
+
+    try {
+      const response = await new Promise<any>((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'SUPABASE_SIGN_OUT' }, (resp) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(resp);
+          }
+        });
+      });
+
+      if (!response?.success) {
+        throw new Error(response?.error || 'Sign-out failed');
+      }
+
+      await StorageManager.clearAuthSession();
+
+      this.setState({ user: null, isAuthenticated: false, isLoading: false });
+      this.emitEvent({ type: 'SIGNED_OUT' });
+      console.log('✅ Supabase sign-out complete');
+    } catch (err: any) {
+      console.error('❌ Supabase sign-out failed:', err);
+      this.setState({ error: err?.message || 'Sign-out failed', isLoading: false });
+      this.emitEvent({ type: 'ERROR', error: err?.message || 'Sign-out failed' });
+    }
+  }
+
+  /**
+   * Clear any authentication errors
+   */
+  clearError(): void {
+    this.setState({ error: null });
+  }
+
+  /**
+   * Check if running in Chrome extension environment
+   */
+  private isExtensionEnvironment(): boolean {
+    return typeof chrome !== 'undefined' && StorageManager.isAvailable();
+  }
+
+  /**
+   * Get current user
+   */
+  getCurrentUser() {
+    return this.state.user;
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated(): boolean {
+    return this.state.isAuthenticated;
+  }
+
+  /**
+   * Check if authentication is in progress
+   */
+  isLoading(): boolean {
+    return this.state.isLoading;
+  }
+
+  /**
+   * Get current error
+   */
+  getError(): string | null {
+    return this.state.error;
+  }
+}
+
+// Export singleton instance
+export const authManager = AuthManager.getInstance(); 
