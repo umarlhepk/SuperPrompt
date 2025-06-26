@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Button } from "./button";
 import { Switch } from "./switch";
 import { PLANS, PlanName } from "@/lib/store/useSubscriptionStore";
-import { Rocket, Crown, Sparkles, Star, Check } from "lucide-react";
+import { Rocket, Crown, Sparkles, Star, Check, TrendingUp, CheckCircle } from "lucide-react";
 
 interface SubscriptionWindowProps {
   currentPlan: PlanName;
@@ -87,7 +87,7 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                 active 
                   ? "border-primary bg-primary/5 dark:bg-primary/10" 
                   : "border-border/60 bg-card hover:bg-accent/10 dark:border-border/40 dark:bg-card"
-              } ${p === "Plus" ? "border-primary/50" : ""}`}
+              } ${p === "Plus" ? "border-primary/50 bg-gradient-to-br from-primary/5 via-background to-primary/10" : ""}`}
               style={{ width: "100%" }}
             >
               {p === "Plus" && (
@@ -99,31 +99,43 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                 ></div>
               )}
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    {planIcons[p]} {plan.name}
-                  </div>
-                  <div className="text-right">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-bold tracking-tight text-foreground">${getPrice(plan.price)}</span>
-                      <span className="text-xs font-medium text-muted-foreground">{yearly ? "/year" : "/month"}</span>
-                    </div>
-                    {yearly && (
-                      <div className="text-xs text-green-600 dark:text-green-400 font-medium">Save 20%</div>
-                    )}
-                  </div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3">
+                  {planIcons[p]} {plan.name}
                 </div>
                 <ul className="space-y-1 text-sm text-muted-foreground mb-3">
-                  <li className="flex items-start gap-1"><Check className="h-3 w-3 text-primary mt-0.5" /> {plan.promptLimit} prompts / mo</li>
-                  <li className="flex items-start gap-1"><Check className="h-3 w-3 text-primary mt-0.5" /> {plan.templateLimit} custom templates</li>
+                  <li className="flex items-start gap-2">
+                    <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                      <Check className="h-3 w-3 text-primary" />
+                    </div>
+                    <span className="text-foreground font-medium">{plan.promptLimit.toLocaleString()} AI prompts per month</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                      <Check className="h-3 w-3 text-primary" />
+                    </div>
+                    <span className="text-foreground font-medium">{plan.templateLimit} custom prompt templates</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                      <Check className="h-3 w-3 text-primary" />
+                    </div>
+                    <span className="text-foreground font-medium">Priority support & updates</span>
+                  </li>
                 </ul>
-                <Button
-                  size="sm"
-                  className="w-full h-9 font-medium text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
-                  onClick={() => onSelect(p)}
-                >
-                  {active ? "Current Plan" : `Choose ${plan.name}`}
-                </Button>
+                <div className="flex items-center justify-between p-3 bg-card/50 rounded-xl border border-border/50">
+                  <div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-lg font-bold text-foreground">${getPrice(plan.price)}</span>
+                      <span className="text-xs text-muted-foreground">{yearly ? "/year" : "/month"}</span>
+                    </div>
+                    {yearly && (
+                      <span className="text-xs font-medium text-primary">Save 20%</span>
+                    )}
+                  </div>
+                  <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold px-4" onClick={() => onSelect(p)}>
+                    {active ? "Current Plan" : `Choose ${plan.name}`}
+                  </Button>
+                </div>
               </div>
               
               {p === "Plus" && (

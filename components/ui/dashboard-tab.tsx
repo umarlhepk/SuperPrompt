@@ -18,6 +18,9 @@ import {
   Rocket,
   Sparkles,
   FlaskConical,
+  TrendingUp,
+  Star,
+  CheckCircle,
 } from "lucide-react";
 import { SubscriptionWindow } from "./subscription-window";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from "./dialog";
@@ -161,19 +164,26 @@ export function DashboardTab() {
       {/* ------------------------------------------------------------------- */}
       {percentUsed > 80 && (
         plan === "Starter" || plan === "Plus" || plan === "Pro" ? (
-          // Booster pack for paid users
-          <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-5 shadow-sm">
-            <h3 className="text-sm font-semibold text-foreground">Running Low on Prompts?</h3>
-            <div className="flex items-center justify-between text-sm font-medium">
-              <span className="text-foreground/70">100-prompt booster</span>
-              <span className="text-2xl font-bold text-foreground">$4.99</span>
+          // Booster pack for paid users running low
+          <div className="relative rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200 dark:border-amber-800 p-4 overflow-hidden">
+            <div className="relative z-10 space-y-3">
+              <div className="flex items-center gap-2">
+                <Zap className="h-5 w-5 text-amber-600" />
+                <h3 className="text-sm font-semibold text-foreground">Need More Power?</h3>
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground">100 extra prompts</p>
+                  <p className="text-xs text-muted-foreground">Valid until next billing cycle</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold text-foreground">$4.99</div>
+                  <Button size="sm" className="mt-1 bg-amber-600 text-white hover:bg-amber-700 text-xs">
+                    Add Boost
+                  </Button>
+                </div>
+              </div>
             </div>
-            <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[.98] transition-all">
-              <Zap className="mr-2 h-4 w-4" /> Add Booster
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Expires with current cycle
-            </p>
           </div>
         ) : (
           // Subscription window for trial/free users
@@ -188,14 +198,43 @@ export function DashboardTab() {
       {/* Footer                                                              */}
       {/* ------------------------------------------------------------------- */}
       <div>
-        {plan === "Trial" || plan === "Free" ? (
+        {(plan === "Trial" || plan === "Free") ? (
           <Dialog open={showPlans} onOpenChange={setShowPlans}>
-            <DialogTrigger asChild>
-              <Button className="relative w-full bg-primary text-primary-foreground hover:bg-primary/90">
-                <span className="mx-auto">Upgrade</span>
-                <ArrowUpRight className="absolute right-4 h-4 w-4" />
-              </Button>
-            </DialogTrigger>
+            {/* Productivity Impact Card */}
+            <div className="relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-blue-950/20 dark:via-background dark:to-indigo-950/20 border border-blue-100 dark:border-blue-900/20 p-6">
+              <div className="relative z-10">
+                <div className="flex items-start gap-4">
+                  <div className="shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 p-3 shadow-lg">
+                    <TrendingUp className="h-6 w-6 text-white" />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                      Join thousands who've 10x their productivity
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Transform your workflow with AI-powered prompts that adapt to your needs. Save hours daily and achieve more with less effort.
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Upgrade Button */}
+                <div className="mt-6 pt-4 border-t border-border/50">
+                  <DialogTrigger asChild>
+                    <Button className="relative w-full bg-primary text-primary-foreground hover:bg-primary/90 h-11 font-semibold">
+                      <span className="mx-auto">Upgrade Now</span>
+                      <ArrowUpRight className="absolute right-4 h-4 w-4" />
+                    </Button>
+                  </DialogTrigger>
+                </div>
+              </div>
+              
+              {/* Subtle background pattern */}
+              <div className="absolute inset-0 opacity-20">
+                <div className="absolute -top-4 -right-4 h-24 w-24 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 blur-xl"></div>
+                <div className="absolute -bottom-4 -left-4 h-20 w-20 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 blur-xl"></div>
+              </div>
+            </div>
+
             <DialogContent className="max-w-md p-4">
               <DialogTitle className="sr-only">Upgrade Plan</DialogTitle>
               <DialogDescription className="sr-only">Choose a subscription tier</DialogDescription>
