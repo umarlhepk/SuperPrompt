@@ -60,6 +60,7 @@ import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStor
 import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { ShineBorder } from "../../components/ui/shine-border";
+import { NotificationCenter } from "../../components/ui/notification";
 
 // Animation variants
 const fadeInUp = {
@@ -128,21 +129,7 @@ const Header = () => {
       </h1>
     </div>
     <div className="flex items-center gap-3">
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-              3
-            </span>
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="fixed inset-0 m-0 flex flex-col bg-background p-0">
-          <DialogTitle className="sr-only">Notifications</DialogTitle>
-          <DialogDescription className="sr-only">Recent notifications list</DialogDescription>
-          <NotificationsTab />
-        </DialogContent>
-      </Dialog>
+      <NotificationCenter />
     </div>
   </motion.div>
 );

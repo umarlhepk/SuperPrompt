@@ -312,27 +312,40 @@ export default defineBackground(() => {
         }
       });
 
-      // Set up automatic token refresh check every 10 minutes
+      // Set up automatic token refresh check every 2 minutes
       const refreshInterval = setInterval(async () => {
         try {
           const stored = await StorageManager.getAuthSession();
           if (stored && stored.expiresAt) {
             const timeUntilExpiry = stored.expiresAt - Date.now();
-            // Refresh if expiring within 5 minutes
-            if (timeUntilExpiry < 5 * 60 * 1000 && timeUntilExpiry > 0) {
-              console.log('🔄 Token expiring soon, refreshing...');
-              const { data, error } = await supabase.auth.refreshSession();
+            // Refresh if expiring within 10 minutes
+            if (timeUntilExpiry < 10 * 60 * 1000 && timeUntilExpiry > 0) {
+              console.log('🔄 Token expiring in', Math.round(timeUntilExpiry / 60000), 'minutes, refreshing...');
+              
+              const { data, error } = await supabase.auth.refreshSession(
+                stored.refreshToken ? { refresh_token: stored.refreshToken } : undefined
+              );
+              
               if (error) {
                 console.error('❌ Token refresh failed:', error);
+                // If refresh fails, try to get a new session
+                const currentSession = await supabase.auth.getSession();
+                if (!currentSession.data.session) {
+                  console.log('🚪 No valid session, user will need to re-login');
+                  await StorageManager.clearAuthSession();
+                }
               } else {
-                console.log('✅ Token refreshed successfully');
+                console.log('✅ Token refreshed successfully, new expiry:', new Date(data.session?.expires_at! * 1000));
               }
+            } else if (timeUntilExpiry <= 0) {
+              console.log('⏰ Token already expired, clearing session');
+              await StorageManager.clearAuthSession();
             }
           }
         } catch (error) {
           console.error('❌ Auto-refresh check failed:', error);
         }
-      }, 10 * 60 * 1000); // Every 10 minutes
+      }, 2 * 60 * 1000); // Every 2 minutes
 
       // Clear interval on service worker shutdown
       self.addEventListener('beforeunload', () => clearInterval(refreshInterval));

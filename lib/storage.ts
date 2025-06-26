@@ -16,8 +16,8 @@ export class StorageManager {
   static async setAuthSession(session: AuthSession): Promise<void> {
     try {
       await this.storage.set(this.KEY_AUTH_SESSION, {
-        ...session,
-        timestamp: Date.now()
+          ...session,
+          timestamp: Date.now()
       });
       console.log('✅ Auth session stored via Plasmo storage');
     } catch (err) {

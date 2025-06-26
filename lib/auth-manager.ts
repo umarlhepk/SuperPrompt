@@ -144,7 +144,7 @@ export class AuthManager {
    */
   async signIn(): Promise<void> {
     console.log('🔑 Starting Supabase sign-in…');
-    this.setState({ isLoading: true, error: null });
+      this.setState({ isLoading: true, error: null });
 
     try {
       const response = await new Promise<any>((resolve, reject) => {
@@ -188,7 +188,7 @@ export class AuthManager {
    */
   async signOut(): Promise<void> {
     console.log('🚪 Supabase sign-out…');
-    this.setState({ isLoading: true, error: null });
+      this.setState({ isLoading: true, error: null });
 
     try {
       const response = await new Promise<any>((resolve, reject) => {

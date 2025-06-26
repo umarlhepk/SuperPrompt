@@ -403,21 +403,29 @@ export default defineContentScript({
       
       const trigger = triggerContainer.querySelector('.superprompt-trigger-icon');
       if (trigger) {
-        // Clear any existing timer
-        if (controlPanelTimer) {
-          clearTimeout(controlPanelTimer);
-          controlPanelTimer = null;
-        }
-
         trigger.classList.remove('hide-controls');
         trigger.classList.add('show-controls');
         
-        // Auto-hide after 3 seconds if no user interaction
-        controlPanelTimer = setTimeout(() => {
-          if (!isUserInteracting) {
-            hideControlPanelGracefully();
+        console.log('📱 Control panel shown (brief mode)');
+        
+        // Only set timer if we're not in professional timing mode
+        if (!messageSendListeners) {
+          // Clear any existing timer
+          if (controlPanelTimer) {
+            clearTimeout(controlPanelTimer);
+            controlPanelTimer = null;
           }
-        }, 3000);
+          
+          // Professional timing: Only auto-hide if no user interaction and no message send detection
+          controlPanelTimer = setTimeout(() => {
+            if (!isUserInteracting && !messageSendListeners) {
+              console.log('📱 Control panel auto-hide (brief mode)');
+              hideControlPanelGracefully();
+            }
+          }, 5000); // 5 seconds for brief mode
+        } else {
+          console.log('📱 Professional timing active - not setting brief timer');
+        }
       }
     }
 
@@ -450,6 +458,93 @@ export default defineContentScript({
       }
     }
 
+    // Professional message send detection for hiding control panel
+    function setupMessageSendDetection() {
+      if (!currentTargetElement) return;
+
+      console.log('🎯 Setting up professional message send detection');
+
+      // Remove any existing listeners to prevent duplicates
+      cleanupMessageSendListeners();
+
+      // Listen for Enter key press on the current input element
+      const enterKeyListener = (e: Event) => {
+        const keyEvent = e as KeyboardEvent;
+        if (keyEvent.key === 'Enter' && !keyEvent.shiftKey) {
+          console.log('📱 Enter key detected - hiding control panel');
+          hideControlPanelGracefully();
+          cleanupMessageSendListeners();
+        }
+      };
+
+      // Listen for send button clicks (multiple possible selectors)
+      const sendButtonSelectors = [
+        'button[data-testid="send-button"]',
+        'button[type="submit"]',
+        'button[aria-label*="send" i]',
+        'button[title*="send" i]',
+        '[role="button"][aria-label*="send" i]',
+        '.send-button',
+        '[data-testid="frictionlessSubmit"]', // ChatGPT specific
+        'button:has(svg path[d*="M2.01 21L23 12"])' // Send icon pattern
+      ];
+
+      const clickListener = (e: Event) => {
+        const target = e.target as HTMLElement;
+        
+        // Check if clicked element is a send button
+        const isSendButton = sendButtonSelectors.some(selector => {
+          try {
+            return target.matches(selector) || target.closest(selector);
+          } catch {
+            return false;
+          }
+        });
+
+        if (isSendButton) {
+          console.log('📱 Send button clicked - hiding control panel');
+          hideControlPanelGracefully();
+          cleanupMessageSendListeners();
+        }
+      };
+
+      // Add listeners
+      currentTargetElement.addEventListener('keydown', enterKeyListener);
+      document.addEventListener('click', clickListener);
+
+      // Store listeners for cleanup
+      messageSendListeners = {
+        enterKeyListener,
+        clickListener,
+        element: currentTargetElement
+      };
+
+      // Auto-cleanup after 5 minutes to prevent memory leaks
+      setTimeout(() => {
+        cleanupMessageSendListeners();
+      }, 300000);
+    }
+
+    // Cleanup message send listeners
+    let messageSendListeners: {
+      enterKeyListener?: (e: Event) => void;
+      clickListener?: (e: Event) => void;
+      element?: Element;
+    } | null = null;
+
+    function cleanupMessageSendListeners() {
+      if (messageSendListeners) {
+        if (messageSendListeners.enterKeyListener && messageSendListeners.element) {
+          messageSendListeners.element.removeEventListener('keydown', messageSendListeners.enterKeyListener);
+        }
+        if (messageSendListeners.clickListener) {
+          document.removeEventListener('click', messageSendListeners.clickListener);
+        }
+        messageSendListeners = null;
+        console.log('🧹 Message send listeners cleaned up');
+      }
+    }
+
     // Enhanced control panel interaction tracking
     function setupControlPanelInteractionTracking() {
       if (!triggerContainer) return;
@@ -469,10 +564,14 @@ export default defineContentScript({
 
         controlPanel.addEventListener('mouseleave', () => {
           isUserInteracting = false;
-          // Auto-hide after 2 seconds of no interaction
-          controlPanelTimer = setTimeout(() => {
-            hideControlPanelGracefully();
-          }, 2000);
+          // Professional timing: Only hide if no message send detection active
+          if (!messageSendListeners) {
+            controlPanelTimer = setTimeout(() => {
+              hideControlPanelGracefully();
+            }, 2000);
+          } else {
+            console.log('📱 Professional timing active - not auto-hiding on mouse leave');
+          }
         });
 
         // Show controls on trigger hover (only if refined text exists)
@@ -499,28 +598,43 @@ export default defineContentScript({
 
         // Hide controls when leaving trigger (with delay)
         trigger.addEventListener('mouseleave', () => {
-          if (!isUserInteracting) {
+          if (!isUserInteracting && !messageSendListeners) {
             controlPanelTimer = setTimeout(() => {
               hideControlPanelGracefully();
             }, 800); // 0.8s delay to allow moving to control panel
+          } else if (messageSendListeners) {
+            console.log('📱 Professional timing active - keeping controls visible');
           }
         });
       }
     }
 
-    // Show controls immediately after successful refinement
+    // Show controls immediately after successful refinement with professional timing
     function showControlsAfterRefinement() {
       if (!triggerContainer) return;
+      
+      console.log('🎯 Starting professional timing sequence');
       
       // Show controls immediately after refinement success
       showControlPanelBriefly();
       
-      // Auto-hide after 4 seconds (longer for first-time users)
+      // Setup professional timing - stay visible until user sends message
+      setupMessageSendDetection();
+      
+      // Clear any conflicting timers from interaction tracking
+      if (controlPanelTimer) {
+        clearTimeout(controlPanelTimer);
+        controlPanelTimer = null;
+      }
+      
+      // Fallback auto-hide after 30 seconds if no interaction detected
       controlPanelTimer = setTimeout(() => {
-        if (!isUserInteracting) {
+        if (!isUserInteracting && messageSendListeners) {
+          console.log('📱 Professional timing: 30s timeout reached - hiding control panel');
           hideControlPanelGracefully();
+          cleanupMessageSendListeners();
         }
-      }, 4000);
+      }, 30000); // Much longer timeout for professional UX
     }
 
     // Handle storage changes to update persona indicator
@@ -540,6 +654,9 @@ export default defineContentScript({
         clearTimeout(controlPanelTimer);
         controlPanelTimer = null;
       }
+      
+      // Clean up message send listeners
+      cleanupMessageSendListeners();
       
       if (currentTargetElement) {
         AdvancedTextInserter.clearHistory(currentTargetElement);

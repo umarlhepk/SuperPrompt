@@ -37,8 +37,8 @@ export interface RefinementHistory {
  */
 export class AdvancedTextDetector {
   private static detectionStrategies = [
-    'focusedElement',
     'chatGptSpecific',
+    'focusedElement',
     'recentlyInteracted',
     'contentWithCursor',
     'complexContentEditable',
@@ -119,17 +119,101 @@ export class AdvancedTextDetector {
    * Strategy: ChatGPT specific detection
    */
   private static detectChatGptSpecific(): TextDetectionResult | null {
-    // ChatGPT and similar AI chat interfaces
+    console.log('🔍 ChatGPT detection - checking current URL:', window.location.href);
+    
+    // Enhanced ChatGPT and AI chat interface selectors (updated for 2024)
     const chatSelectors = [
-      '#prompt-textarea', // ChatGPT main input
+      // ChatGPT 2024 selectors
+      '#prompt-textarea', // Still used sometimes
       '[data-testid="textbox"]', // Common test id
+      '[data-id="root"]', // ChatGPT input wrapper
+      'div[contenteditable="true"]', // Main ChatGPT input (most common now)
+      'textarea[placeholder*="Message ChatGPT"]', // Updated placeholder
+      'textarea[placeholder*="Send a message"]', // Alternative placeholder
+      
+      // Generic AI chat patterns
       'textarea[placeholder*="message"]', // Message-like textareas
       'div[contenteditable="true"][role="textbox"]', // ChatGPT style contenteditable
+      'div[contenteditable="true"][data-testid]', // ContentEditable with test ID
+      
+      // Rich text editors
       '.ProseMirror', // ProseMirror editor (used by many chat apps)
       '[data-slate-editor="true"]', // Slate.js editor
-      'div[contenteditable="true"]:not([data-placeholder=""]):not([data-placeholder="Type a message..."])', // Active contenteditable
+      '.notion-text-block', // Notion-style editors
+      
+      // Advanced detection for modern chat UIs
+      '[role="textbox"][contenteditable="true"]',
+      '[aria-label*="message" i]',
+      '[aria-label*="prompt" i]',
+      '[aria-label*="chat" i]',
+      
+      // Fallback for any active contenteditable
+      'div[contenteditable="true"]:not([data-placeholder=""]):not([data-placeholder="Type a message..."])',
     ];
 
+    // Special handling for ChatGPT domain
+    if (window.location.hostname.includes('chatgpt.com') || window.location.hostname.includes('openai.com')) {
+      console.log('🎯 On ChatGPT domain, using enhanced detection');
+      
+      // Try ChatGPT-specific approaches first
+      const chatGptSpecificSelectors = [
+        'main textarea', // ChatGPT main textarea
+        'form textarea', // Form-wrapped textarea
+        '[data-testid="textbox"]',
+        'div[contenteditable="true"]',
+        '#prompt-textarea'
+      ];
+      
+      for (const selector of chatGptSpecificSelectors) {
+        const elements = Array.from(document.querySelectorAll(selector));
+        
+        for (const element of elements) {
+          if (!this.isElementVisible(element)) continue;
+          
+          const text = this.extractText(element);
+          if (!text.trim()) continue;
+
+          console.log(`🎯 ChatGPT-specific element found with selector: ${selector}`, element);
+          
+          return {
+            element,
+            text,
+            elementType: this.getElementType(element),
+            framework: this.detectFramework(element),
+            confidence: 0.98 // Very high confidence for ChatGPT domain
+          };
+        }
+      }
+      
+      // If no text found, try to find empty but focused ChatGPT inputs
+      for (const selector of chatGptSpecificSelectors) {
+        const elements = Array.from(document.querySelectorAll(selector));
+        
+        for (const element of elements) {
+          if (!this.isElementVisible(element)) continue;
+          
+          // Check if this is the active input (focused or recently interacted)
+          if (document.activeElement === element || 
+              this.hasRecentInteraction(element) ||
+              element.matches(':focus') ||
+              element.closest('[role="main"]')) {
+            
+            console.log(`🎯 ChatGPT active input found (no text): ${selector}`, element);
+            
+            // Return with placeholder text to indicate it's ready for input
+            return {
+              element,
+              text: "Ready for prompt enhancement", // Placeholder text
+              elementType: this.getElementType(element),
+              framework: this.detectFramework(element),
+              confidence: 0.95
+            };
+          }
+        }
+      }
+    }
+
+    // General AI chat detection for other sites
     for (const selector of chatSelectors) {
       const elements = Array.from(document.querySelectorAll(selector));
       
@@ -139,7 +223,7 @@ export class AdvancedTextDetector {
         const text = this.extractText(element);
         if (!text.trim()) continue;
 
-        console.log(`🎯 ChatGPT-specific element found with selector: ${selector}`);
+        console.log(`🎯 AI chat element found with selector: ${selector}`);
         
         return {
           element,
@@ -603,16 +687,69 @@ export async function testGlobalTriggerService(): Promise<boolean> {
 /**
  * Get service status and configuration
  */
+/**
+ * Debug ChatGPT detection specifically
+ */
+export function debugChatGptDetection() {
+  console.log('🔍 === ChatGPT DEBUG DETECTION ===');
+  console.log('📍 Current URL:', window.location.href);
+  console.log('📍 Domain:', window.location.hostname);
+  
+  // Check all possible ChatGPT selectors
+  const selectors = [
+    'main textarea',
+    'form textarea', 
+    '[data-testid="textbox"]',
+    'div[contenteditable="true"]',
+    '#prompt-textarea',
+    'textarea[placeholder*="Message ChatGPT"]',
+    'textarea[placeholder*="Send a message"]',
+    '[role="textbox"]'
+  ];
+  
+  selectors.forEach(selector => {
+    const elements = document.querySelectorAll(selector);
+    console.log(`🔍 Selector "${selector}": found ${elements.length} elements`);
+    
+    elements.forEach((el, i) => {
+      const rect = el.getBoundingClientRect();
+      const style = window.getComputedStyle(el);
+      console.log(`  Element ${i}:`, {
+        visible: rect.width > 0 && rect.height > 0,
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        focused: document.activeElement === el,
+        hasText: !!el.textContent?.trim(),
+        rect: { w: rect.width, h: rect.height, x: rect.x, y: rect.y }
+      });
+    });
+  });
+  
+  // Try the actual detection
+  console.log('🎯 Running actual detection...');
+  const result = AdvancedTextDetector.detectText();
+  console.log('🎯 Detection result:', result);
+  
+  return {
+    url: window.location.href,
+    detectorsFound: selectors.map(s => ({ selector: s, count: document.querySelectorAll(s).length })),
+    detectionResult: result
+  };
+}
+
 export function getGlobalTriggerServiceStatus() {
   return {
     serviceName: 'Advanced Global Trigger Service',
-    version: '3.0.0',
+    version: '3.1.0', // Updated version
     features: [
       'Advanced text detection',
+      'ChatGPT-specific detection',
       'Persona-aware refinement',
       'Multi-framework support',
       'Modern UI/UX',
-      'Comprehensive error handling'
+      'Comprehensive error handling',
+      'Debug utilities'
     ],
     usingPersonaTabIntegration: true,
     portkeyConnected: !!portkeyService
