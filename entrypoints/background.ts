@@ -273,13 +273,24 @@ export default defineBackground(() => {
         });
       }
 
-      supabase.auth.onAuthStateChange(async (_event, session) => {
+      supabase.auth.onAuthStateChange(async (event, session) => {
+        console.log('🔄 Supabase auth state changed:', event, !!session);
+        
         if (session) {
+          // Get existing customer record if we have one
+          let customerId = '';
+          try {
+            const existing = await StorageManager.getAuthSession();
+            customerId = existing?.user?.customer_id || '';
+          } catch (e) {
+            console.warn('Could not get existing customer ID:', e);
+          }
+
           // Build lightweight session object for storage
           const newSession = {
             user: {
               id: session.user.id,
-              customer_id: session.user.user_metadata?.customer_id || '',
+              customer_id: customerId,
               email: session.user.email || '',
               full_name:
                 session.user.user_metadata?.full_name || session.user.email || '',
@@ -294,10 +305,37 @@ export default defineBackground(() => {
           } as any;
 
           await StorageManager.setAuthSession(newSession);
+          console.log('✅ Session updated and stored');
         } else {
           await StorageManager.clearAuthSession();
+          console.log('🚪 Session cleared');
         }
       });
+
+      // Set up automatic token refresh check every 10 minutes
+      const refreshInterval = setInterval(async () => {
+        try {
+          const stored = await StorageManager.getAuthSession();
+          if (stored && stored.expiresAt) {
+            const timeUntilExpiry = stored.expiresAt - Date.now();
+            // Refresh if expiring within 5 minutes
+            if (timeUntilExpiry < 5 * 60 * 1000 && timeUntilExpiry > 0) {
+              console.log('🔄 Token expiring soon, refreshing...');
+              const { data, error } = await supabase.auth.refreshSession();
+              if (error) {
+                console.error('❌ Token refresh failed:', error);
+              } else {
+                console.log('✅ Token refreshed successfully');
+              }
+            }
+          }
+        } catch (error) {
+          console.error('❌ Auto-refresh check failed:', error);
+        }
+      }, 10 * 60 * 1000); // Every 10 minutes
+
+      // Clear interval on service worker shutdown
+      self.addEventListener('beforeunload', () => clearInterval(refreshInterval));
     } catch (err) {
       console.error('Supabase bootstrap failed', err);
     }

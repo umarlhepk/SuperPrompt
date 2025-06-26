@@ -41,15 +41,7 @@ import { Card, CardHeader, CardContent } from "../../components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import "../../globals.css";
 import { ExpandableTabs } from "../../components/ui/expandable-tabs";
-import { ThemeToggleNew } from "../../components/ui/theme-toggle-new";
 import { Badge } from "../../components/ui/badge";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "../../components/ui/popover";
-import { IntegrationsTab } from "../../components/ui/integrations-tab";
-import { ShineBorder } from "../../components/ui/shine-border";
 import {
   Dialog,
   DialogContent,
@@ -63,6 +55,11 @@ import { AuthButton } from "../../components/ui/AuthButton";
 import { Toaster } from "../../components/ui/toaster";
 import { useSettingsStore } from "../../lib/store/useSettingsStore";
 import { OAuthTest } from '../../lib/oauth-test';
+import { DashboardTab as MacPawDashboardTab } from "../../components/ui/dashboard-tab";
+import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStore";
+import { SubscriptionService } from "../../lib/services/subscription-service";
+import { IntegrationsTab } from "../../components/ui/integrations-tab";
+import { ShineBorder } from "../../components/ui/shine-border";
 
 // Animation variants
 const fadeInUp = {
@@ -81,14 +78,19 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "notifications", title: "Notifications", icon: Bell },
+  { id: "personas", title: "Personas", icon: User },
   { id: "integrations", title: "Integrations", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
 
 // Component for the header
 const Header = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { promptsUsed, plan } = useSubscriptionStore();
+  const limit = PLANS[plan].promptLimit;
+  const percent = (promptsUsed / limit) * 100;
+  const barColor = percent < 60 ? "bg-green-600" : percent < 80 ? "bg-amber-500" : "bg-red-600";
+
+  const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
   
   return (
   <motion.div 
@@ -97,7 +99,17 @@ const Header = () => {
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3 }}
   >
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-4">
+      {/* Prompt counter */}
+      <div className="hidden sm:flex flex-col items-end">
+        <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+          {promptsUsed}/{limit} prompts
+        </span>
+        <div className="h-1 w-20 bg-gray-200 rounded-full overflow-hidden">
+          <div className={`h-full ${barColor}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+        </div>
+      </div>
+
       <motion.div
         className="relative"
         whileHover={{ scale: 1.05, rotate: 5 }}
@@ -116,19 +128,21 @@ const Header = () => {
       </h1>
     </div>
     <div className="flex items-center gap-3">
-        {isAuthenticated && user && (
-          <div className="flex items-center gap-2">
-            <img
-              src={user.avatar_url || ''}
-              alt={user.full_name}
-              className="w-6 h-6 rounded-full"
-            />
-            <span className="text-sm font-medium">{user.full_name}</span>
-          </div>
-        )}
-      <motion.div {...springScale}>
-        <ThemeToggleNew />
-      </motion.div>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="icon" className="relative">
+            <Bell className="w-5 h-5" />
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
+              3
+            </span>
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="fixed inset-0 m-0 flex flex-col bg-background p-0">
+          <DialogTitle className="sr-only">Notifications</DialogTitle>
+          <DialogDescription className="sr-only">Recent notifications list</DialogDescription>
+          <NotificationsTab />
+        </DialogContent>
+      </Dialog>
     </div>
   </motion.div>
 );
@@ -273,8 +287,8 @@ const UsageCircle = ({ title, current, total, color, percentage }: UsageCirclePr
 
 // Usage History Popover Component
 const UsageHistoryPopover = () => (
-  <Popover>
-    <PopoverTrigger asChild>
+  <Dialog>
+    <DialogTrigger asChild>
       <Button 
         variant="ghost" 
         size="sm" 
@@ -283,8 +297,8 @@ const UsageHistoryPopover = () => (
         <Clock9 className="mr-1.5 h-3.5 w-3.5" />
         Usage History
       </Button>
-    </PopoverTrigger>
-    <PopoverContent className="w-80 p-4" align="end">
+    </DialogTrigger>
+    <DialogContent className="w-80 p-4">
       <h4 className="text-xs font-medium mb-3 text-muted-foreground uppercase">Recent Activity</h4>
       
       {/* API Request Activity */}
@@ -314,8 +328,8 @@ const UsageHistoryPopover = () => (
         </div>
         <span className="text-sm font-medium text-primary">+100</span>
       </div>
-    </PopoverContent>
-  </Popover>
+    </DialogContent>
+  </Dialog>
 );
 
 // Dashboard Tab Content
@@ -333,7 +347,8 @@ const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabPro
   </div>
 );
 
-// Notifications Tab Content  
+// Deprecated: notifications now handled via header popover
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const NotificationsTab = () => {
   const initialNotifications = [
     {
@@ -861,10 +876,10 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
 // Main App Component
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [showUsageDetails, setShowUsageDetails] = useState(true);
+  // const [showUsageDetails, setShowUsageDetails] = useState(true); // unused after UI overhaul
   
   // Get auth state from new auth system
-  const { isAuthenticated, isLoading, error, clearError } = useAuth();
+  const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
 
   const handleTabChange = (index: number | null) => {
     if (index !== null) {
@@ -887,6 +902,11 @@ const App = () => {
     // Run OAuth configuration test
     OAuthTest.testConfiguration();
     OAuthTest.testChromeIdentity();
+
+    // Sync subscription when authenticated
+    if (isAuthenticated && user) {
+      SubscriptionService.syncForUser(user.id).catch(console.error);
+    }
   }, []);
 
   if (isLoading) {
@@ -922,18 +942,7 @@ const App = () => {
               className="p-4 pt-1"
             >
               {activeTab === "dashboard" && (
-                <DashboardTab 
-                  showUsageDetails={showUsageDetails} 
-                  setShowUsageDetails={setShowUsageDetails} 
-                />
-              )}
-
-              {activeTab === "notifications" && (
-                <div className="space-y-6">
-                  <motion.div {...fadeInUp}>
-                    <NotificationsTab />
-                  </motion.div>
-                </div>
+                <MacPawDashboardTab />
               )}
 
               {activeTab === "integrations" && (

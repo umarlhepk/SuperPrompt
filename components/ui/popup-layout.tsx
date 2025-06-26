@@ -3,6 +3,10 @@ import { useState } from "react";
 import { Button } from "./button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { motion, AnimatePresence } from "framer-motion";
+import { DashboardTab } from "./dashboard-tab";
+import { PersonasTab } from "./personas-tab";
+import { IntegrationsTab } from "./integrations-tab";
+import { SettingsTab } from "./settings-tab";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard" },
@@ -108,21 +112,4 @@ export function PopupLayout() {
       </footer>
     </div>
   );
-}
-
-// Placeholder components for tabs
-function DashboardTab() {
-  return <div>Dashboard Content</div>;
-}
-
-function PersonasTab() {
-  return <div>Personas Content</div>;
-}
-
-function IntegrationsTab() {
-  return <div>Integrations Content</div>;
-}
-
-function SettingsTab() {
-  return <div>Settings Content</div>;
 }
