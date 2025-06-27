@@ -537,20 +537,30 @@ export class AdvancedTextDetector {
  */
 export class PersonaAwareRefiner {
   /**
-   * Get the current selected persona from storage
+   * Get the current selected persona from storage (updated for v2 storage)
    */
   static async getSelectedPersona(): Promise<any> {
     try {
-      // Get persona data from Chrome storage
-      const result = await chrome.storage.local.get(['personas-storage']);
-      const personasData = result['personas-storage'];
+      // Get persona data from Chrome storage (v2 format)
+      const result = await chrome.storage.local.get(['personas-storage-v2']);
+      const personasData = result['personas-storage-v2'];
       
       if (personasData && personasData.state && personasData.state.personas && Array.isArray(personasData.state.personas)) {
-        const { personas, selectedPersonaId } = personasData.state;
+        const { personas, selectedPersonaId, selectedTemplateId } = personasData.state;
         const selectedPersona = personas.find((p: any) => p.id === selectedPersonaId);
+        
         if (selectedPersona) {
+          // If a specific template is selected, add it to the persona info
+          if (selectedTemplateId && selectedPersona.templates) {
+            const selectedTemplate = selectedPersona.templates.find((t: any) => t.id === selectedTemplateId);
+            if (selectedTemplate) {
+              selectedPersona.activeTemplate = selectedTemplate;
+              console.log('🎯 Using specific template:', selectedTemplate.name);
+            }
+          }
           return selectedPersona;
         }
+        
         // Return first persona if selected not found
         if (personas.length > 0) {
           return personas[0];
@@ -564,7 +574,8 @@ export class PersonaAwareRefiner {
     return {
       id: "auto-detect",
       name: "Auto Detect",
-      prompt: "How to write this prompt in a better way"
+      prompt: "How to write this prompt in a better way",
+      templates: []
     };
   }
 
@@ -598,22 +609,37 @@ export class PersonaAwareRefiner {
         };
       }
 
-      // Determine refinement target based on persona
+      // Determine refinement approach based on persona and template
       let enhancementTarget: string;
+      let systemPrompt: string = "";
       
-      if (selectedPersona.id === "auto-detect" || !selectedPersona.prompt) {
-        // Use simple template for auto-detect or when persona prompt is missing
+      if (selectedPersona.activeTemplate) {
+        // Use specific template if selected
+        enhancementTarget = selectedPersona.activeTemplate.description;
+        systemPrompt = selectedPersona.activeTemplate.systemPrompt;
+        console.log('🎯 Using template:', selectedPersona.activeTemplate.name);
+        console.log('📝 Template category:', selectedPersona.activeTemplate.category);
+      } else if (selectedPersona.id === "auto-detect") {
+        // Use auto-detect logic
         enhancementTarget = "How to write this prompt in a better way";
+        systemPrompt = "Analyze the user input and automatically adapt your response style, tone, and approach based on the context, content type, and apparent intent. Provide the most helpful and appropriate response possible.";
       } else {
-        // Use the selected persona's prompt for refinement
-        enhancementTarget = selectedPersona.prompt;
+        // Use persona's general prompt
+        enhancementTarget = selectedPersona.prompt || "How to write this prompt in a better way";
+        systemPrompt = selectedPersona.prompt || "";
       }
 
       console.log('🎯 Enhancement target:', enhancementTarget);
+      console.log('🔧 System prompt:', systemPrompt.substring(0, 100) + '...');
       console.log('📤 Sending to PortkeyAI...');
 
+      // Create enhanced prompt that includes system instructions
+      const enhancedPrompt = systemPrompt 
+        ? `${systemPrompt}\n\nUser input: ${userInput}\n\nPlease refine this input according to the above instructions.`
+        : userInput;
+
       // Use PortkeyAI for refinement
-      const refinedPrompt = await refinePrompt(userInput, enhancementTarget);
+      const refinedPrompt = await refinePrompt(enhancedPrompt, enhancementTarget);
       
       console.log('�� Received from PortkeyAI:', `"${refinedPrompt}"`);
       
