@@ -60,7 +60,6 @@ import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStor
 import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { PersonasTab } from "../../components/ui/personas-tab";
-import { GlobalTriggerControl } from "../../components/ui/global-trigger-control";
 import { ShineBorder } from "../../components/ui/shine-border";
 import { NotificationCenter } from "../../components/ui/notification";
 
@@ -931,10 +930,7 @@ const App = () => {
               className="p-4 pt-1"
             >
               {activeTab === "dashboard" && (
-                <div className="space-y-6">
-                  <MacPawDashboardTab />
-                  <GlobalTriggerControl />
-                </div>
+                <MacPawDashboardTab />
               )}
 
               {activeTab === "personas" && (
