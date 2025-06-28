@@ -537,34 +537,66 @@ export class AdvancedTextDetector {
  */
 export class PersonaAwareRefiner {
   /**
-   * Get the current selected persona from storage
+   * Get the current active template (persona or custom template) from storage
    */
-  static async getSelectedPersona(): Promise<any> {
+  static async getActiveTemplate(): Promise<any> {
     try {
-      // Get persona data from Chrome storage
-      const result = await chrome.storage.local.get(['personas-storage']);
-      const personasData = result['personas-storage'];
+      // Check for active custom template first
+      const personalizationResult = await chrome.storage.local.get(['personalization-storage']);
+      const personalizationData = personalizationResult['personalization-storage'];
+      
+      if (personalizationData && personalizationData.state) {
+        const { customTemplates, activeTemplateId } = personalizationData.state;
+        
+        if (activeTemplateId && Array.isArray(customTemplates)) {
+          const activeTemplate = customTemplates.find((t: any) => t.id === activeTemplateId);
+          if (activeTemplate) {
+            return {
+              id: activeTemplate.id,
+              name: activeTemplate.name,
+              prompt: activeTemplate.basePrompt,
+              category: 'custom',
+              template: activeTemplate
+            };
+          }
+        }
+      }
+      
+      // Fall back to selected persona
+      const personaResult = await chrome.storage.local.get(['personas-storage']);
+      const personasData = personaResult['personas-storage'];
       
       if (personasData && personasData.state && personasData.state.personas && Array.isArray(personasData.state.personas)) {
         const { personas, selectedPersonaId } = personasData.state;
         const selectedPersona = personas.find((p: any) => p.id === selectedPersonaId);
         if (selectedPersona) {
-          return selectedPersona;
+          return {
+            id: selectedPersona.id,
+            name: selectedPersona.name,
+            prompt: selectedPersona.prompt,
+            category: 'default'
+          };
         }
         // Return first persona if selected not found
         if (personas.length > 0) {
-          return personas[0];
+          return {
+            id: personas[0].id,
+            name: personas[0].name,
+            prompt: personas[0].prompt,
+            category: 'default'
+          };
         }
       }
     } catch (error) {
-      console.warn('Could not access persona storage:', error);
+      console.warn('Could not access template storage:', error);
     }
     
     // Always return simple fallback
     return {
       id: "auto-detect",
       name: "Auto Detect",
-      prompt: "How to write this prompt in a better way"
+      prompt: "How to write this prompt in a better way",
+      category: 'default'
     };
   }
 
@@ -577,10 +609,10 @@ export class PersonaAwareRefiner {
     console.log('📥 Input text:', `"${userInput}"`);
     
     try {
-      // Get selected persona
-      const selectedPersona = await this.getSelectedPersona();
-      console.log('🎭 Selected persona:', selectedPersona.name);
-      console.log('📝 Persona prompt:', selectedPersona.prompt);
+      // Get active template
+      const activeTemplate = await this.getActiveTemplate();
+      console.log('🎭 Active template:', activeTemplate.name);
+      console.log('📝 Template prompt:', activeTemplate.prompt);
 
       // Test connection first
       console.log('🌐 Testing PortkeyAI connection...');
@@ -590,7 +622,7 @@ export class PersonaAwareRefiner {
         console.log('❌ Connection failed, using fallback');
         return {
           originalText: userInput,
-          refinedPrompt: this.createFallbackRefinement(userInput, selectedPersona),
+          refinedPrompt: this.createFallbackRefinement(userInput, activeTemplate),
           success: false,
           error: 'PortkeyAI connection failed',
           personaUsed: selectedPersona.name,
