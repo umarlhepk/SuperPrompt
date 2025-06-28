@@ -3,9 +3,10 @@ import { Textarea } from "./textarea";
 import { Button } from "./button";
 import { Card } from "./card";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, Plus, Edit, Save, Loader2 } from "lucide-react";
+import { Trash2, Plus, Edit, Save, Loader2, Settings2, Star, Copy, Download } from "lucide-react";
 import { ShineBorder } from "./shine-border";
 import { HelpPopover } from "./help-popover";
+import { Badge } from "./badge";
 import { cn } from "@/lib/utils";
 import { 
   Wand2, 
@@ -18,6 +19,8 @@ import {
   Book 
 } from "lucide-react";
 import { usePersonasStore, type PersonaType, type IconType } from "@/lib/store/usePersonasStore";
+import { usePersonalizationStore } from "@/lib/store/usePersonalizationStore";
+import { QuestionnaireWizard } from "./questionnaire-wizard";
 
 // Icon mapping for rendering
 const iconMap = {
@@ -64,6 +67,20 @@ export function PersonasTab() {
     generatePersona,
     setGenerationPrompt,
   } = usePersonasStore();
+
+  const {
+    customTemplates,
+    activeTemplateId,
+    isQuestionnaireOpen,
+    startQuestionnaire,
+    openQuestionnaire,
+    closeQuestionnaire,
+    setActiveTemplate,
+    deleteCustomTemplate,
+    duplicateTemplate,
+    updateTemplateRating,
+    trackTemplateUsage
+  } = usePersonalizationStore();
 
   const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(
     personas.find((p) => p.id === selectedPersonaId) || null
@@ -161,68 +178,163 @@ export function PersonasTab() {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Personas</h3>
-        <HelpPopover
-          content={
-            <div className="space-y-2 p-1">
-              <p className="text-sm">
-                Personas shape how AI responds to your prompts. Each persona has a unique style and tone.
-              </p>
-              <p className="text-sm">
-                Select a persona before sending a prompt to get responses tailored to that persona's style.
-              </p>
-            </div>
-          }
-        />
-      </div>
+  // Combine personas and custom templates for display
+  const allTemplates = [
+    ...personas.map(p => ({ ...p, category: 'default' as const })),
+    ...customTemplates.map(t => ({
+      id: t.id,
+      name: t.name,
+      prompt: t.basePrompt,
+      icon: t.icon,
+      color: t.color,
+      category: 'custom' as const,
+      customTemplate: t
+    }))
+  ];
 
-      {/* Persona grid */}
+  const handleTemplateSelect = (template: any) => {
+    if (template.category === 'custom') {
+      setActiveTemplate(template.id);
+      trackTemplateUsage(template.id);
+    } else {
+      selectPersona(template.id);
+    }
+    setSelectedPersona(template);
+    setPrompt(template.prompt);
+  };
+
+  const handleTemplateDelete = (template: any) => {
+    if (template.category === 'custom') {
+      deleteCustomTemplate(template.id);
+    } else {
+      handlePersonaDelete(template.id);
+    }
+  };
+
+  const handleCreateCustomTemplate = () => {
+    startQuestionnaire();
+    openQuestionnaire();
+  };
+
+  return (
+    <>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium">AI Personas & Templates</h3>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleCreateCustomTemplate}
+              className="gap-2"
+            >
+              <Settings2 size={14} />
+              Create Custom
+            </Button>
+            <HelpPopover
+              content={
+                <div className="space-y-2 p-1">
+                  <p className="text-sm">
+                    <strong>Default Personas:</strong> Pre-built AI personalities with different communication styles.
+                  </p>
+                  <p className="text-sm">
+                    <strong>Custom Templates:</strong> AI assistants tailored to your specific role, industry, and preferences.
+                  </p>
+                  <p className="text-sm">
+                    Click "Create Custom" to build a personalized template using our questionnaire wizard.
+                  </p>
+                </div>
+              }
+            />
+          </div>
+        </div>
+
+      {/* Template grid */}
       <div className="grid grid-cols-2 gap-3">
-        {personas.map((persona) => {
-          const IconComponent = iconMap[persona.icon] || Bot;
+        {allTemplates.map((template) => {
+          const IconComponent = iconMap[template.icon] || Bot;
           
-          return persona.id === "auto-detect" ? (
+          return template.id === "auto-detect" ? (
             <ShineBorder
-              key={persona.id}
+              key={template.id}
               borderRadius="0.5rem"
               color="rgba(59, 130, 246, 0.5)"
               animate={true}
-              onClick={() => handlePersonaSelect(persona)}
+              onClick={() => handleTemplateSelect(template)}
             >
               <div
                 className={cn(
                   "flex flex-col items-center justify-center rounded-lg p-3 text-center transition-all",
-                  selectedPersonaId === persona.id
+                  (selectedPersonaId === template.id || activeTemplateId === template.id)
                     ? "bg-primary/10 text-primary"
                     : "bg-card hover:bg-accent/50"
                 )}
               >
                 <div
                   className="mb-2 flex h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: persona.color }}
+                  style={{ backgroundColor: template.color }}
                 >
                   <IconComponent className="h-4 w-4 text-white" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-medium">{persona.name}</h4>
+                  <h4 className="text-sm font-medium">{template.name}</h4>
                 </div>
               </div>
             </ShineBorder>
           ) : (
             <div
-              key={persona.id}
+              key={template.id}
               className={cn(
                 "group relative flex cursor-pointer flex-col items-center justify-center rounded-lg p-3 text-center transition-all border",
-                selectedPersonaId === persona.id
+                (selectedPersonaId === template.id || activeTemplateId === template.id)
                   ? "bg-primary/10 text-primary border-primary/20"
                   : "bg-card hover:bg-accent/50 border-border"
               )}
-              onClick={() => handlePersonaSelect(persona)}
+              onClick={() => handleTemplateSelect(template)}
             >
-              {editingPersona === persona.id ? (
+              {template.category === 'custom' ? (
+                <div className="w-full space-y-2">
+                  <div className="absolute right-1 top-1 flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        duplicateTemplate(template.id);
+                      }}
+                    >
+                      <Copy className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTemplateDelete(template);
+                      }}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                  <div
+                    className="mb-2 flex h-8 w-8 items-center justify-center rounded-full"
+                    style={{ backgroundColor: template.color }}
+                  >
+                    <IconComponent className="h-4 w-4 text-white" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-medium">{template.name}</h4>
+                    <Badge variant="secondary" className="text-xs">Custom</Badge>
+                                         {template.customTemplate?.usageCount && (
+                       <div className="text-xs text-muted-foreground">
+                         Used {template.customTemplate.usageCount} times
+                       </div>
+                     )}
+                  </div>
+                </div>
+              ) : editingPersona === template.id ? (
                 <div className="w-full space-y-2" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="text"
@@ -261,7 +373,7 @@ export function PersonasTab() {
                       variant="default"
                       size="sm"
                       className="flex-1"
-                      onClick={() => savePersonaEdit(persona.id)}
+                      onClick={() => savePersonaEdit(template.id)}
                     >
                       <Save className="mr-1 h-3 w-3" />
                       Save
@@ -277,7 +389,7 @@ export function PersonasTab() {
                       className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
-                        startEditingPersona(persona);
+                        startEditingPersona(template);
                       }}
                     >
                       <Edit className="h-3 w-3" />
@@ -288,7 +400,7 @@ export function PersonasTab() {
                       className="h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handlePersonaDelete(persona.id);
+                        handleTemplateDelete(template);
                       }}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -296,12 +408,12 @@ export function PersonasTab() {
                   </div>
                   <div
                     className="mb-2 flex h-8 w-8 items-center justify-center rounded-full"
-                    style={{ backgroundColor: persona.color }}
+                    style={{ backgroundColor: template.color }}
                   >
                     <IconComponent className="h-4 w-4 text-white" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-sm font-medium">{persona.name}</h4>
+                    <h4 className="text-sm font-medium">{template.name}</h4>
                   </div>
                 </>
               )}
@@ -451,5 +563,11 @@ export function PersonasTab() {
         </div>
       )}
     </div>
+
+    <QuestionnaireWizard 
+      isOpen={isQuestionnaireOpen} 
+      onClose={closeQuestionnaire} 
+    />
+  </>
   );
 }
