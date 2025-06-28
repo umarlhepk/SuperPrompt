@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Textarea } from "./textarea";
 import { Button } from "./button";
 import { Card } from "./card";
@@ -81,13 +81,13 @@ export function PersonasTab() {
   const [editIcon, setEditIcon] = useState<IconType>("bot");
 
   // Update local state when store changes
-  useState(() => {
+  useEffect(() => {
     const currentPersona = personas.find((p) => p.id === selectedPersonaId);
     if (currentPersona) {
       setSelectedPersona(currentPersona);
       setPrompt(currentPersona.prompt);
     }
-  });
+  }, [personas, selectedPersonaId]);
 
   const handlePersonaSelect = (persona: PersonaType) => {
     selectPersona(persona.id);
