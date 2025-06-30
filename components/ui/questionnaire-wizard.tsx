@@ -148,18 +148,30 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
               {/* Content overlay */}
               <div className="relative p-4 rounded-xl border border-blue-200 dark:border-blue-800 backdrop-blur-sm">
                 <div className="space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-100">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">Better accuracy</span>
                   </div>
                   
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-200">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">AI Hallucination reduction</span>
                   </div>
                   
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-300">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">Optimized for your workflow</span>
                   </div>
                 </div>
@@ -294,19 +306,20 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
         };
 
         return (
-          <div className="space-y-3">
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                <span className="font-medium text-gray-700 dark:text-gray-300">Use Case:</span>
-                <span className="text-gray-900 dark:text-gray-100">{useCaseLabels[formData.useCase as keyof typeof useCaseLabels]}</span>
+          <div className="space-y-4">
+            {/* Premium Selection Summary */}
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-blue-950/20 dark:to-blue-950/10 rounded-lg border border-blue-100 dark:border-blue-900/30">
+                <span className="font-semibold text-blue-700 dark:text-blue-300">Use Case:</span>
+                <span className="text-blue-900 dark:text-blue-100 font-medium">{useCaseLabels[formData.useCase as keyof typeof useCaseLabels]}</span>
               </div>
-              <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                <span className="font-medium text-gray-700 dark:text-gray-300">Quality:</span>
-                <span className="text-gray-900 dark:text-gray-100">{accuracyLabels[formData.accuracy as keyof typeof accuracyLabels]}</span>
+              <div className="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-blue-950/20 dark:to-blue-950/10 rounded-lg border border-blue-100 dark:border-blue-900/30">
+                <span className="font-semibold text-blue-700 dark:text-blue-300">Quality:</span>
+                <span className="text-blue-900 dark:text-blue-100 font-medium">{accuracyLabels[formData.accuracy as keyof typeof accuracyLabels]}</span>
               </div>
-              <div className="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                <span className="font-medium text-gray-700 dark:text-gray-300">Style:</span>
-                <span className="text-gray-900 dark:text-gray-100">{styleLabels[formData.style as keyof typeof styleLabels]}</span>
+              <div className="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-blue-950/20 dark:to-blue-950/10 rounded-lg border border-blue-100 dark:border-blue-900/30">
+                <span className="font-semibold text-blue-700 dark:text-blue-300">Style:</span>
+                <span className="text-blue-900 dark:text-blue-100 font-medium">{styleLabels[formData.style as keyof typeof styleLabels]}</span>
               </div>
             </div>
             
@@ -318,18 +331,30 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
               <div className="relative p-4 rounded-xl border border-blue-200 dark:border-blue-800 backdrop-blur-sm">
                 <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2">Your personalized template will include:</div>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-100">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">Advanced prompt engineering</span>
                   </div>
                   
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-200">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">AI Hallucination reduction</span>
                   </div>
                   
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-300">
+                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                     <span className="font-medium text-blue-700 dark:text-blue-300">Optimized for your workflow</span>
                   </div>
                 </div>
@@ -350,33 +375,39 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
 
   return (
     <div className="h-full w-full bg-white dark:bg-gray-950 flex flex-col">
-      {/* Minimal Apple Header */}
-      <div className="bg-white dark:bg-gray-950 border-b border-gray-100 dark:border-gray-800 px-3 py-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      {/* Premium Glass Header */}
+      <div className="bg-white/95 dark:bg-gray-950/95 backdrop-blur-md border-b border-blue-100/50 dark:border-blue-900/30 px-3 py-2.5 relative">
+        {/* Subtle gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-50/30 via-transparent to-blue-50/30 dark:from-blue-950/20 dark:via-transparent dark:to-blue-950/20"></div>
+        
+        <div className="relative flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleClose}
-              className="p-1 h-6 w-6 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md"
+              className="p-1.5 h-7 w-7 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95"
             >
-              <X size={12} />
+              <X size={13} className="text-gray-600 dark:text-gray-400" />
             </Button>
             <div>
-              <h1 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
                 Prompt Engineering
               </h1>
+              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mt-0.5">
+                AI Assistant Builder
+              </p>
             </div>
           </div>
           
-          {/* Minimal Progress */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500 dark:text-gray-400">
+          {/* Blue Progress Counter */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
               {currentStep + 1}/{steps.length}
             </span>
-            <div className="w-12 h-0.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div className="w-16 h-1 bg-blue-100 dark:bg-blue-900/30 rounded-full overflow-hidden">
               <div 
-                className="h-full bg-gray-900 dark:bg-white rounded-full transition-all duration-300"
+                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500 ease-out shadow-sm"
                 style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
               />
             </div>
@@ -412,27 +443,48 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
         </AnimatePresence>
       </div>
 
-      {/* Minimal Footer */}
+      {/* Premium Blue Footer */}
       {!isGenerating && (
-        <div className="bg-white dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 px-3 py-2">
+        <div className="bg-white dark:bg-gray-950 border-t border-blue-100 dark:border-blue-900/30 px-3 py-2.5">
           <div className="flex justify-between items-center">
             <Button
               variant="ghost"
               onClick={handlePrevious}
               disabled={currentStep === 0}
-              className="px-2 py-1 text-xs text-gray-600 dark:text-gray-400 h-7"
+              className={cn(
+                "px-3 py-1.5 text-xs h-8 rounded-lg transition-all duration-200 font-medium",
+                currentStep === 0 
+                  ? "text-gray-400 dark:text-gray-600 cursor-not-allowed" 
+                  : "text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-700 dark:hover:text-blue-300"
+              )}
             >
-              <ChevronLeft size={12} className="mr-1" />
+              <ChevronLeft size={14} className="mr-1" />
               Back
             </Button>
             
             <Button
               onClick={currentStepData.id === 'review' ? handleComplete : handleNext}
               disabled={!canProceed()}
-              className="px-3 py-1 text-xs bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 h-7 rounded-md font-medium"
+              className={cn(
+                "px-4 py-1.5 text-xs h-8 rounded-lg font-semibold transition-all duration-200 shadow-sm",
+                !canProceed()
+                  ? "bg-gray-200 text-gray-400 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600"
+                  : "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-200/50 dark:shadow-blue-900/50 hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+              )}
             >
-              {currentStepData.id === 'review' ? 'Create' : 'Continue'}
-              {currentStepData.id !== 'review' && <ChevronRight size={12} className="ml-1" />}
+              {currentStepData.id === 'review' ? (
+                <>
+                  <svg className="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                  Create Template
+                </>
+              ) : (
+                <>
+                  Continue
+                  <ChevronRight size={14} className="ml-1" />
+                </>
+              )}
             </Button>
           </div>
         </div>
