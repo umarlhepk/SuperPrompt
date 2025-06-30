@@ -10,7 +10,7 @@ import { SettingsTab } from "./settings-tab";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard" },
-  { id: "personas", label: "Personas" },
+  { id: "personas", label: "Templates" },
   { id: "integrations", label: "Integrations" },
   { id: "settings", label: "Settings" },
 ];
