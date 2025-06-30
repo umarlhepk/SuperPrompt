@@ -3,25 +3,7 @@ import { Textarea } from "./textarea";
 import { Button } from "./button";
 import { Card } from "./card";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Trash2, 
-  Plus, 
-  Edit, 
-  Save, 
-  Loader2, 
-  Settings2, 
-  Star, 
-  Copy, 
-  Download, 
-  Sparkles as SparklesIcon, 
-  TrendingUp, 
-  ArrowUpRight,
-  FileText,
-  Zap,
-  Crown,
-  CheckCircle2,
-  MoreHorizontal
-} from "lucide-react";
+import { Trash2, Plus, Edit, Save, Loader2, Settings2, Star, Copy, Download, Sparkles as SparklesIcon, TrendingUp, ArrowUpRight, FileText, Layout } from "lucide-react";
 import { ShineBorder } from "./shine-border";
 import { HelpPopover } from "./help-popover";
 import { Badge } from "./badge";
@@ -29,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { 
   Wand2, 
   Sparkles, 
+  Zap, 
   Brain, 
   Bot, 
   Code, 
@@ -51,49 +34,49 @@ const iconMap = {
   book: Book,
 };
 
-// Gamma.app inspired gradient definitions
-const gradientTemplates = [
+// Premium gradient configurations
+const gradientStyles = [
   {
-    id: "blue-purple",
-    gradient: "bg-gradient-to-br from-blue-400/80 via-purple-400/70 to-indigo-500/80",
-    shadowColor: "shadow-blue-500/20",
-    textColor: "text-white",
-    overlayGradient: "from-blue-500/10 to-purple-500/10"
+    id: 'blue-purple',
+    background: 'bg-gradient-to-br from-blue-400/80 via-indigo-500/70 to-purple-600/80',
+    hover: 'hover:from-blue-500/90 hover:via-indigo-600/80 hover:to-purple-700/90',
+    shadow: 'shadow-blue-500/20',
+    hoverShadow: 'hover:shadow-blue-500/30'
   },
   {
-    id: "green-lime", 
-    gradient: "bg-gradient-to-br from-emerald-400/80 via-green-400/70 to-lime-500/80",
-    shadowColor: "shadow-emerald-500/20",
-    textColor: "text-white",
-    overlayGradient: "from-emerald-500/10 to-lime-500/10"
+    id: 'green-lime',
+    background: 'bg-gradient-to-br from-green-400/80 via-emerald-500/70 to-lime-500/80',
+    hover: 'hover:from-green-500/90 hover:via-emerald-600/80 hover:to-lime-600/90',
+    shadow: 'shadow-green-500/20',
+    hoverShadow: 'hover:shadow-green-500/30'
   },
   {
-    id: "purple-pink",
-    gradient: "bg-gradient-to-br from-purple-400/80 via-pink-400/70 to-rose-500/80", 
-    shadowColor: "shadow-purple-500/20",
-    textColor: "text-white",
-    overlayGradient: "from-purple-500/10 to-pink-500/10"
+    id: 'purple-pink',
+    background: 'bg-gradient-to-br from-purple-500/80 via-fuchsia-500/70 to-pink-500/80',
+    hover: 'hover:from-purple-600/90 hover:via-fuchsia-600/80 hover:to-pink-600/90',
+    shadow: 'shadow-purple-500/20',
+    hoverShadow: 'hover:shadow-purple-500/30'
   },
   {
-    id: "yellow-orange",
-    gradient: "bg-gradient-to-br from-yellow-400/80 via-orange-400/70 to-red-500/80",
-    shadowColor: "shadow-yellow-500/20", 
-    textColor: "text-white",
-    overlayGradient: "from-yellow-500/10 to-orange-500/10"
+    id: 'yellow-orange',
+    background: 'bg-gradient-to-br from-yellow-400/80 via-amber-500/70 to-orange-500/80',
+    hover: 'hover:from-yellow-500/90 hover:via-amber-600/80 hover:to-orange-600/90',
+    shadow: 'shadow-yellow-500/20',
+    hoverShadow: 'hover:shadow-yellow-500/30'
   },
   {
-    id: "cyan-blue",
-    gradient: "bg-gradient-to-br from-cyan-400/80 via-blue-400/70 to-indigo-500/80",
-    shadowColor: "shadow-cyan-500/20",
-    textColor: "text-white", 
-    overlayGradient: "from-cyan-500/10 to-blue-500/10"
+    id: 'cyan-blue',
+    background: 'bg-gradient-to-br from-cyan-400/80 via-sky-500/70 to-blue-500/80',
+    hover: 'hover:from-cyan-500/90 hover:via-sky-600/80 hover:to-blue-600/90',
+    shadow: 'shadow-cyan-500/20',
+    hoverShadow: 'hover:shadow-cyan-500/30'
   },
   {
-    id: "violet-purple",
-    gradient: "bg-gradient-to-br from-violet-400/80 via-purple-400/70 to-fuchsia-500/80",
-    shadowColor: "shadow-violet-500/20",
-    textColor: "text-white",
-    overlayGradient: "from-violet-500/10 to-purple-500/10"
+    id: 'rose-red',
+    background: 'bg-gradient-to-br from-rose-400/80 via-pink-500/70 to-red-500/80',
+    hover: 'hover:from-rose-500/90 hover:via-pink-600/80 hover:to-red-600/90',
+    shadow: 'shadow-rose-500/20',
+    hoverShadow: 'hover:shadow-rose-500/30'
   }
 ];
 
@@ -279,6 +262,11 @@ export function PersonasTab() {
     startQuestionnaire();
   };
 
+  // Get gradient for template by index
+  const getGradientForTemplate = (index: number) => {
+    return gradientStyles[index % gradientStyles.length];
+  };
+
   // Show full-window questionnaire wizard if open
   if (isQuestionnaireOpen) {
     return (
@@ -289,248 +277,255 @@ export function PersonasTab() {
     );
   }
 
-  // Gamma.app inspired template card component
-  const TemplateCard = ({ template, gradientStyle, index }: { template: any, gradientStyle: any, index: number }) => {
-    const IconComponent = iconMap[template.icon as IconType] || Bot;
-    const isSelected = selectedPersonaId === template.id || activeTemplateId === template.id;
-    const isDefault = template.id === "auto-detect";
-    
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.1, duration: 0.5 }}
-        className="group relative h-48 cursor-pointer"
-        onClick={() => handleTemplateSelect(template)}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-      >
-        {/* Main Card */}
-        <div className={cn(
-          "relative h-full w-full rounded-2xl p-5 transition-all duration-300",
-          gradientStyle.gradient,
-          gradientStyle.shadowColor,
-          "shadow-lg hover:shadow-xl",
-          "border border-white/20 dark:border-white/10",
-          "backdrop-blur-sm",
-          isSelected && "ring-2 ring-white/40 shadow-2xl scale-[1.02]"
-        )}>
-          {/* Background Pattern */}
-          <div className="absolute inset-0 opacity-20">
-            <div className="absolute top-4 right-4 h-16 w-16 rounded-full bg-white/20 blur-xl"></div>
-            <div className="absolute bottom-4 left-4 h-12 w-12 rounded-full bg-white/15 blur-lg"></div>
-          </div>
-
-          {/* Action Menu */}
-          {!isDefault && (
-            <div className="absolute right-3 top-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <div className="flex gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 bg-white/20 hover:bg-white/30 text-white border-0 rounded-lg backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (template.category === 'custom') {
-                      duplicateTemplate(template.id);
-                    }
-                  }}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 bg-red-500/20 hover:bg-red-500/30 text-white border-0 rounded-lg backdrop-blur-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleTemplateDelete(template);
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Content Container */}
-          <div className="relative z-10 flex h-full flex-col justify-between">
-            {/* Header */}
-            <div className="space-y-3">
-              {/* Icon */}
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-                  <IconComponent className="h-6 w-6 text-white" />
-                </div>
-                
-                {isDefault && (
-                  <Badge className="bg-white/20 text-white border-white/30 text-xs font-medium backdrop-blur-sm">
-                    Default
-                  </Badge>
-                )}
-                
-                {isSelected && (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/30 backdrop-blur-sm">
-                    <CheckCircle2 className="h-4 w-4 text-white" />
-                  </div>
-                )}
-              </div>
-
-              {/* Title & Category */}
-              <div className="space-y-1">
-                <h3 className={cn(
-                  "text-lg font-bold tracking-tight leading-tight",
-                  gradientStyle.textColor
-                )}>
-                  {template.name}
-                </h3>
-                <p className={cn(
-                  "text-sm opacity-90 leading-relaxed",
-                  gradientStyle.textColor
-                )}>
-                  {template.category === 'custom' ? 'Custom Template' : 
-                   template.id === 'auto-detect' ? 'Auto Context' : 'System Template'}
-                </p>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="flex items-center justify-between">
-              {/* Usage Stats */}
-              <div className="space-y-0.5">
-                {template.customTemplate?.usageCount && (
-                  <div className="flex items-center gap-1.5">
-                    <TrendingUp className="h-3 w-3 text-white/80" />
-                    <span className="text-xs text-white/80 font-medium">
-                      {template.customTemplate.usageCount} uses
-                    </span>
-                  </div>
-                )}
-                {template.customTemplate?.rating && (
-                  <div className="flex items-center gap-1">
-                    {[...Array(5)].map((_, i) => (
-                      <Star 
-                        key={i} 
-                        className={cn(
-                          "h-3 w-3",
-                          i < template.customTemplate.rating
-                            ? "text-yellow-300 fill-yellow-300"
-                            : "text-white/40"
-                        )}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Quality Badge */}
-              {template.customTemplate?.qualityLevel && (
-                <Badge className="bg-white/20 text-white border-white/30 text-xs backdrop-blur-sm">
-                  {template.customTemplate.qualityLevel}
-                </Badge>
-              )}
-            </div>
-          </div>
-
-          {/* Subtle Overlay */}
-          <div className={cn(
-            "absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100",
-            `bg-gradient-to-br ${gradientStyle.overlayGradient}`
-          )} />
-        </div>
-      </motion.div>
-    );
-  };
-
   return (
     <div className="space-y-6 px-5 py-4">
-      {/* Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg">
-            <FileText className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-foreground tracking-tight">Templates</h2>
-            <p className="text-sm text-muted-foreground">Professional prompt templates</p>
-          </div>
+      {/* Header with Template Icon */}
+      <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg">
+          <Layout className="w-4 h-4 text-white" />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight">Templates</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Personalized AI assistant templates</p>
         </div>
       </div>
 
-      {/* Create New Template CTA */}
-      <motion.div
-        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-500/90 via-indigo-500/80 to-blue-600/90 p-6 shadow-xl"
-        whileHover={{ scale: 1.01 }}
-        whileTap={{ scale: 0.99 }}
-      >
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute -top-4 -right-4 h-24 w-24 rounded-full bg-white/30 blur-2xl"></div>
-          <div className="absolute -bottom-4 -left-4 h-20 w-20 rounded-full bg-white/20 blur-xl"></div>
-        </div>
+      {/* 2-Column Responsive Grid */}
+      <div className="grid grid-cols-2 gap-4 auto-rows-fr">
+        {/* Default Auto-Detect Template */}
+        <motion.div
+          className={cn(
+            "group relative cursor-pointer rounded-2xl p-6 transition-all duration-300 min-h-[200px] flex flex-col",
+            "bg-gradient-to-br from-blue-400/85 via-indigo-500/75 to-purple-600/85",
+            "hover:from-blue-500/95 hover:via-indigo-600/85 hover:to-purple-700/95",
+            "shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/35",
+            "border border-white/20 backdrop-blur-sm",
+            "hover:scale-[1.02] active:scale-[0.98]",
+            (selectedPersonaId === "auto-detect" || activeTemplateId === "auto-detect")
+              ? "ring-2 ring-white/50 shadow-2xl"
+              : ""
+          )}
+          onClick={() => handleTemplateSelect(allTemplates.find(t => t.id === "auto-detect"))}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          role="button"
+          tabIndex={0}
+          aria-label="Default Auto-Detect Template"
+        >
+          {/* Background Graphics */}
+          <div className="absolute inset-0 overflow-hidden rounded-2xl">
+            <div className="absolute top-4 right-4 w-16 h-16 rounded-full bg-white/10 blur-xl"></div>
+            <div className="absolute bottom-4 left-4 w-12 h-12 rounded-full bg-white/15 blur-lg"></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-white/5 blur-2xl"></div>
+          </div>
 
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-white" />
-              <h3 className="text-lg font-bold text-white">Create New Template</h3>
+          {/* Content Header */}
+          <div className="relative z-10 flex items-start justify-between mb-4">
+            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30">
+              <Brain className="w-6 h-6 text-white" />
             </div>
-            <p className="text-sm text-white/90">Build AI-powered templates with advanced prompt engineering</p>
+            {(selectedPersonaId === "auto-detect" || activeTemplateId === "auto-detect") && (
+              <div className="flex items-center justify-center w-6 h-6 rounded-full bg-white/30 backdrop-blur-sm">
+                <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
+              </div>
+            )}
           </div>
-          
-          <Button
-            onClick={handleCreateCustomTemplate}
-            className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm font-semibold px-6 py-2.5 rounded-xl transition-all duration-200 hover:shadow-lg"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Create
-          </Button>
-        </div>
-      </motion.div>
 
-      {/* Templates Grid */}
-      <div className="space-y-4">
-        {/* Default Templates */}
-        <div className="space-y-3">
-          <h3 className="text-lg font-semibold text-foreground">Default Templates</h3>
-          <div className="grid grid-cols-2 gap-4">
-            {allTemplates
-              .filter(template => template.category === 'default')
-              .map((template, index) => (
-                <TemplateCard
-                  key={template.id}
-                  template={template}
-                  gradientStyle={gradientTemplates[index % gradientTemplates.length]}
-                  index={index}
-                />
-              ))}
+          {/* Content Body */}
+          <div className="relative z-10 flex-1 flex flex-col justify-center">
+            <h3 className="text-xl font-bold text-white mb-2 leading-tight">Default</h3>
+            <p className="text-sm text-white/90 font-medium mb-1">Auto Detect</p>
+            <p className="text-xs text-white/75 leading-relaxed">Adapts to conversation context automatically</p>
           </div>
-        </div>
+
+          {/* Content Footer */}
+          <div className="relative z-10 pt-4 border-t border-white/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-white/80 font-medium">Built-in</span>
+              <div className="flex items-center gap-1">
+                <div className="w-1 h-1 rounded-full bg-white/60"></div>
+                <div className="w-1 h-1 rounded-full bg-white/40"></div>
+                <div className="w-1 h-1 rounded-full bg-white/20"></div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Create New Template Card */}
+        <motion.div
+          className={cn(
+            "group relative cursor-pointer rounded-2xl p-6 transition-all duration-300 min-h-[200px] flex flex-col",
+            "bg-gradient-to-br from-purple-500/85 via-fuchsia-500/75 to-pink-500/85",
+            "hover:from-purple-600/95 hover:via-fuchsia-600/85 hover:to-pink-600/95",
+            "shadow-lg shadow-purple-500/25 hover:shadow-xl hover:shadow-purple-500/35",
+            "border border-white/20 backdrop-blur-sm",
+            "hover:scale-[1.02] active:scale-[0.98]"
+          )}
+          onClick={handleCreateCustomTemplate}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          role="button"
+          tabIndex={0}
+          aria-label="Create New Template"
+        >
+          {/* Background Graphics */}
+          <div className="absolute inset-0 overflow-hidden rounded-2xl">
+            <div className="absolute top-4 right-4 w-16 h-16 rounded-full bg-white/10 blur-xl"></div>
+            <div className="absolute bottom-4 left-4 w-12 h-12 rounded-full bg-white/15 blur-lg"></div>
+            <div className="absolute top-1/3 right-1/3 w-8 h-8 rounded-full bg-white/10 blur-md"></div>
+          </div>
+
+          {/* Content Header */}
+          <div className="relative z-10 flex items-start justify-between mb-4">
+            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30">
+              <Plus className="w-6 h-6 text-white" />
+            </div>
+            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              <ArrowUpRight className="w-5 h-5 text-white/80" />
+            </div>
+          </div>
+
+          {/* Content Body */}
+          <div className="relative z-10 flex-1 flex flex-col justify-center">
+            <h3 className="text-xl font-bold text-white mb-2 leading-tight">Create New</h3>
+            <p className="text-sm text-white/90 font-medium mb-1">Custom Template</p>
+            <p className="text-xs text-white/75 leading-relaxed">Build personalized AI assistants with advanced prompting</p>
+          </div>
+
+          {/* Content Footer */}
+          <div className="relative z-10 pt-4 border-t border-white/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-white/80 font-medium">Personalized</span>
+              <div className="flex items-center gap-1">
+                <SparklesIcon className="w-3 h-3 text-white/60" />
+                <span className="text-xs text-white/60 font-medium">AI Powered</span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
 
         {/* Custom Templates */}
-        {allTemplates.filter(t => t.category === 'custom').length > 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-foreground">Custom Templates</h3>
-              <Badge variant="secondary" className="text-xs">
-                {allTemplates.filter(t => t.category === 'custom').length} templates
-              </Badge>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              {allTemplates
-                .filter(template => template.category === 'custom')
-                .map((template, index) => (
-                  <TemplateCard
-                    key={template.id}
-                    template={template}
-                    gradientStyle={gradientTemplates[(index + 2) % gradientTemplates.length]}
-                    index={index}
-                  />
-                ))}
-            </div>
-          </div>
-        )}
+        {allTemplates
+          .filter(template => template.category === 'custom')
+          .map((template, index) => {
+            const IconComponent = iconMap[template.icon] || Bot;
+            const gradient = getGradientForTemplate(index + 2); // +2 to skip default cards
+            
+            return (
+              <motion.div
+                key={template.id}
+                className={cn(
+                  "group relative cursor-pointer rounded-2xl p-6 transition-all duration-300 min-h-[200px] flex flex-col",
+                  gradient.background,
+                  gradient.hover,
+                  `shadow-lg ${gradient.shadow} hover:shadow-xl ${gradient.hoverShadow}`,
+                  "border border-white/20 backdrop-blur-sm",
+                  "hover:scale-[1.02] active:scale-[0.98]",
+                  (selectedPersonaId === template.id || activeTemplateId === template.id)
+                    ? "ring-2 ring-white/50 shadow-2xl"
+                    : ""
+                )}
+                onClick={() => handleTemplateSelect(template)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                layout
+                role="button"
+                tabIndex={0}
+                aria-label={`Template: ${template.name}`}
+              >
+                {/* Background Graphics */}
+                <div className="absolute inset-0 overflow-hidden rounded-2xl">
+                  <div className="absolute top-4 right-4 w-16 h-16 rounded-full bg-white/10 blur-xl"></div>
+                  <div className="absolute bottom-4 left-4 w-12 h-12 rounded-full bg-white/15 blur-lg"></div>
+                  <div className="absolute top-1/2 left-1/3 w-6 h-6 rounded-full bg-white/10 blur-sm"></div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="absolute top-4 right-4 flex gap-2 opacity-0 transition-all duration-200 group-hover:opacity-100 z-20">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="w-8 h-8 bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:text-white"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      duplicateTemplate(template.id);
+                    }}
+                    aria-label="Duplicate template"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="w-8 h-8 bg-red-500/20 hover:bg-red-500/30 backdrop-blur-sm border border-red-300/30 rounded-lg text-white hover:text-white"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTemplateDelete(template);
+                    }}
+                    aria-label="Delete template"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+
+                {/* Content Header */}
+                <div className="relative z-10 flex items-start justify-between mb-4">
+                  <div 
+                    className="flex items-center justify-center w-12 h-12 rounded-xl backdrop-blur-sm border border-white/30"
+                    style={{ backgroundColor: `${template.color}40` }}
+                  >
+                    <IconComponent className="w-6 h-6 text-white" />
+                  </div>
+                  {(selectedPersonaId === template.id || activeTemplateId === template.id) && (
+                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-white/30 backdrop-blur-sm">
+                      <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Content Body */}
+                <div className="relative z-10 flex-1 flex flex-col justify-center">
+                  <h3 className="text-xl font-bold text-white mb-2 leading-tight line-clamp-2">{template.name}</h3>
+                  <p className="text-sm text-white/90 font-medium mb-1">Custom Template</p>
+                  <p className="text-xs text-white/75 leading-relaxed line-clamp-3">
+                    {template.customTemplate?.description || "Personalized AI assistant template"}
+                  </p>
+                </div>
+
+                                 {/* Content Footer */}
+                 <div className="relative z-10 pt-4 border-t border-white/20">
+                   <div className="flex items-center justify-between">
+                     <span className="text-xs text-white/80 font-medium">Custom</span>
+                     <div className="flex items-center gap-1">
+                       <SparklesIcon className="w-3 h-3 text-white/60" />
+                       <span className="text-xs text-white/60 font-medium">Personalized</span>
+                     </div>
+                   </div>
+                 </div>
+              </motion.div>
+            );
+          })}
       </div>
+
+      {/* Empty State for Custom Templates */}
+      {allTemplates.filter(t => t.category === 'custom').length === 0 && (
+                 <div className="text-center py-8">
+           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700 mb-4">
+             <Layout className="w-8 h-8 text-gray-500 dark:text-gray-400" />
+           </div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No Custom Templates</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto">
+            Create your first personalized template using our AI-powered template builder.
+          </p>
+          <Button 
+            onClick={handleCreateCustomTemplate}
+            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-200"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Create Your First Template
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
