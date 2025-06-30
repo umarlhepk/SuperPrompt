@@ -143,24 +143,24 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
             
             <div className="relative overflow-hidden">
               {/* Premium gradient background */}
-              <div className="absolute inset-0 bg-gradient-to-br from-[#d4eaf7] via-[#71c4ef]/20 to-[#b6ccd8] dark:from-[#1F3A5F] dark:via-[#3D5A80]/20 dark:to-[#4d648d] rounded-xl"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-blue-100/20 to-blue-50 dark:from-blue-950/30 dark:via-blue-900/20 dark:to-blue-950/30 rounded-xl"></div>
               
               {/* Content overlay */}
-              <div className="relative p-4 rounded-xl border border-[#71c4ef]/30 dark:border-[#acc2ef]/30 backdrop-blur-sm">
+              <div className="relative p-4 rounded-xl border border-blue-200 dark:border-blue-800 backdrop-blur-sm">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">Better accuracy</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">Better accuracy</span>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">AI Hallucination reduction</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">AI Hallucination reduction</span>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">Optimized for your workflow</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">Optimized for your workflow</span>
                   </div>
                 </div>
                 
@@ -190,8 +190,8 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                 className={cn(
                   "w-full p-3 rounded-lg border text-left transition-all duration-200 hover:shadow-md hover:scale-[1.01] relative overflow-hidden group",
                   formData.useCase === option.id
-                    ? "bg-gradient-to-r from-[#d4eaf7] to-[#b6ccd8] border-[#71c4ef] shadow-lg shadow-[#71c4ef]/20 dark:from-[#1F3A5F] dark:to-[#3D5A80] dark:border-[#acc2ef] dark:shadow-[#acc2ef]/20"
-                    : "bg-white border-gray-200 hover:bg-gradient-to-r hover:from-[#d4eaf7]/30 hover:to-white hover:border-[#71c4ef]/50 dark:bg-gray-900 dark:border-gray-700 dark:hover:from-[#1F3A5F]/30 dark:hover:to-gray-900 dark:hover:border-[#acc2ef]/50"
+                    ? "bg-blue-50 border-blue-300 shadow-lg shadow-blue-200/50 dark:bg-blue-950/30 dark:border-blue-700 dark:shadow-blue-900/50"
+                    : "bg-white border-gray-200 hover:bg-blue-50/50 hover:border-blue-200 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-blue-950/20 dark:hover:border-blue-800"
                 )}
                 onClick={() => setFormData(prev => ({ ...prev, useCase: option.id }))}
               >
@@ -200,7 +200,7 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                   <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">{option.desc}</div>
                 </div>
                 {formData.useCase === option.id && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#71c4ef]/10 to-transparent opacity-50"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-200/30 to-transparent opacity-50"></div>
                 )}
               </button>
             ))}
@@ -221,8 +221,8 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                 className={cn(
                   "w-full p-3 rounded-lg border text-left transition-all duration-200 hover:shadow-md hover:scale-[1.01] relative overflow-hidden group",
                   formData.accuracy === option.id
-                    ? "bg-gradient-to-r from-[#d4eaf7] to-[#b6ccd8] border-[#71c4ef] shadow-lg shadow-[#71c4ef]/20 dark:from-[#1F3A5F] dark:to-[#3D5A80] dark:border-[#acc2ef] dark:shadow-[#acc2ef]/20"
-                    : "bg-white border-gray-200 hover:bg-gradient-to-r hover:from-[#d4eaf7]/30 hover:to-white hover:border-[#71c4ef]/50 dark:bg-gray-900 dark:border-gray-700 dark:hover:from-[#1F3A5F]/30 dark:hover:to-gray-900 dark:hover:border-[#acc2ef]/50"
+                    ? "bg-blue-50 border-blue-300 shadow-lg shadow-blue-200/50 dark:bg-blue-950/30 dark:border-blue-700 dark:shadow-blue-900/50"
+                    : "bg-white border-gray-200 hover:bg-blue-50/50 hover:border-blue-200 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-blue-950/20 dark:hover:border-blue-800"
                 )}
                 onClick={() => setFormData(prev => ({ ...prev, accuracy: option.id }))}
               >
@@ -231,7 +231,7 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                   <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">{option.desc}</div>
                 </div>
                 {formData.accuracy === option.id && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#71c4ef]/10 to-transparent opacity-50"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-200/30 to-transparent opacity-50"></div>
                 )}
               </button>
             ))}
@@ -253,8 +253,8 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                 className={cn(
                   "w-full p-3 rounded-lg border text-left transition-all duration-200 hover:shadow-md hover:scale-[1.01] relative overflow-hidden group",
                   formData.style === option.id
-                    ? "bg-gradient-to-r from-[#d4eaf7] to-[#b6ccd8] border-[#71c4ef] shadow-lg shadow-[#71c4ef]/20 dark:from-[#1F3A5F] dark:to-[#3D5A80] dark:border-[#acc2ef] dark:shadow-[#acc2ef]/20"
-                    : "bg-white border-gray-200 hover:bg-gradient-to-r hover:from-[#d4eaf7]/30 hover:to-white hover:border-[#71c4ef]/50 dark:bg-gray-900 dark:border-gray-700 dark:hover:from-[#1F3A5F]/30 dark:hover:to-gray-900 dark:hover:border-[#acc2ef]/50"
+                    ? "bg-blue-50 border-blue-300 shadow-lg shadow-blue-200/50 dark:bg-blue-950/30 dark:border-blue-700 dark:shadow-blue-900/50"
+                    : "bg-white border-gray-200 hover:bg-blue-50/50 hover:border-blue-200 dark:bg-gray-900 dark:border-gray-700 dark:hover:bg-blue-950/20 dark:hover:border-blue-800"
                 )}
                 onClick={() => setFormData(prev => ({ ...prev, style: option.id }))}
               >
@@ -263,7 +263,7 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
                   <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">{option.desc}</div>
                 </div>
                 {formData.style === option.id && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#71c4ef]/10 to-transparent opacity-50"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-200/30 to-transparent opacity-50"></div>
                 )}
               </button>
             ))}
@@ -312,25 +312,25 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
             
             <div className="relative overflow-hidden">
               {/* Premium gradient background */}
-              <div className="absolute inset-0 bg-gradient-to-br from-[#d4eaf7] via-[#71c4ef]/20 to-[#b6ccd8] dark:from-[#1F3A5F] dark:via-[#3D5A80]/20 dark:to-[#4d648d] rounded-xl"></div>
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-blue-100/20 to-blue-50 dark:from-blue-950/30 dark:via-blue-900/20 dark:to-blue-950/30 rounded-xl"></div>
               
               {/* Content overlay */}
-              <div className="relative p-4 rounded-xl border border-[#71c4ef]/30 dark:border-[#acc2ef]/30 backdrop-blur-sm">
-                <div className="text-xs font-semibold text-[#00668c] dark:text-[#cee8ff] mb-2">Your personalized template will include:</div>
+              <div className="relative p-4 rounded-xl border border-blue-200 dark:border-blue-800 backdrop-blur-sm">
+                <div className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2">Your personalized template will include:</div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">Advanced prompt engineering</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">Advanced prompt engineering</span>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">AI Hallucination reduction</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">AI Hallucination reduction</span>
                   </div>
                   
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#00668c] dark:bg-[#cee8ff]"></div>
-                    <span className="font-medium text-[#00668c] dark:text-[#cee8ff]">Optimized for your workflow</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
+                    <span className="font-medium text-blue-700 dark:text-blue-300">Optimized for your workflow</span>
                   </div>
                 </div>
                 
