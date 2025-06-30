@@ -83,17 +83,18 @@ export class PersonalizationService {
   }
   
   /**
-   * Build sophisticated template generation prompt
+   * Build sophisticated template generation prompt with advanced prompt engineering
    */
   private static buildTemplateGenerationPrompt(
     questionnaire: PersonalizationQuestionnaire,
     options: TemplateGenerationRequest['generationOptions']
   ): string {
     const { workContext, communicationStyle, technicalExpertise, outputPreferences, specificNeeds } = questionnaire;
+    const advancedFeatures = this.extractAdvancedFeatures(questionnaire);
     
-    return `You are an AI Template Architect specializing in creating operational AI assistant templates based on detailed user requirements.
+    return `You are an Advanced Prompt Engineering Architect specializing in creating sophisticated, hallucination-resistant AI assistant templates with proven engineering techniques.
 
-TASK: Generate a comprehensive custom AI template optimized for specific user requirements and operational effectiveness.
+MISSION: Generate a high-precision custom AI template that maximizes accuracy, reduces hallucinations, and implements advanced reasoning patterns.
 
 USER PROFILE ANALYSIS:
 ====================
@@ -132,10 +133,72 @@ SPECIFIC REQUIREMENTS:
 - Time Constraints: ${specificNeeds.timeConstraints}
 - Quality Requirements: ${specificNeeds.qualityRequirements}
 
+ADVANCED PROMPT ENGINEERING FEATURES:
+====================================
+
+DOMAIN SPECIALIZATION:
+- Primary Domain: ${advancedFeatures.domain || 'general'}
+- Use Case: ${advancedFeatures.useCase || 'general assistance'}
+- Expertise Level: ${advancedFeatures.expertiseLevel || 'intermediate'}
+- Output Type: ${advancedFeatures.outputType || 'explanation'}
+
+REASONING TECHNIQUES TO IMPLEMENT:
+${advancedFeatures.reasoningTechniques?.map((t: string) => `- ${t.toUpperCase()}: ${this.getReasoningDescription(t)}`).join('\n') || '- STANDARD: Basic reasoning patterns'}
+
+HALLUCINATION PREVENTION STRATEGIES:
+${advancedFeatures.hallucinationPrevention?.map((s: string) => `- ${s.toUpperCase()}: ${this.getHallucinationDescription(s)}`).join('\n') || '- STANDARD: Basic accuracy measures'}
+
+ACCURACY REQUIREMENTS:
+- Level: ${advancedFeatures.accuracyLevel || 'standard'}
+- Verification: ${advancedFeatures.accuracyLevel === 'mission-critical' ? 'Triple-check all claims' : 'Standard verification'}
+
+OUTPUT SPECIFICATIONS:
+- Format Requirements: ${advancedFeatures.outputFormats?.join(', ') || 'flexible'}
+- Length: ${advancedFeatures.minLength ? `${advancedFeatures.minLength}-${advancedFeatures.maxLength} words` : 'flexible'}
+- Context Examples: ${advancedFeatures.contextExamples ? 'Provided' : 'Generate examples'}
+- Success Criteria: ${advancedFeatures.successCriteria || 'Standard quality metrics'}
+
 GENERATION PARAMETERS:
 - Complexity: ${options.complexity}
 - Optimization: ${options.optimization}
 - Adaptability: ${options.adaptability}
+
+PROMPT ENGINEERING IMPLEMENTATION REQUIREMENTS:
+==============================================
+
+1. CHAIN-OF-THOUGHT REASONING:
+   - Include "Let me think through this step by step..." patterns
+   - Break complex problems into logical sequences
+   - Show reasoning process explicitly
+
+2. HALLUCINATION REDUCTION:
+   - Request source citations when making factual claims
+   - Include confidence indicators (e.g., "I'm confident that..." vs "It's possible that...")
+   - Implement verification steps: "Let me verify this information..."
+   - Acknowledge uncertainties: "I don't have enough information to..."
+
+3. FEW-SHOT LEARNING:
+   - Include relevant examples in the template
+   - Show input-output patterns for the specific domain
+   - Demonstrate proper formatting and structure
+
+4. ROLE-BASED OPTIMIZATION:
+   - Act as domain expert when appropriate
+   - Use domain-specific terminology and approaches
+   - Apply relevant methodologies and best practices
+
+5. VERIFICATION PROTOCOLS:
+   - Self-check responses before finalizing
+   - Cross-reference claims with known facts
+   - Flag uncertain or speculative information
+
+BEFORE/AFTER EXAMPLES:
+=====================
+
+Include a practical example showing:
+- BEFORE: Basic prompt approach
+- AFTER: Optimized prompt with engineering techniques
+- IMPROVEMENT: Specific benefits gained
 
 REQUIRED OUTPUT STRUCTURE:
 =========================
@@ -458,6 +521,55 @@ Execute all tasks using your specialized expertise with professional precision.`
     }
     
     return suggestions;
+  }
+
+  /**
+   * Extract advanced prompt engineering features from questionnaire
+   */
+  private static extractAdvancedFeatures(questionnaire: any) {
+    return {
+      domain: questionnaire.domain,
+      useCase: questionnaire.useCase,
+      expertiseLevel: questionnaire.expertiseLevel,
+      outputType: questionnaire.outputType,
+      reasoningTechniques: questionnaire.reasoningTechniques || [],
+      hallucinationPrevention: questionnaire.hallucinationPrevention || [],
+      accuracyLevel: questionnaire.accuracyLevel,
+      outputFormats: questionnaire.outputFormats || [],
+      minLength: questionnaire.minLength,
+      maxLength: questionnaire.maxLength,
+      contextExamples: questionnaire.contextExamples,
+      successCriteria: questionnaire.successCriteria,
+      constraints: questionnaire.constraints
+    };
+  }
+
+  /**
+   * Get description for reasoning techniques
+   */
+  private static getReasoningDescription(technique: string): string {
+    const descriptions = {
+      'chain-of-thought': 'Step-by-step logical reasoning',
+      'few-shot': 'Learning from provided examples',
+      'role-based': 'Acting as domain specialist',
+      'decomposition': 'Breaking complex tasks into steps',
+      'verification': 'Self-checking work before responding'
+    };
+    return descriptions[technique as keyof typeof descriptions] || 'Advanced reasoning pattern';
+  }
+
+  /**
+   * Get description for hallucination prevention strategies
+   */
+  private static getHallucinationDescription(strategy: string): string {
+    const descriptions = {
+      'citations': 'Request references for claims',
+      'confidence': 'Express certainty levels',
+      'verification': 'Verify each reasoning step',
+      'uncertainty': 'Explicitly state unknowns',
+      'factual-grounding': 'Anchor in verifiable facts'
+    };
+    return descriptions[strategy as keyof typeof descriptions] || 'Accuracy enhancement strategy';
   }
 }
 

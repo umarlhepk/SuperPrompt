@@ -133,52 +133,26 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
         return (
           <div className="space-y-4">
             <div className="text-center">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
                 Build smarter prompts in 3 simple steps
               </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Professional prompt engineering made effortless
-              </p>
             </div>
             
-            <div className="relative overflow-hidden">
-              {/* Premium gradient background */}
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-blue-100/20 to-blue-50 dark:from-blue-950/30 dark:via-blue-900/20 dark:to-blue-950/30 rounded-xl"></div>
-              
-              {/* Content overlay */}
-              <div className="relative p-4 rounded-xl border border-blue-200 dark:border-blue-800 backdrop-blur-sm">
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-100">
-                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
-                      </svg>
-                    </div>
-                    <span className="font-medium text-blue-700 dark:text-blue-300">Better accuracy</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-200">
-                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
-                      </svg>
-                    </div>
-                    <span className="font-medium text-blue-700 dark:text-blue-300">AI Hallucination reduction</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-2.5 text-xs animate-in fade-in duration-500 delay-300">
-                    <div className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 flex-shrink-0 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/50 hover:scale-110 transition-transform duration-200">
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7"/>
-                      </svg>
-                    </div>
-                    <span className="font-medium text-blue-700 dark:text-blue-300">Optimized for your workflow</span>
-                  </div>
+            <div className="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="w-3 h-3 bg-green-500 rounded-full flex-shrink-0"></div>
+                  <span className="text-gray-700 dark:text-gray-300">Better accuracy</span>
                 </div>
                 
-                {/* Subtle shine effect */}
-                <div className="absolute top-0 left-0 w-full h-full opacity-20">
-                  <div className="absolute top-0 -left-4 w-4 h-full bg-gradient-to-r from-transparent via-white to-transparent rotate-12 animate-pulse-glow"></div>
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="w-3 h-3 bg-green-500 rounded-full flex-shrink-0"></div>
+                  <span className="text-gray-700 dark:text-gray-300">AI Hallucination reduction</span>
+                </div>
+                
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="w-3 h-3 bg-green-500 rounded-full flex-shrink-0"></div>
+                  <span className="text-gray-700 dark:text-gray-300">Optimized for your workflow</span>
                 </div>
               </div>
             </div>
@@ -375,39 +349,33 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
 
   return (
     <div className="h-full w-full bg-white dark:bg-gray-950 flex flex-col">
-      {/* Premium Glass Header */}
-      <div className="bg-white/95 dark:bg-gray-950/95 backdrop-blur-md border-b border-blue-100/50 dark:border-blue-900/30 px-3 py-2.5 relative">
-        {/* Subtle gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-50/30 via-transparent to-blue-50/30 dark:from-blue-950/20 dark:via-transparent dark:to-blue-950/20"></div>
-        
-        <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+            {/* Simple Header */}
+      <div className="bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 px-3 py-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleClose}
-              className="p-1.5 h-7 w-7 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95"
+              className="p-1 h-6 w-6 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md"
             >
-              <X size={13} className="text-gray-600 dark:text-gray-400" />
+              <X size={12} />
             </Button>
             <div>
-              <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
-                Prompt Engineering
+              <h1 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                Template Builder
               </h1>
-              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mt-0.5">
-                AI Assistant Builder
-              </p>
             </div>
           </div>
           
-          {/* Blue Progress Counter */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
+          {/* Simple Progress */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               {currentStep + 1}/{steps.length}
             </span>
-            <div className="w-16 h-1 bg-blue-100 dark:bg-blue-900/30 rounded-full overflow-hidden">
+            <div className="w-12 h-0.5 bg-gray-200 dark:bg-gray-700 rounded-full">
               <div 
-                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500 ease-out shadow-sm"
+                className="h-full bg-gray-900 dark:bg-white rounded-full transition-all duration-300"
                 style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
               />
             </div>
@@ -443,48 +411,27 @@ export function QuestionnaireWizard({ isOpen, onClose }: QuestionnaireWizardProp
         </AnimatePresence>
       </div>
 
-      {/* Premium Blue Footer */}
+      {/* Simple Footer */}
       {!isGenerating && (
-        <div className="bg-white dark:bg-gray-950 border-t border-blue-100 dark:border-blue-900/30 px-3 py-2.5">
+        <div className="bg-white dark:bg-gray-950 border-t border-gray-200 dark:border-gray-800 px-3 py-2">
           <div className="flex justify-between items-center">
             <Button
               variant="ghost"
               onClick={handlePrevious}
               disabled={currentStep === 0}
-              className={cn(
-                "px-3 py-1.5 text-xs h-8 rounded-lg transition-all duration-200 font-medium",
-                currentStep === 0 
-                  ? "text-gray-400 dark:text-gray-600 cursor-not-allowed" 
-                  : "text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-700 dark:hover:text-blue-300"
-              )}
+              className="px-2 py-1 text-xs text-gray-600 dark:text-gray-400 h-7"
             >
-              <ChevronLeft size={14} className="mr-1" />
+              <ChevronLeft size={12} className="mr-1" />
               Back
             </Button>
             
             <Button
               onClick={currentStepData.id === 'review' ? handleComplete : handleNext}
               disabled={!canProceed()}
-              className={cn(
-                "px-4 py-1.5 text-xs h-8 rounded-lg font-semibold transition-all duration-200 shadow-sm",
-                !canProceed()
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600"
-                  : "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-blue-200/50 dark:shadow-blue-900/50 hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
-              )}
+              className="px-3 py-1 text-xs bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 h-7 rounded-md font-medium"
             >
-              {currentStepData.id === 'review' ? (
-                <>
-                  <svg className="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                  </svg>
-                  Create Template
-                </>
-              ) : (
-                <>
-                  Continue
-                  <ChevronRight size={14} className="ml-1" />
-                </>
-              )}
+              {currentStepData.id === 'review' ? 'Create' : 'Continue'}
+              {currentStepData.id !== 'review' && <ChevronRight size={12} className="ml-1" />}
             </Button>
           </div>
         </div>
