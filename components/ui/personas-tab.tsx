@@ -15,7 +15,8 @@ import {
   Check,
   Crown,
   Trash2,
-  X
+  X,
+  HelpCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePersonasStore, type PersonaType, type IconType } from "@/lib/store/usePersonasStore";
@@ -114,10 +115,10 @@ export function PersonasTab() {
   }
 
   return (
-    <div className="p-4 space-y-6">
-      {/* Premium Header - Compact */}
+    <div className="p-4 space-y-4">
+      {/* Compact Header - Left aligned with help icon */}
       <motion.div 
-        className="text-center space-y-1"
+        className="flex items-center justify-between"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
@@ -125,9 +126,13 @@ export function PersonasTab() {
         <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
           Templates
         </h1>
-        <p className="text-xs text-muted-foreground">
-          Prompt engineering templates that adapt to your style
-        </p>
+        <motion.div
+          className="w-5 h-5 rounded-full bg-muted flex items-center justify-center cursor-help"
+          whileHover={{ scale: 1.1 }}
+          title="Prompt engineering templates that adapt to your style"
+        >
+          <HelpCircle className="w-3 h-3 text-muted-foreground" />
+        </motion.div>
       </motion.div>
 
       {/* Active Section - Fitts's Law: Prominent placement */}
@@ -246,23 +251,23 @@ export function PersonasTab() {
             >
               <div className="p-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <motion.div 
-                    className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
-                    whileHover={{ rotate: 180 }}
-                    transition={{ duration: 0.3 }}
+                  <motion.div
+                    className="px-2 py-1 bg-primary/10 rounded-md border border-primary/20"
+                    whileHover={{ scale: 1.05 }}
                   >
-                    <Plus className="w-4 h-4 text-white" />
+                    <span className="text-xs font-medium text-primary">New</span>
                   </motion.div>
                   <div>
                     <h3 className="font-semibold text-foreground text-sm">Build Custom Template</h3>
                     <p className="text-xs text-muted-foreground">Create AI-powered prompts</p>
                   </div>
                 </div>
-                <motion.div
-                  className="px-2 py-1 bg-primary/10 rounded-md border border-primary/20"
-                  whileHover={{ scale: 1.05 }}
+                <motion.div 
+                  className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
+                  whileHover={{ rotate: 180 }}
+                  transition={{ duration: 0.3 }}
                 >
-                  <span className="text-xs font-medium text-primary">New</span>
+                  <Plus className="w-4 h-4 text-white" />
                 </motion.div>
               </div>
             </Card>
