@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "./button";
 import { Card } from "./card";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
+import {
   Plus, 
   Sparkles,
   Wand2,
@@ -66,8 +66,6 @@ export function PersonasTab() {
   } = usePersonalizationStore();
 
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
-  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
-  const [isDeleteMode, setIsDeleteMode] = useState(false);
 
   // Get active template (Hick's Law: single active choice)
   const activeTemplate = selectedPersonaId 
@@ -81,19 +79,8 @@ export function PersonasTab() {
   ];
 
   const handleTemplateSelect = (template: any) => {
-    if (isDeleteMode) {
-      // Toggle selection in delete mode
-      setSelectedTemplates(prev => 
-        prev.includes(template.id) 
-          ? prev.filter(id => id !== template.id)
-          : [...prev, template.id]
-      );
-      return;
-    }
-
-    // Normal selection
-    const isCustomTemplate = customTemplates.some(t => t.id === template.id);
-    if (isCustomTemplate) {
+    // Fitts's Law: Immediate feedback on selection
+    if (template.category === 'custom') {
       setActiveTemplate(template.id);
       trackTemplateUsage(template.id);
     } else {
@@ -103,30 +90,11 @@ export function PersonasTab() {
 
   const handleTemplateDelete = (template: any, e: React.MouseEvent) => {
     e.stopPropagation();
-    const isCustomTemplate = customTemplates.some(t => t.id === template.id);
-    if (isCustomTemplate) {
+    if (template.category === 'custom') {
       deleteCustomTemplate(template.id);
     } else {
       deletePersona(template.id);
     }
-  };
-
-  const handleBulkDelete = () => {
-    selectedTemplates.forEach(templateId => {
-      const isCustomTemplate = customTemplates.some(t => t.id === templateId);
-      if (isCustomTemplate) {
-        deleteCustomTemplate(templateId);
-      } else {
-        deletePersona(templateId);
-      }
-    });
-    setSelectedTemplates([]);
-    setIsDeleteMode(false);
-  };
-
-  const toggleDeleteMode = () => {
-    setIsDeleteMode(!isDeleteMode);
-    setSelectedTemplates([]);
   };
 
   const getTemplateColor = (index: number) => 
@@ -150,7 +118,7 @@ export function PersonasTab() {
   return (
     <TooltipProvider>
       <div className="p-3 space-y-3">
-        {/* Compact Header - Left aligned with help icon and delete mode */}
+        {/* Compact Header - Left aligned with help icon */}
         <motion.div 
           className="flex items-center justify-between"
           initial={{ opacity: 0, y: -10 }}
@@ -160,81 +128,20 @@ export function PersonasTab() {
           <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
             Templates
           </h1>
-          <div className="flex items-center gap-2">
-            {/* Delete Mode Toggle */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <motion.button
-                  className={cn(
-                    "w-7 h-7 rounded-full flex items-center justify-center transition-colors",
-                    isDeleteMode 
-                      ? "bg-red-100 border border-red-200" 
-                      : "bg-muted hover:bg-red-50"
-                  )}
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={toggleDeleteMode}
-                >
-                  {isDeleteMode && selectedTemplates.length > 0 ? (
-                    <Check className="w-3 h-3 text-red-600" />
-                  ) : (
-                    <Trash2 className={cn(
-                      "w-3 h-3",
-                      isDeleteMode ? "text-red-600" : "text-muted-foreground"
-                    )} />
-                  )}
-                </motion.button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {isDeleteMode 
-                  ? selectedTemplates.length > 0 
-                    ? `Delete ${selectedTemplates.length} template(s)`
-                    : "Exit delete mode"
-                  : "Delete templates"
-                }
-              </TooltipContent>
-            </Tooltip>
-
-            {/* Help Icon */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <motion.div
-                  className="w-5 h-5 rounded-full bg-muted flex items-center justify-center cursor-help"
-                  whileHover={{ scale: 1.1 }}
-                >
-                  <HelpCircle className="w-3 h-3 text-muted-foreground" />
-                </motion.div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Prompt engineering templates that adapt to your style</p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </motion.div>
-
-        {/* Bulk Delete Actions */}
-        <AnimatePresence>
-          {isDeleteMode && selectedTemplates.length > 0 && (
-            <motion.div
-              className="flex items-center justify-between p-2 bg-red-50 border border-red-200 rounded-lg"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-            >
-              <span className="text-xs text-red-700 font-medium">
-                {selectedTemplates.length} template(s) selected
-              </span>
-              <Button
-                size="sm"
-                variant="destructive"
-                className="h-6 px-2 text-xs"
-                onClick={handleBulkDelete}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.div
+                className="w-5 h-5 rounded-full bg-muted flex items-center justify-center cursor-help"
+                whileHover={{ scale: 1.1 }}
               >
-                Delete Selected
-              </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <HelpCircle className="w-3 h-3 text-muted-foreground" />
+              </motion.div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Prompt engineering templates that adapt to your style</p>
+            </TooltipContent>
+          </Tooltip>
+        </motion.div>
 
         {/* Active Section - Fitts's Law: Prominent placement */}
         <motion.div 
@@ -380,7 +287,6 @@ export function PersonasTab() {
                 const colorScheme = getTemplateColor(index);
                 const isActive = (template.id === selectedPersonaId) || (template.id === activeTemplateId);
                 const isDeletable = isTemplateDeleteable(template);
-                const isSelected = selectedTemplates.includes(template.id);
                 const fullPrompt = 'prompt' in template ? template.prompt : template.basePrompt;
                 
                 return (
@@ -403,50 +309,12 @@ export function PersonasTab() {
                             isActive 
                               ? "border-primary/50 bg-primary/5 shadow-lg shadow-primary/10" 
                               : `${colorScheme.border} ${colorScheme.bg} hover:shadow-lg hover:border-primary/30`,
-                            hoveredCard === template.id && "shadow-xl transform-gpu",
-                            isDeleteMode && isSelected && "ring-2 ring-red-400 bg-red-50",
-                            isDeleteMode && "cursor-pointer"
+                            hoveredCard === template.id && "shadow-xl transform-gpu"
                           )}
                           onClick={() => handleTemplateSelect(template)}
                         >
-                          {/* Delete Mode Selection */}
-                          <AnimatePresence>
-                            {isDeleteMode && isDeletable && (
-                              <motion.div
-                                className="absolute top-2 left-2 w-5 h-5 rounded-full border-2 border-red-300 bg-white flex items-center justify-center z-10"
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                exit={{ scale: 0 }}
-                              >
-                                {isSelected && (
-                                  <motion.div
-                                    initial={{ scale: 0 }}
-                                    animate={{ scale: 1 }}
-                                  >
-                                    <Check className="w-3 h-3 text-red-600" />
-                                  </motion.div>
-                                )}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-
-                          {/* Delete Button - Bottom Right Corner */}
-                          {!isDeleteMode && isDeletable && (
-                            <motion.button
-                              className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-red-100 border border-red-200 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-200 z-10"
-                              onClick={(e) => handleTemplateDelete(template, e)}
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.9 }}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: hoveredCard === template.id ? 1 : 0 }}
-                              transition={{ duration: 0.2 }}
-                            >
-                              <Trash2 className="w-3 h-3 text-red-600" />
-                            </motion.button>
-                          )}
-
                           <div className="p-3 space-y-2">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center justify-between">
                               <motion.div 
                                 className={cn(
                                   "w-8 h-8 rounded-lg flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow",
@@ -464,20 +332,38 @@ export function PersonasTab() {
                                 )}
                               </motion.div>
                               
-                              {/* Status indicator */}
-                              <AnimatePresence>
-                                {isActive && !isDeleteMode && (
-                                  <motion.div
-                                    className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center ml-auto"
-                                    initial={{ scale: 0, rotate: -180 }}
-                                    animate={{ scale: 1, rotate: 0 }}
-                                    exit={{ scale: 0, rotate: 180 }}
-                                    transition={{ type: "spring", duration: 0.4 }}
+                              {/* Action Icons */}
+                              <div className="flex items-center gap-1">
+                                {/* Tick Icon for Active */}
+                                <AnimatePresence>
+                                  {isActive && (
+                                    <motion.div
+                                      className="w-6 h-6 rounded-full bg-green-100 border border-green-200 flex items-center justify-center"
+                                      initial={{ scale: 0, rotate: -180 }}
+                                      animate={{ scale: 1, rotate: 0 }}
+                                      exit={{ scale: 0, rotate: 180 }}
+                                      transition={{ type: "spring", duration: 0.4 }}
+                                    >
+                                      <Check className="w-3 h-3 text-green-600" />
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                                
+                                {/* Delete Icon */}
+                                {isDeletable && (
+                                  <motion.button
+                                    className="w-6 h-6 rounded-full bg-red-100 border border-red-200 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-200 z-10"
+                                    onClick={(e) => handleTemplateDelete(template, e)}
+                                    whileHover={{ scale: 1.1 }}
+                                    whileTap={{ scale: 0.9 }}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: hoveredCard === template.id ? 1 : 0 }}
+                                    transition={{ duration: 0.2 }}
                                   >
-                                    <Check className="w-3 h-3 text-primary" />
-                                  </motion.div>
+                                    <Trash2 className="w-3 h-3 text-red-600" />
+                                  </motion.button>
                                 )}
-                              </AnimatePresence>
+                              </div>
                             </div>
                             
                             <div className="space-y-1">
@@ -494,10 +380,15 @@ export function PersonasTab() {
                           </div>
                         </Card>
                       </TooltipTrigger>
-                      <TooltipContent className="max-w-xs">
-                        <div className="space-y-1">
-                          <p className="font-semibold">{template.name}</p>
-                          <p className="text-xs">{fullPrompt}</p>
+                      <TooltipContent 
+                        className="max-w-xs p-3 bg-popover border border-border shadow-lg"
+                        side="top"
+                      >
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-sm text-foreground">{template.name}</h4>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            {fullPrompt || "No description available"}
+                          </p>
                         </div>
                       </TooltipContent>
                     </Tooltip>
