@@ -115,17 +115,17 @@ export function PersonasTab() {
 
   return (
     <div className="p-4 space-y-6">
-      {/* Premium Header - Emotional Anchoring */}
+      {/* Premium Header - Compact */}
       <motion.div 
-        className="text-center space-y-2"
+        className="text-center space-y-1"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
       >
-        <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+        <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
           Templates
         </h1>
-        <p className="text-sm text-muted-foreground max-w-[280px] mx-auto leading-relaxed">
+        <p className="text-xs text-muted-foreground">
           Prompt engineering templates that adapt to your style
         </p>
       </motion.div>
@@ -244,20 +244,22 @@ export function PersonasTab() {
               className="border-2 border-dashed border-primary/40 bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 transition-all duration-300 cursor-pointer group"
               onClick={startQuestionnaire}
             >
-              <div className="p-4 flex items-center gap-3">
-                <motion.div 
-                  className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
-                  whileHover={{ rotate: 180 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Plus className="w-5 h-5 text-white" />
-                </motion.div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">Prompt Engineering Builder</h3>
-                  <p className="text-xs text-muted-foreground">Trigger for better AI outputs and enhanced responses</p>
+              <div className="p-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <motion.div 
+                    className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
+                    whileHover={{ rotate: 180 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Plus className="w-4 h-4 text-white" />
+                  </motion.div>
+                  <div>
+                    <h3 className="font-semibold text-foreground text-sm">Build Custom Template</h3>
+                    <p className="text-xs text-muted-foreground">Create AI-powered prompts</p>
+                  </div>
                 </div>
                 <motion.div
-                  className="px-3 py-1 bg-primary/10 rounded-full border border-primary/20"
+                  className="px-2 py-1 bg-primary/10 rounded-md border border-primary/20"
                   whileHover={{ scale: 1.05 }}
                 >
                   <span className="text-xs font-medium text-primary">New</span>
