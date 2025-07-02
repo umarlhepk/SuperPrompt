@@ -1,36 +1,52 @@
 import { useState, useEffect } from "react";
-import { Textarea } from "./textarea";
 import { Button } from "./button";
 import { Card } from "./card";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  Trash2, 
   Plus, 
-  Copy, 
-  FileText, 
-  Sparkles, 
-  Settings,
-  MoreVertical,
-  Check
+  Sparkles,
+  Wand2,
+  Zap,
+  Brain,
+  Bot,
+  Code,
+  Coffee,
+  Book,
+  Check,
+  Crown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePersonasStore, type PersonaType, type IconType } from "@/lib/store/usePersonasStore";
 import { usePersonalizationStore } from "@/lib/store/usePersonalizationStore";
 import { QuestionnaireWizard } from "./questionnaire-wizard";
 
-// Simplified icon mapping for templates
-const iconMap = {
+// Icon mapping for premium visual consistency
+const ICON_MAP = {
   sparkles: Sparkles,
-  fileText: FileText,
-  settings: Settings,
-};
+  wand2: Wand2,
+  zap: Zap,
+  brain: Brain,
+  bot: Bot,
+  code: Code,
+  coffee: Coffee,
+  book: Book,
+} as const;
+
+// Premium color palette optimized for emotional anchoring
+const TEMPLATE_COLORS = [
+  { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700", accent: "bg-blue-500" },
+  { bg: "bg-purple-50", border: "border-purple-200", text: "text-purple-700", accent: "bg-purple-500" },
+  { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700", accent: "bg-emerald-500" },
+  { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700", accent: "bg-amber-500" },
+  { bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-700", accent: "bg-rose-500" },
+  { bg: "bg-cyan-50", border: "border-cyan-200", text: "text-cyan-700", accent: "bg-cyan-500" },
+];
 
 export function PersonasTab() {
   const {
     personas,
     selectedPersonaId,
     selectPersona,
-    deletePersona,
   } = usePersonasStore();
 
   const {
@@ -40,60 +56,45 @@ export function PersonasTab() {
     startQuestionnaire,
     closeQuestionnaire,
     setActiveTemplate,
-    deleteCustomTemplate,
-    duplicateTemplate,
     trackTemplateUsage
   } = usePersonalizationStore();
 
-  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(
-    personas.find((p) => p.id === selectedPersonaId) || null
-  );
+  // Zeigarnik effect: Track completion and progress
+  const [completionRate, setCompletionRate] = useState(0);
+  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
 
-  // Update local state when store changes
+  // Calculate completion rate for psychological engagement
   useEffect(() => {
-    const currentPersona = personas.find((p) => p.id === selectedPersonaId);
-    if (currentPersona) {
-      setSelectedPersona(currentPersona);
-    }
-  }, [personas, selectedPersonaId]);
+    const totalPossible = 5; // Optimal number per Hick's Law
+    const completed = customTemplates.length + (selectedPersonaId ? 1 : 0);
+    setCompletionRate(Math.min((completed / totalPossible) * 100, 100));
+  }, [customTemplates.length, selectedPersonaId]);
 
-  // Combine personas and custom templates for display
+  // Get active template (Hick's Law: single active choice)
+  const activeTemplate = selectedPersonaId 
+    ? personas.find(p => p.id === selectedPersonaId)
+    : customTemplates.find(t => t.id === activeTemplateId);
+
+  // All available templates (limited by Hick's Law)
   const allTemplates = [
-    ...personas.map(p => ({ ...p, category: 'default' as const })),
-    ...customTemplates.map(t => ({
-      id: t.id,
-      name: t.name,
-      prompt: t.basePrompt,
-      icon: 'fileText' as IconType,
-      color: '#3B82F6',
-      category: 'custom' as const,
-      customTemplate: t
-    }))
+    ...personas.slice(0, 3), // Limit default personas
+    ...customTemplates
   ];
 
   const handleTemplateSelect = (template: any) => {
+    // Fitts's Law: Immediate feedback on selection
     if (template.category === 'custom') {
       setActiveTemplate(template.id);
       trackTemplateUsage(template.id);
     } else {
       selectPersona(template.id);
     }
-    setSelectedPersona(template);
   };
 
-  const handleTemplateDelete = (template: any) => {
-    if (template.category === 'custom') {
-      deleteCustomTemplate(template.id);
-    } else {
-      deletePersona(template.id);
-    }
-  };
+  const getTemplateColor = (index: number) => 
+    TEMPLATE_COLORS[index % TEMPLATE_COLORS.length];
 
-  const handleCreateTemplate = () => {
-    startQuestionnaire();
-  };
-
-  // Show questionnaire wizard if open
+  // Show questionnaire wizard
   if (isQuestionnaireOpen) {
     return (
       <QuestionnaireWizard 
@@ -104,179 +105,257 @@ export function PersonasTab() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+    <div className="p-4 space-y-6">
+      {/* Premium Header - Emotional Anchoring */}
+      <motion.div 
+        className="text-center space-y-2"
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+      >
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-lg">
+            <Sparkles className="w-4 h-4 text-white" />
+          </div>
+          <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
             Templates
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Manage your prompt templates
-          </p>
+          </h1>
         </div>
+        <p className="text-sm text-muted-foreground max-w-[280px] mx-auto leading-relaxed">
+          AI-powered personas that adapt to your style
+        </p>
         
-        <Button
-          onClick={handleCreateTemplate}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-medium rounded-lg transition-colors shadow-sm"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Create Template
-        </Button>
-      </div>
+        {/* Zeigarnik Effect: Progress indicator */}
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <div className="h-1 w-24 bg-muted rounded-full overflow-hidden">
+            <motion.div 
+              className="h-full bg-gradient-to-r from-primary to-primary/70 rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${completionRate}%` }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+            />
+          </div>
+          <span className="text-xs text-muted-foreground font-medium">
+            {Math.round(completionRate)}%
+          </span>
+        </div>
+      </motion.div>
 
-      {/* Default Template */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          Default
-        </h3>
-        
-        <motion.div
-          className={cn(
-            "relative p-4 rounded-xl border transition-all duration-200 cursor-pointer",
-            selectedPersonaId === "auto-detect" 
-              ? "bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800" 
-              : "bg-white border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:border-gray-700 dark:hover:border-gray-600"
+      {/* Active Section - Fitts's Law: Prominent placement */}
+      <motion.div 
+        className="space-y-3"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+            Active
+          </h2>
+          {activeTemplate && (
+            <motion.div
+              className="flex items-center gap-1 px-2 py-1 bg-green-50 border border-green-200 rounded-full"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", duration: 0.3 }}
+            >
+              <Crown className="w-3 h-3 text-green-600" />
+              <span className="text-xs text-green-700 font-medium">In Use</span>
+            </motion.div>
           )}
-          onClick={() => handleTemplateSelect(allTemplates.find(t => t.id === "auto-detect"))}
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.99 }}
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex-shrink-0">
-              <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
-                <FileText className="w-5 h-5 text-white" />
-              </div>
-            </div>
-            
-            <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                Auto Detect
-              </h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Automatically adapts to conversation context
-              </p>
-            </div>
+        </div>
 
-            {selectedPersonaId === "auto-detect" && (
-              <div className="flex-shrink-0">
-                <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center">
-                  <Check className="w-3 h-3 text-white" />
-                </div>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* Custom Templates */}
-      {allTemplates.filter(t => t.category === 'custom').length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Custom Templates
-            </h3>
-            <span className="text-xs text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
-              {allTemplates.filter(t => t.category === 'custom').length}
-            </span>
-          </div>
-          
-          <div className="grid gap-3">
-            {allTemplates
-              .filter(template => template.category === 'custom')
-              .map((template) => (
+        {/* Active Template Card - Emotional Anchoring */}
+        <Card className="min-h-[80px] border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-transparent">
+          <div className="p-4">
+            <AnimatePresence mode="wait">
+              {activeTemplate ? (
                 <motion.div
-                  key={template.id}
-                  className={cn(
-                    "group relative p-4 rounded-xl border transition-all duration-200 cursor-pointer",
-                    activeTemplateId === template.id 
-                      ? "bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800" 
-                      : "bg-white border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:border-gray-700 dark:hover:border-gray-600"
-                  )}
-                  onClick={() => handleTemplateSelect(template)}
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.99 }}
-                  layout
+                  key={activeTemplate.id}
+                  className="flex items-center gap-3"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.3, type: "spring" }}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                      </div>
-                    </div>
-                    
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {template.name}
-                      </h4>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">
-                        Custom prompt template
-                      </p>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-800"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          duplicateTemplate(template.id);
-                        }}
-                      >
-                        <Copy className="w-4 h-4" />
-                      </Button>
-                      
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleTemplateDelete(template);
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-
-                    {activeTemplateId === template.id && (
-                      <div className="flex-shrink-0">
-                        <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center">
-                          <Check className="w-3 h-3 text-white" />
-                        </div>
-                      </div>
+                  <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
+                    {activeTemplate.icon && ICON_MAP[activeTemplate.icon as keyof typeof ICON_MAP] ? (
+                      (() => {
+                        const IconComponent = ICON_MAP[activeTemplate.icon as keyof typeof ICON_MAP];
+                        return <IconComponent className="w-5 h-5 text-white" />;
+                      })()
+                    ) : (
+                      <Bot className="w-5 h-5 text-white" />
                     )}
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-foreground truncate">
+                      {activeTemplate.name}
+                    </h3>
+                                         <p className="text-xs text-muted-foreground truncate">
+                       {('prompt' in activeTemplate ? activeTemplate.prompt : activeTemplate.basePrompt)?.slice(0, 60)}...
+                     </p>
+                  </div>
+                  <motion.div
+                    className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                  >
+                    <Check className="w-4 h-4 text-green-600" />
+                  </motion.div>
                 </motion.div>
-              ))}
+              ) : (
+                <motion.div
+                  className="flex flex-col items-center justify-center py-4 text-center"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <div className="w-12 h-12 rounded-full border-2 border-dashed border-muted-foreground/30 flex items-center justify-center mb-2">
+                    <Sparkles className="w-5 h-5 text-muted-foreground/50" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    No active template
+                  </p>
+                  <p className="text-xs text-muted-foreground/70">
+                    Select one below to get started
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </div>
-      )}
+        </Card>
+      </motion.div>
 
-      {/* Empty State */}
-      {allTemplates.filter(t => t.category === 'custom').length === 0 && (
-        <div className="text-center py-8">
-          <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-            <FileText className="w-6 h-6 text-gray-400" />
-          </div>
-          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-            No custom templates yet
-          </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-            Create your first custom template to get started
-          </p>
-          <Button
-            onClick={handleCreateTemplate}
-            variant="outline"
-            className="text-sm"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Create Template
-          </Button>
+      {/* Templates Section - Hick's Law: Limited, organized choices */}
+      <motion.div 
+        className="space-y-3"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-foreground">Templates</h2>
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
+            {allTemplates.length} available
+          </span>
         </div>
-      )}
+
+        {/* Template Grid - Fitts's Law: Adequate target sizes */}
+        <div className="grid grid-cols-1 gap-3">
+          {/* Create New Template Card - Prime position for Fitts's Law */}
+          <motion.div
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 400, damping: 17 }}
+          >
+            <Card 
+              className="border-2 border-dashed border-primary/40 bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 transition-all duration-300 cursor-pointer group"
+              onClick={startQuestionnaire}
+            >
+              <div className="p-4 flex items-center gap-3">
+                <motion.div 
+                  className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow"
+                  whileHover={{ rotate: 180 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Plus className="w-5 h-5 text-white" />
+                </motion.div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground">Create Custom Template</h3>
+                  <p className="text-xs text-muted-foreground">Build your personalized AI assistant</p>
+                </div>
+                <motion.div
+                  className="px-3 py-1 bg-primary/10 rounded-full border border-primary/20"
+                  whileHover={{ scale: 1.05 }}
+                >
+                  <span className="text-xs font-medium text-primary">New</span>
+                </motion.div>
+              </div>
+            </Card>
+          </motion.div>
+
+          {/* Existing Templates */}
+          <AnimatePresence>
+            {allTemplates.map((template, index) => {
+              const colorScheme = getTemplateColor(index);
+              const isActive = (template.id === selectedPersonaId) || (template.id === activeTemplateId);
+              
+              return (
+                <motion.div
+                  key={template.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.3, delay: index * 0.05 }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onHoverStart={() => setHoveredCard(template.id)}
+                  onHoverEnd={() => setHoveredCard(null)}
+                >
+                  <Card 
+                    className={cn(
+                      "border-2 transition-all duration-300 cursor-pointer group",
+                      isActive 
+                        ? "border-primary/50 bg-primary/5 shadow-lg shadow-primary/10" 
+                        : `${colorScheme.border} ${colorScheme.bg} hover:shadow-lg hover:border-primary/30`,
+                      hoveredCard === template.id && "shadow-xl transform-gpu"
+                    )}
+                    onClick={() => handleTemplateSelect(template)}
+                  >
+                    <div className="p-4 flex items-center gap-3">
+                      <motion.div 
+                        className={cn(
+                          "w-10 h-10 rounded-xl flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow",
+                          isActive ? "bg-primary" : colorScheme.accent
+                        )}
+                        whileHover={{ rotate: isActive ? 0 : 5 }}
+                      >
+                        {template.icon && ICON_MAP[template.icon as keyof typeof ICON_MAP] ? (
+                          (() => {
+                            const IconComponent = ICON_MAP[template.icon as keyof typeof ICON_MAP];
+                            return <IconComponent className="w-5 h-5 text-white" />;
+                          })()
+                        ) : (
+                          <Bot className="w-5 h-5 text-white" />
+                        )}
+                      </motion.div>
+                      
+                      <div className="flex-1 min-w-0">
+                        <h3 className={cn(
+                          "font-semibold truncate",
+                          isActive ? "text-primary" : colorScheme.text
+                        )}>
+                          {template.name}
+                        </h3>
+                                                 <p className="text-xs text-muted-foreground truncate">
+                           {('prompt' in template ? template.prompt : template.basePrompt)?.slice(0, 50)}...
+                         </p>
+                      </div>
+
+                      {/* Status indicator */}
+                      <AnimatePresence>
+                        {isActive && (
+                          <motion.div
+                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center"
+                            initial={{ scale: 0, rotate: -180 }}
+                            animate={{ scale: 1, rotate: 0 }}
+                            exit={{ scale: 0, rotate: 180 }}
+                            transition={{ type: "spring", duration: 0.4 }}
+                          >
+                            <Check className="w-4 h-4 text-primary" />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      </motion.div>
     </div>
   );
 }
