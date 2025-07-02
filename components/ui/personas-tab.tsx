@@ -98,6 +98,11 @@ export function PersonasTab() {
   const getTemplateColor = (index: number) => 
     TEMPLATE_COLORS[index % TEMPLATE_COLORS.length];
 
+  // Check if template is deleteable (auto-detect is not deleteable)
+  const isTemplateDeleteable = (template: any) => {
+    return template.name !== 'Auto-detect' && template.id !== 'auto-detect';
+  };
+
   // Show questionnaire wizard
   if (isQuestionnaireOpen) {
     return (
@@ -117,14 +122,9 @@ export function PersonasTab() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
       >
-        <div className="flex items-center justify-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-lg">
-            <Sparkles className="w-4 h-4 text-white" />
-          </div>
-          <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-            Templates
-          </h1>
-        </div>
+        <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+          Templates
+        </h1>
         <p className="text-sm text-muted-foreground max-w-[280px] mx-auto leading-relaxed">
           Prompt engineering templates that adapt to your style
         </p>
@@ -254,7 +254,7 @@ export function PersonasTab() {
                 </motion.div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-foreground">Prompt Engineering Builder</h3>
-                  <p className="text-xs text-muted-foreground">Create custom prompt templates</p>
+                  <p className="text-xs text-muted-foreground">Trigger for better AI outputs and enhanced responses</p>
                 </div>
                 <motion.div
                   className="px-3 py-1 bg-primary/10 rounded-full border border-primary/20"
@@ -271,6 +271,7 @@ export function PersonasTab() {
             {allTemplates.map((template, index) => {
               const colorScheme = getTemplateColor(index);
               const isActive = (template.id === selectedPersonaId) || (template.id === activeTemplateId);
+              const isDeletable = isTemplateDeleteable(template);
               
               return (
                 <motion.div
@@ -294,18 +295,20 @@ export function PersonasTab() {
                     )}
                     onClick={() => handleTemplateSelect(template)}
                   >
-                    {/* Delete Button */}
-                    <motion.button
-                      className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-100 border border-red-200 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-200 z-10"
-                      onClick={(e) => handleTemplateDelete(template, e)}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: hoveredCard === template.id ? 1 : 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <Trash2 className="w-3 h-3 text-red-600" />
-                    </motion.button>
+                    {/* Delete Button - Bottom Right Corner */}
+                    {isDeletable && (
+                      <motion.button
+                        className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-red-100 border border-red-200 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-200 z-10"
+                        onClick={(e) => handleTemplateDelete(template, e)}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: hoveredCard === template.id ? 1 : 0 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <Trash2 className="w-3 h-3 text-red-600" />
+                      </motion.button>
+                    )}
 
                     <div className="p-3 space-y-2">
                       <div className="flex items-center gap-2">

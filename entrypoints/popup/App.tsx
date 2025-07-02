@@ -26,7 +26,7 @@ import {
   Loader2,
   Check,
   Trash2,
-  Sparkles,
+  Zap,
 } from "lucide-react";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
@@ -81,7 +81,7 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "personas", title: "Templates", icon: Sparkles },
+  { id: "personas", title: "Templates", icon: Zap },
   { id: "integrations", title: "Integrations", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
