@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
 import { useOnClickOutside } from "usehooks-ts";
 import { cn } from "../../lib/utils";
 import { LucideIcon } from "lucide-react";
@@ -28,22 +27,11 @@ interface ExpandableTabsProps {
   defaultSelected?: number;
 }
 
-const buttonVariants = {
-  initial: {
-    gap: 0,
-    paddingLeft: ".5rem",
-    paddingRight: ".5rem",
-  },
-  animate: (isSelected: boolean) => ({
-    gap: isSelected ? ".5rem" : 0,
-    paddingLeft: isSelected ? "1rem" : ".5rem",
-    paddingRight: isSelected ? "1rem" : ".5rem",
-  }),
-};
 
 
 
-const transition = { delay: 0.1, type: "spring", bounce: 0, duration: 0.6 };
+
+
 
 export function ExpandableTabs({
   tabs,
@@ -84,14 +72,9 @@ export function ExpandableTabs({
 
         const Icon = tab.icon;
         return (
-          <motion.button
+          <button
             key={tab.title}
-            variants={buttonVariants}
-            initial={false}
-            animate="animate"
-            custom={selected === index}
             onClick={() => handleSelect(index)}
-            transition={transition}
             className={cn(
               "relative flex items-center rounded-xl px-2 py-2 text-xs font-medium transition-colors duration-300 flex-1 justify-center min-w-0",
               selected === index
@@ -103,7 +86,7 @@ export function ExpandableTabs({
             <span className="ml-1 truncate">
               {tab.title}
             </span>
-          </motion.button>
+          </button>
         );
       })}
     </div>
