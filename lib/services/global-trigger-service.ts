@@ -541,6 +541,12 @@ export class PersonaAwareRefiner {
    */
   static async getActiveTemplate(): Promise<any> {
     try {
+      // Check if chrome.storage is available
+      if (!chrome?.storage?.local) {
+        console.warn('Chrome storage not available, using fallback');
+        return this.getFallbackTemplate();
+      }
+
       // Check for active custom template first
       const personalizationResult = await chrome.storage.local.get(['personalization-storage']);
       const personalizationData = personalizationResult['personalization-storage'];
@@ -592,6 +598,13 @@ export class PersonaAwareRefiner {
     }
     
     // Always return simple fallback
+    return this.getFallbackTemplate();
+  }
+
+  /**
+   * Get fallback template when storage is unavailable
+   */
+  private static getFallbackTemplate() {
     return {
       id: "auto-detect",
       name: "Auto Detect",
@@ -625,20 +638,20 @@ export class PersonaAwareRefiner {
           refinedPrompt: this.createFallbackRefinement(userInput, activeTemplate),
           success: false,
           error: 'PortkeyAI connection failed',
-          personaUsed: selectedPersona.name,
+          personaUsed: activeTemplate.name,
           processingTime: Date.now() - startTime
         };
       }
 
-      // Determine refinement target based on persona
+      // Determine refinement target based on template
       let enhancementTarget: string;
       
-      if (selectedPersona.id === "auto-detect" || !selectedPersona.prompt) {
-        // Use simple template for auto-detect or when persona prompt is missing
+      if (activeTemplate.id === "auto-detect" || !activeTemplate.prompt) {
+        // Use simple template for auto-detect or when template prompt is missing
         enhancementTarget = "How to write this prompt in a better way";
       } else {
-        // Use the selected persona's prompt for refinement
-        enhancementTarget = selectedPersona.prompt;
+        // Use the active template's prompt for refinement
+        enhancementTarget = activeTemplate.prompt;
       }
 
       console.log('🎯 Enhancement target:', enhancementTarget);
@@ -656,22 +669,22 @@ export class PersonaAwareRefiner {
         originalText: userInput,
         refinedPrompt,
         success: true,
-        personaUsed: selectedPersona.name,
+        personaUsed: activeTemplate.name,
         processingTime
       };
 
     } catch (error) {
       console.error('❌ Persona-aware refinement failed:', error);
       
-      const selectedPersona = await this.getSelectedPersona();
-      const fallback = this.createFallbackRefinement(userInput, selectedPersona);
+      const activeTemplate = await this.getActiveTemplate();
+      const fallback = this.createFallbackRefinement(userInput, activeTemplate);
       
       return {
         originalText: userInput,
         refinedPrompt: fallback,
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error',
-        personaUsed: selectedPersona.name,
+        personaUsed: activeTemplate.name,
         processingTime: Date.now() - startTime
       };
     }
