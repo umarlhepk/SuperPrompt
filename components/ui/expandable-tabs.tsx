@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useOnClickOutside } from "usehooks-ts";
 import { cn } from "../../lib/utils";
 import { LucideIcon } from "lucide-react";
@@ -41,11 +41,7 @@ const buttonVariants = {
   }),
 };
 
-const spanVariants = {
-  initial: { width: 0, opacity: 0 },
-  animate: { width: "auto", opacity: 1 },
-  exit: { width: 0, opacity: 0 },
-};
+
 
 const transition = { delay: 0.1, type: "spring", bounce: 0, duration: 0.6 };
 
@@ -59,7 +55,7 @@ export function ExpandableTabs({
   const [selected, setSelected] = React.useState<number | null>(defaultSelected);
   const outsideClickRef = React.useRef<HTMLDivElement>(null);
 
-  useOnClickOutside(outsideClickRef, () => {
+  useOnClickOutside(outsideClickRef as any, () => {
     setSelected(null);
     onChange?.(null);
   });
@@ -104,20 +100,9 @@ export function ExpandableTabs({
             )}
           >
             <Icon size={20} />
-            <AnimatePresence initial={false}>
-              {selected === index && (
-                <motion.span
-                  variants={spanVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  transition={transition}
-                  className="overflow-hidden"
-                >
-                  {tab.title}
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <span className="ml-2">
+              {tab.title}
+            </span>
           </motion.button>
         );
       })}

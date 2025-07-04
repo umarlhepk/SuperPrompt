@@ -4,13 +4,12 @@ import { Button } from "./button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { motion, AnimatePresence } from "framer-motion";
 import { DashboardTab } from "./dashboard-tab";
-import { PersonasTab } from "./personas-tab";
+
 import { IntegrationsTab } from "./integrations-tab";
 import { SettingsTab } from "./settings-tab";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard" },
-  { id: "personas", label: "Personas" },
   { id: "integrations", label: "Integrations" },
   { id: "settings", label: "Settings" },
 ];
@@ -77,9 +76,6 @@ export function PopupLayout() {
           >
             <TabsContent value="dashboard" className="m-0 p-4">
               <DashboardTab />
-            </TabsContent>
-            <TabsContent value="personas" className="m-0 p-4">
-              <PersonasTab />
             </TabsContent>
             <TabsContent value="integrations" className="m-0 p-4">
               <IntegrationsTab />

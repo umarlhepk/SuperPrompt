@@ -60,7 +60,7 @@ import { DashboardTab as MacPawDashboardTab } from "../../components/ui/dashboar
 import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStore";
 import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
-import { PersonasTab } from "../../components/ui/personas-tab";
+
 import { ShineBorder } from "../../components/ui/shine-border";
 import { NotificationCenter } from "../../components/ui/notification";
 
@@ -81,7 +81,6 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "personas", title: "Templates", icon: Zap },
   { id: "integrations", title: "Integrations", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
@@ -945,14 +944,6 @@ const App = () => {
             >
               {activeTab === "dashboard" && (
                 <MacPawDashboardTab />
-              )}
-
-              {activeTab === "personas" && (
-                <div className="space-y-6">
-                  <motion.div {...fadeInUp}>
-                    <PersonasTab />
-                  </motion.div>
-                </div>
               )}
 
               {activeTab === "integrations" && (
