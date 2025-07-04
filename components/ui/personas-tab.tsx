@@ -150,7 +150,7 @@ export function PersonasTab() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
         >
-          <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
               Active
@@ -242,10 +242,10 @@ export function PersonasTab() {
             <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
               {allTemplates.length} available
             </span>
-          </div>
+      </div>
 
           {/* Template Grid - Fitts's Law: 2 columns layout */}
-          <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3">
             {/* Create New Template Card - Prime position for Fitts's Law */}
             <motion.div
               className="col-span-2"
@@ -277,7 +277,7 @@ export function PersonasTab() {
                   >
                     <Plus className="w-4 h-4 text-white" />
                   </motion.div>
-                </div>
+                  </div>
               </Card>
             </motion.div>
 
@@ -362,10 +362,10 @@ export function PersonasTab() {
                                   >
                                     <Trash2 className="w-3 h-3 text-red-600" />
                                   </motion.button>
-                                )}
-                              </div>
-                            </div>
-                            
+              )}
+            </div>
+      </div>
+
                             <div className="space-y-1">
                               <h3 className={cn(
                                 "font-semibold text-sm truncate",
@@ -376,9 +376,9 @@ export function PersonasTab() {
                               <p className="text-xs text-muted-foreground line-clamp-2">
                                 {fullPrompt?.slice(0, 40)}...
                               </p>
-                            </div>
-                          </div>
-                        </Card>
+            </div>
+          </div>
+        </Card>
                       </TooltipTrigger>
                       <TooltipContent 
                         className="max-w-xs p-3 bg-popover border border-border shadow-lg"
@@ -389,7 +389,7 @@ export function PersonasTab() {
                           <p className="text-xs text-muted-foreground leading-relaxed">
                             {fullPrompt || "No description available"}
                           </p>
-                        </div>
+                </div>
                       </TooltipContent>
                     </Tooltip>
                   </motion.div>
@@ -398,7 +398,7 @@ export function PersonasTab() {
             </AnimatePresence>
           </div>
         </motion.div>
-      </div>
+          </div>
     </TooltipProvider>
   );
 }

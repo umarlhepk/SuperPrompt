@@ -93,21 +93,84 @@ export class AuthManager {
       console.log('🔍 Checking for existing session...');
       const existingSession = await StorageManager.getAuthSession();
       if (existingSession) {
-        console.log('✅ Found existing session, user authenticated');
-        console.log('👤 Existing user:', { 
-          email: existingSession.user.email, 
-          name: existingSession.user.full_name 
-        });
-        this.setState({
-          user: existingSession.user,
-          isAuthenticated: true,
-          isLoading: false
-        });
-        
-        this.emitEvent({
-          type: 'SIGNED_IN',
-          session: existingSession
-        });
+        // Verify session is still valid by asking background script
+        try {
+          const response = await new Promise<any>((resolve, reject) => {
+            chrome.runtime.sendMessage({ type: 'SUPABASE_GET_SESSION' }, (resp) => {
+              if (chrome.runtime.lastError) {
+                reject(new Error(chrome.runtime.lastError.message));
+              } else {
+                resolve(resp);
+              }
+            });
+          });
+
+          if (response?.success && response?.session) {
+            console.log('✅ Found valid existing session, user authenticated');
+            console.log('👤 Existing user:', { 
+              email: response.session.user.email, 
+              name: response.session.user.full_name 
+            });
+            this.setState({
+              user: response.session.user,
+              isAuthenticated: true,
+              isLoading: false
+            });
+            
+            this.emitEvent({
+              type: 'SIGNED_IN',
+              session: response.session
+            });
+          } else {
+            console.log('⚠️ Stored session invalid, clearing...');
+            await StorageManager.clearAuthSession();
+            this.setState({
+              user: null,
+              isAuthenticated: false,
+              isLoading: false
+            });
+          }
+        } catch (error) {
+          console.warn('⚠️ Failed to verify session, attempting recovery:', error);
+          
+          // Try to recover session from local storage before giving up
+          try {
+            const recovery = await new Promise<any>((resolve, reject) => {
+              chrome.runtime.sendMessage({ type: 'RECOVER_SESSION' }, (resp) => {
+                if (chrome.runtime.lastError) {
+                  reject(new Error(chrome.runtime.lastError.message));
+                } else {
+                  resolve(resp);
+                }
+              });
+            });
+            
+            if (recovery?.success && recovery?.session) {
+              console.log('✅ Session recovery successful');
+              this.setState({
+                user: recovery.session.user,
+                isAuthenticated: true,
+                isLoading: false
+              });
+              
+              this.emitEvent({
+                type: 'SIGNED_IN',
+                session: recovery.session
+              });
+              return; // Exit early on successful recovery
+            }
+          } catch (recoveryError) {
+            console.warn('⚠️ Session recovery also failed:', recoveryError);
+          }
+          
+          // If all recovery attempts fail, clear session
+          await StorageManager.clearAuthSession();
+          this.setState({
+            user: null,
+            isAuthenticated: false,
+            isLoading: false
+          });
+        }
       } else {
         console.log('📝 No existing session found');
         this.setState({

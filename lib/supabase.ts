@@ -24,6 +24,12 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
     persistSession: false,
     autoRefreshToken: true,
     detectSessionInUrl: true
+  },
+  // Global options for resilience
+  global: {
+    headers: {
+      'x-client-info': 'supabase-chrome-extension'
+    }
   }
 });
 

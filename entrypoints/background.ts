@@ -220,6 +220,12 @@ export default defineBackground(() => {
       handleSupabaseSignOut(sendResponse);
       return true;
     }
+    
+    // Handle session recovery
+    else if (message.type === 'RECOVER_SESSION') {
+      handleSessionRecovery(sendResponse);
+      return true;
+    }
   });
   
   // Handle platform status check
@@ -312,14 +318,51 @@ export default defineBackground(() => {
         }
       });
 
-      // Set up automatic token refresh check every 2 minutes
+      // Set up automatic token refresh check every 60 seconds (more frequent)
       const refreshInterval = setInterval(async () => {
         try {
           const stored = await StorageManager.getAuthSession();
+          const { data: { session: supaSession } } = await supabase.auth.getSession();
+          
+          // Check for session desync first
+          if (stored && !supaSession) {
+            console.warn('⚠️ Storage has session but Supabase doesn\'t - attempting restoration...');
+            try {
+              await supabase.auth.setSession({
+                access_token: stored.accessToken,
+                refresh_token: stored.refreshToken || ''
+              });
+              console.log('✅ Restored Supabase session from storage');
+            } catch (restoreError) {
+              console.error('❌ Failed to restore session, clearing storage:', restoreError);
+              await StorageManager.clearAuthSession();
+            }
+          } else if (!stored && supaSession) {
+            console.warn('⚠️ Supabase has session but storage doesn\'t - syncing...');
+            const newSession = {
+              user: {
+                id: supaSession.user.id,
+                customer_id: '',
+                email: supaSession.user.email || '',
+                full_name: supaSession.user.user_metadata?.full_name || supaSession.user.email || '',
+                avatar_url: supaSession.user.user_metadata?.avatar_url || null,
+                google_id: supaSession.user.id,
+                created_at: supaSession.user.created_at,
+                updated_at: new Date().toISOString()
+              },
+              accessToken: supaSession.access_token,
+              refreshToken: supaSession.refresh_token,
+              expiresAt: (supaSession.expires_at || 0) * 1000
+            } as any;
+            await StorageManager.setAuthSession(newSession);
+            console.log('✅ Synced session from Supabase to storage');
+          }
+          
+          // Now check for token refresh needs
           if (stored && stored.expiresAt) {
             const timeUntilExpiry = stored.expiresAt - Date.now();
-            // Refresh if expiring within 10 minutes
-            if (timeUntilExpiry < 10 * 60 * 1000 && timeUntilExpiry > 0) {
+            // Refresh if expiring within 15 minutes (increased buffer)
+            if (timeUntilExpiry < 15 * 60 * 1000 && timeUntilExpiry > 0) {
               console.log('🔄 Token expiring in', Math.round(timeUntilExpiry / 60000), 'minutes, refreshing...');
               
               const { data, error } = await supabase.auth.refreshSession(
@@ -328,24 +371,55 @@ export default defineBackground(() => {
               
               if (error) {
                 console.error('❌ Token refresh failed:', error);
-                // If refresh fails, try to get a new session
-                const currentSession = await supabase.auth.getSession();
-                if (!currentSession.data.session) {
-                  console.log('🚪 No valid session, user will need to re-login');
-                  await StorageManager.clearAuthSession();
+                // Try alternative refresh method
+                try {
+                  const fallbackRefresh = await supabase.auth.refreshSession();
+                  if (fallbackRefresh.data.session) {
+                    console.log('✅ Fallback token refresh succeeded');
+                  } else {
+                    throw new Error('Fallback refresh also failed');
+                  }
+                } catch (fallbackError) {
+                  console.error('❌ Fallback refresh failed, checking current session:', fallbackError);
+                  const currentSession = await supabase.auth.getSession();
+                  if (!currentSession.data.session) {
+                    console.log('🚪 No valid session available, clearing storage');
+                    await StorageManager.clearAuthSession();
+                  }
                 }
               } else {
                 console.log('✅ Token refreshed successfully, new expiry:', new Date(data.session?.expires_at! * 1000));
+                // Update storage with new tokens
+                const updatedSession = {
+                  ...stored,
+                  accessToken: data.session!.access_token,
+                  refreshToken: data.session!.refresh_token,
+                  expiresAt: (data.session!.expires_at || 0) * 1000
+                };
+                await StorageManager.setAuthSession(updatedSession);
               }
             } else if (timeUntilExpiry <= 0) {
-              console.log('⏰ Token already expired, clearing session');
-              await StorageManager.clearAuthSession();
+              console.log('⏰ Token already expired, attempting refresh...');
+              try {
+                const { data, error } = await supabase.auth.refreshSession(
+                  stored.refreshToken ? { refresh_token: stored.refreshToken } : undefined
+                );
+                if (error || !data.session) {
+                  console.log('🚪 Unable to refresh expired token, clearing session');
+                  await StorageManager.clearAuthSession();
+                } else {
+                  console.log('✅ Successfully refreshed expired token');
+                }
+              } catch (error) {
+                console.log('🚪 Failed to refresh expired token, clearing session');
+                await StorageManager.clearAuthSession();
+              }
             }
           }
         } catch (error) {
           console.error('❌ Auto-refresh check failed:', error);
         }
-      }, 2 * 60 * 1000); // Every 2 minutes
+      }, 60 * 1000); // Every 60 seconds (increased frequency)
 
       // Clear interval on service worker shutdown
       self.addEventListener('beforeunload', () => clearInterval(refreshInterval));
@@ -462,11 +536,52 @@ export default defineBackground(() => {
   }
 
   async function handleSupabaseGetSession(sendResponse: (resp: any) => void) {
-    const session = await StorageManager.getAuthSession();
-    if (session) {
-      sendResponse({ success: true, session });
-    } else {
-      sendResponse({ success: false, error: 'No active session' });
+    try {
+      // First check Supabase client session
+      const { data: { session: supaSession }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.error('❌ Error getting Supabase session:', error);
+        await StorageManager.clearAuthSession();
+        sendResponse({ success: false, error: error.message });
+        return;
+      }
+      
+      if (supaSession) {
+        // Supabase has valid session, sync with storage
+        const stored = await StorageManager.getAuthSession();
+        if (stored) {
+          // Return stored session (has customer info)
+          sendResponse({ success: true, session: stored });
+        } else {
+          // Rebuild session object from Supabase session
+          const sessionObj = {
+            user: {
+              id: supaSession.user.id,
+              customer_id: '', // Will be filled by ensureCustomerRecord if needed
+              email: supaSession.user.email || '',
+              full_name: supaSession.user.user_metadata?.full_name || supaSession.user.email || '',
+              avatar_url: supaSession.user.user_metadata?.avatar_url || null,
+              google_id: supaSession.user.id,
+              created_at: supaSession.user.created_at,
+              updated_at: new Date().toISOString()
+            },
+            accessToken: supaSession.access_token,
+            refreshToken: supaSession.refresh_token,
+            expiresAt: (supaSession.expires_at || 0) * 1000
+          } as any;
+          
+          await StorageManager.setAuthSession(sessionObj);
+          sendResponse({ success: true, session: sessionObj });
+        }
+      } else {
+        // No Supabase session, clear storage
+        await StorageManager.clearAuthSession();
+        sendResponse({ success: false, error: 'No active session' });
+      }
+    } catch (err: any) {
+      console.error('❌ Get session failed:', err);
+      sendResponse({ success: false, error: err?.message || 'Failed to get session' });
     }
   }
 
@@ -477,6 +592,91 @@ export default defineBackground(() => {
       sendResponse({ success: true });
     } catch (err: any) {
       sendResponse({ success: false, error: err?.message || 'Sign out failed' });
+    }
+  }
+
+  async function handleSessionRecovery(sendResponse: (resp: any) => void) {
+    try {
+      console.log('🔄 Attempting session recovery...');
+      
+      // Try multiple recovery strategies
+      let recovered = false;
+      let session = null;
+      
+      // Strategy 1: Check if Supabase client has a session we missed
+      const { data: { session: supaSession } } = await supabase.auth.getSession();
+      if (supaSession) {
+        console.log('✅ Found active Supabase session, rebuilding...');
+        session = {
+          user: {
+            id: supaSession.user.id,
+            customer_id: '',
+            email: supaSession.user.email || '',
+            full_name: supaSession.user.user_metadata?.full_name || supaSession.user.email || '',
+            avatar_url: supaSession.user.user_metadata?.avatar_url || null,
+            google_id: supaSession.user.id,
+            created_at: supaSession.user.created_at,
+            updated_at: new Date().toISOString()
+          },
+          accessToken: supaSession.access_token,
+          refreshToken: supaSession.refresh_token,
+          expiresAt: (supaSession.expires_at || 0) * 1000
+        };
+        
+        await StorageManager.setAuthSession(session);
+        recovered = true;
+      }
+      
+      // Strategy 2: Try refresh if we have tokens in Chrome storage
+      if (!recovered) {
+        const chromeData = await new Promise<any>((resolve) => {
+          chrome.storage.local.get('auth_session', resolve);
+        });
+        
+        if (chromeData.auth_session?.refreshToken) {
+          console.log('🔄 Found refresh token, attempting refresh...');
+          try {
+            const { data, error } = await supabase.auth.refreshSession({
+              refresh_token: chromeData.auth_session.refreshToken
+            });
+            
+            if (!error && data.session) {
+              console.log('✅ Session refresh successful');
+              session = {
+                user: {
+                  id: data.session.user.id,
+                  customer_id: chromeData.auth_session.user?.customer_id || '',
+                  email: data.session.user.email || '',
+                  full_name: data.session.user.user_metadata?.full_name || data.session.user.email || '',
+                  avatar_url: data.session.user.user_metadata?.avatar_url || null,
+                  google_id: data.session.user.id,
+                  created_at: data.session.user.created_at,
+                  updated_at: new Date().toISOString()
+                },
+                accessToken: data.session.access_token,
+                refreshToken: data.session.refresh_token,
+                expiresAt: (data.session.expires_at || 0) * 1000
+              };
+              
+              await StorageManager.setAuthSession(session);
+              recovered = true;
+            }
+          } catch (refreshError) {
+            console.error('❌ Refresh during recovery failed:', refreshError);
+          }
+        }
+      }
+      
+      if (recovered && session) {
+        sendResponse({ success: true, session });
+      } else {
+        console.log('❌ No recovery strategies succeeded');
+        sendResponse({ success: false, error: 'No valid session found for recovery' });
+      }
+      
+    } catch (err: any) {
+      console.error('❌ Session recovery failed:', err);
+      sendResponse({ success: false, error: err?.message || 'Recovery failed' });
     }
   }
 

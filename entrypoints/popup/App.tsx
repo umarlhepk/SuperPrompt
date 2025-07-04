@@ -892,6 +892,19 @@ const App = () => {
     OAuthTest.testConfiguration();
     OAuthTest.testChromeIdentity();
 
+    // Load auth debugger in development
+    if (import.meta.env.DEV) {
+      import('../../lib/auth-debug').then(({ AuthDebugger }) => {
+        // Make it globally available for debugging
+        (window as any).AuthDebugger = AuthDebugger;
+        console.log('🔧 AuthDebugger loaded. Available commands:');
+        console.log('  AuthDebugger.diagnoseAutoLogout() - Full diagnostic');
+        console.log('  AuthDebugger.startMonitoring() - Start continuous monitoring');
+        console.log('  AuthDebugger.stopMonitoring() - Stop monitoring');
+        console.log('  AuthDebugger.testTokenRefresh() - Test token refresh');
+      });
+    }
+
     // Sync subscription when authenticated
     if (isAuthenticated && user) {
       SubscriptionService.syncForUser(user.id).catch(console.error);
