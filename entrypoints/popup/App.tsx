@@ -81,7 +81,7 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "integrations", title: "Apps", icon: Layers },
+  { id: "integrations", title: "Connect", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
 
