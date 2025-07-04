@@ -81,7 +81,7 @@ const springScale = {
 // Tab definitions
 const TABS = [
   { id: "dashboard", title: "Dashboard", icon: Home },
-  { id: "integrations", title: "Integrations", icon: Layers },
+  { id: "integrations", title: "Apps", icon: Layers },
   { id: "settings", title: "Settings", icon: Settings },
 ];
 
@@ -927,11 +927,12 @@ const App = () => {
       {isAuthenticated ? (
         <>
           {/* Navigation */}
-          <div className="flex justify-center px-6 py-3">
+          <div className="flex justify-center px-3 py-3">
             <ExpandableTabs 
               tabs={TABS} 
               onChange={handleTabChange}
               defaultSelected={activeTabIndex}
+              className="w-full max-w-[320px]"
             />
           </div>
 

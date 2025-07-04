@@ -73,7 +73,7 @@ export function ExpandableTabs({
     <div
       ref={outsideClickRef}
       className={cn(
-        "inline-flex mx-auto items-center gap-2 rounded-2xl border bg-background p-1 shadow-sm",
+        "flex mx-auto items-center gap-1 rounded-2xl border bg-background p-1 shadow-sm max-w-full overflow-hidden",
         className
       )}
     >
@@ -93,14 +93,14 @@ export function ExpandableTabs({
             onClick={() => handleSelect(index)}
             transition={transition}
             className={cn(
-              "relative flex items-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-300",
+              "relative flex items-center rounded-xl px-2 py-2 text-xs font-medium transition-colors duration-300 flex-1 justify-center min-w-0",
               selected === index
                 ? cn("bg-muted", activeColor)
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
-            <Icon size={20} />
-            <span className="ml-2">
+            <Icon size={16} />
+            <span className="ml-1 truncate">
               {tab.title}
             </span>
           </motion.button>
