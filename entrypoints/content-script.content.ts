@@ -326,6 +326,10 @@ export default defineContentScript({
         // Store the target element
         currentTargetElement = detectionResult.element;
 
+        // Step 1.5: Apply shimmer effect to the detected text
+        console.log('✨ Step 1.5: Applying shimmer animation to text...');
+        await ModernTriggerUI.applyTextShimmer(detectionResult.element);
+
         // Step 2: Persona-aware prompt refinement
         console.log('🎭 Step 2: Refining prompt with AI...');
         const refinementResult = await refineWithGlobalTrigger(detectionResult.text);
@@ -353,6 +357,9 @@ export default defineContentScript({
           throw new Error(insertionResult.error || 'Text insertion failed');
         }
 
+        // Stop shimmer effect after successful text insertion
+        ModernTriggerUI.stopTextShimmer(detectionResult.element);
+
         console.log('✅ Refined prompt inserted successfully:', {
           framework: insertionResult.framework,
           method: insertionResult.method
@@ -369,6 +376,12 @@ export default defineContentScript({
 
       } catch (error) {
         console.error('❌ Prompt refinement process failed:', error);
+        
+        // Stop shimmer effect if it's still running
+        if (currentTargetElement) {
+          ModernTriggerUI.stopTextShimmer(currentTargetElement);
+        }
+        
         ModernTriggerUI.showErrorState(triggerContainer, error instanceof Error ? error.message : 'Unknown error');
       } finally {
         isProcessing = false;

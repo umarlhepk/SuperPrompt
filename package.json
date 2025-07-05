@@ -46,6 +46,7 @@
     "immer": "^10.1.1",
     "lucide-react": "^0.475.0",
     "motion": "^12.4.7",
+    "motion-primitives": "^0.1.0",
     "ofetch": "^1.4.1",
     "portkey-ai": "^1.7.4",
     "react": "^19.0.0",

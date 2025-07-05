@@ -308,6 +308,80 @@ export class ModernTriggerUI {
 
       /* No custom tooltips - using native browser tooltips only */
 
+      /* Motion-Primitives Text Shimmer Basic Implementation */
+      .superprompt-text-shimmer-motion {
+        position: relative;
+        display: inline-block;
+        background-size: 200% 100%, auto;
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent !important;
+        background-repeat: no-repeat;
+        --base-color: #a1a1aa;
+        --base-gradient-color: #3b82f6;
+        --spread: 40px;
+        background-image: 
+          linear-gradient(90deg, transparent calc(50% - var(--spread)), var(--base-gradient-color), transparent calc(50% + var(--spread))),
+          linear-gradient(var(--base-color), var(--base-color));
+        animation: motion-shimmer-sweep 2s linear infinite;
+      }
+
+      /* Dark mode support for motion shimmer */
+      .dark .superprompt-text-shimmer-motion {
+        --base-color: #71717a;
+        --base-gradient-color: #ffffff;
+      }
+
+      @keyframes motion-shimmer-sweep {
+        0% {
+          background-position: 200% 0, 0 0;
+        }
+        100% {
+          background-position: -200% 0, 0 0;
+        }
+      }
+
+      /* Motion-Primitives Text Shimmer Basic - Fallback for unsupported browsers */
+      .superprompt-text-shimmer-fallback {
+        position: relative;
+        overflow: hidden;
+        animation: fallback-shimmer 2s linear infinite;
+      }
+
+      .superprompt-text-shimmer-fallback::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(59, 130, 246, 0.6),
+          transparent
+        );
+        animation: shimmer-sweep 2s linear infinite;
+      }
+
+      @keyframes shimmer-sweep {
+        0% {
+          left: -100%;
+        }
+        100% {
+          left: 100%;
+        }
+      }
+
+      @keyframes fallback-shimmer {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
+
       /* Mobile optimizations for prompt engineering */
       @media (max-width: 768px) {
         .superprompt-trigger-container {
@@ -476,6 +550,112 @@ export class ModernTriggerUI {
       trigger.style.backgroundColor = '';
       trigger.style.borderColor = '';
     }, 500);
+  }
+
+  /**
+   * Apply shimmer effect to text inside target element
+   */
+  static applyTextShimmer(targetElement: Element): Promise<void> {
+    return new Promise((resolve) => {
+      console.log('✨ Applying motion-primitives text shimmer effect...');
+      
+      if (!targetElement) {
+        console.warn('⚠️ No target element for shimmer effect');
+        resolve();
+        return;
+      }
+
+      // Store original styles to restore later
+      const originalColor = (targetElement as HTMLElement).style.color;
+      const originalBackground = (targetElement as HTMLElement).style.background;
+      const originalBackgroundImage = (targetElement as HTMLElement).style.backgroundImage;
+      const originalBackgroundClip = (targetElement as HTMLElement).style.backgroundClip;
+      const originalWebkitBackgroundClip = (targetElement as HTMLElement).style.webkitBackgroundClip;
+
+      // Store original styles for later restoration
+      (targetElement as any).__superprompt_original_styles = {
+        color: originalColor,
+        background: originalBackground,
+        backgroundImage: originalBackgroundImage,
+        backgroundClip: originalBackgroundClip,
+        webkitBackgroundClip: originalWebkitBackgroundClip
+      };
+
+      // Get text content to calculate dynamic spread
+      const textContent = targetElement.textContent || '';
+      const dynamicSpread = Math.max(20, textContent.length * 2); // Motion-primitives approach: length * spread
+
+      // Check if browser supports background-clip: text
+      const supportsBackgroundClip = CSS.supports('background-clip', 'text') || 
+                                   CSS.supports('-webkit-background-clip', 'text');
+
+      try {
+        if (supportsBackgroundClip) {
+          // Apply motion-primitives shimmer effect (infinite repeat)
+          targetElement.classList.add('superprompt-text-shimmer-motion');
+          
+          // Set dynamic spread based on text length (motion-primitives approach)
+          (targetElement as HTMLElement).style.setProperty('--spread', `${dynamicSpread}px`);
+          
+          console.log(`✅ Applied motion-primitives shimmer effect with spread: ${dynamicSpread}px (repeating until stopped)`);
+        } else {
+          // Apply fallback shimmer effect (infinite repeat)
+          targetElement.classList.add('superprompt-text-shimmer-fallback');
+          console.log('✅ Applied fallback shimmer effect (repeating until stopped)');
+        }
+        
+        // Mark element as having active shimmer
+        (targetElement as any).__superprompt_shimmer_active = true;
+
+        // Resolve immediately - shimmer will continue until stopped
+        resolve();
+
+      } catch (error) {
+        console.error('❌ Error applying motion-primitives shimmer effect:', error);
+        resolve();
+      }
+    });
+  }
+
+  /**
+   * Stop shimmer effect and restore original styles
+   */
+  static stopTextShimmer(targetElement: Element): void {
+    if (!targetElement || !(targetElement as any).__superprompt_shimmer_active) {
+      return;
+    }
+
+    console.log('🛑 Stopping motion-primitives shimmer effect...');
+
+    try {
+      // Remove shimmer classes
+      targetElement.classList.remove(
+        'superprompt-text-shimmer-motion', 
+        'superprompt-text-shimmer-fallback'
+      );
+
+      // Restore original styles
+      const originalStyles = (targetElement as any).__superprompt_original_styles;
+      if (originalStyles) {
+        (targetElement as HTMLElement).style.color = originalStyles.color;
+        (targetElement as HTMLElement).style.background = originalStyles.background;
+        (targetElement as HTMLElement).style.backgroundImage = originalStyles.backgroundImage;
+        (targetElement as HTMLElement).style.backgroundClip = originalStyles.backgroundClip;
+        (targetElement as HTMLElement).style.webkitBackgroundClip = originalStyles.webkitBackgroundClip;
+      }
+
+      // Remove custom properties
+      (targetElement as HTMLElement).style.removeProperty('--spread');
+
+      // Clean up markers
+      delete (targetElement as any).__superprompt_shimmer_active;
+      delete (targetElement as any).__superprompt_original_styles;
+
+      console.log('✅ Motion-primitives shimmer effect stopped and styles restored');
+
+    } catch (error) {
+      console.error('❌ Error stopping shimmer effect:', error);
+    }
   }
 
   /**
