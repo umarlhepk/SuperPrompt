@@ -113,12 +113,6 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                     <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
                       <Check className="h-3 w-3 text-primary" />
                     </div>
-                    <span className="text-foreground font-medium">{plan.templateLimit} custom prompt templates</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
-                      <Check className="h-3 w-3 text-primary" />
-                    </div>
                     <span className="text-foreground font-medium">Priority support & updates</span>
                   </li>
                 </ul>
