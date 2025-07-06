@@ -1,20 +1,11 @@
 import { create } from 'zustand';
-
-// RigidUI-compatible notification interface
-export interface Notification {
-  id: string;
-  title: string;
-  description: string;
-  priority: 'low' | 'medium' | 'high';
-  isRead: boolean;
-  timestamp: Date;
-  category?: string;
-  actionUrl?: string;
-  actionLabel?: string;
-}
+import { NotificationService, Notification, CreateNotificationPayload, NotificationStats } from '../services/notification-service';
 
 interface NotificationStore {
   notifications: Notification[];
+  stats: NotificationStats | null;
+  loading: boolean;
+  error: string | null;
   
   // Core actions (RigidUI compatible)
   addNotification: (notification: Omit<Notification, 'id' | 'timestamp'>) => void;
@@ -24,15 +15,25 @@ interface NotificationStore {
   markAllAsRead: () => void;
   clearAll: () => void;
   
-  // RigidUI async action handlers
+  // Backend actions
   fetchNotifications: () => Promise<Notification[]>;
+  createNotification: (payload: CreateNotificationPayload) => Promise<Notification>;
   handleMarkAsRead: (id: string) => Promise<void>;
   handleMarkAllAsRead: () => Promise<void>;
   handleDeleteNotification: (id: string) => Promise<void>;
+  refreshStats: () => Promise<void>;
+  
+  // Real-time subscription
+  subscribeToRealtime: () => () => void;
+  unsubscribeFromRealtime: () => void;
   
   // Stats
   getUnreadCount: () => number;
   getUrgentCount: () => number;
+  
+  // Error handling
+  setError: (error: string | null) => void;
+  setLoading: (loading: boolean) => void;
   
   // Utility
   initializeWithMockData: () => void;
@@ -81,9 +82,15 @@ const getMockNotifications = (): Notification[] => [
   }
 ];
 
+let realtimeUnsubscribe: (() => void) | null = null;
+
 export const useNotificationStore = create<NotificationStore>((set, get) => ({
   notifications: [],
+  stats: null,
+  loading: false,
+  error: null,
   
+  // Local state actions
   addNotification: (notification) =>
     set((state) => ({
       notifications: [
@@ -127,37 +134,218 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
 
   clearAll: () => set({ notifications: [] }),
 
-  // RigidUI-compatible async handlers
+  // Backend actions
   fetchNotifications: async () => {
-    const { notifications } = get();
-    // If no notifications exist, return mock data
-    if (notifications.length === 0) {
+    const { setLoading, setError } = get();
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const notifications = await NotificationService.fetchNotifications();
+      set({ notifications });
+      
+      return notifications;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch notifications';
+      setError(errorMessage);
+      console.error('Error fetching notifications:', error);
+      
+      // Fallback to mock data if needed
       const mockData = getMockNotifications();
       set({ notifications: mockData });
       return mockData;
+    } finally {
+      setLoading(false);
     }
-    return notifications;
+  },
+
+  createNotification: async (payload: CreateNotificationPayload) => {
+    const { setError } = get();
+    try {
+      setError(null);
+      const notification = await NotificationService.createSystemNotification(payload);
+      
+      // Add to local state immediately for optimistic UI
+      set((state) => ({
+        notifications: [notification, ...state.notifications],
+      }));
+      
+      return notification;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create notification';
+      setError(errorMessage);
+      console.error('Error creating notification:', error);
+      throw error;
+    }
   },
 
   handleMarkAsRead: async (id: string) => {
-    const { markAsRead } = get();
-    markAsRead(id);
-    // Here you could add API call to sync with backend
-    console.log(`Marked notification ${id} as read`);
+    const { markAsRead, setError } = get();
+    try {
+      setError(null);
+      
+      // Optimistic update
+      markAsRead(id);
+      
+      // Sync with backend
+      await NotificationService.markAsRead(id);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to mark as read';
+      setError(errorMessage);
+      console.error('Error marking notification as read:', error);
+      
+      // Revert optimistic update on error
+      set((state) => ({
+        notifications: state.notifications.map((notification) =>
+          notification.id === id
+            ? { ...notification, isRead: false }
+            : notification
+        ),
+      }));
+    }
   },
 
   handleMarkAllAsRead: async () => {
-    const { markAllAsRead } = get();
-    markAllAsRead();
-    // Here you could add API call to sync with backend
-    console.log('Marked all notifications as read');
+    const { markAllAsRead, setError } = get();
+    try {
+      setError(null);
+      
+      // Store current state for potential rollback
+      const currentNotifications = get().notifications;
+      
+      // Optimistic update
+      markAllAsRead();
+      
+      // Sync with backend
+      await NotificationService.markAllAsRead();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to mark all as read';
+      setError(errorMessage);
+      console.error('Error marking all notifications as read:', error);
+      
+      // Revert on error - fetch fresh data
+      get().fetchNotifications();
+    }
   },
 
   handleDeleteNotification: async (id: string) => {
-    const { deleteNotification } = get();
-    deleteNotification(id);
-    // Here you could add API call to sync with backend
-    console.log(`Deleted notification ${id}`);
+    const { deleteNotification, setError } = get();
+    try {
+      setError(null);
+      
+      // Store the notification for potential rollback
+      const notification = get().notifications.find(n => n.id === id);
+      
+      // Optimistic delete
+      deleteNotification(id);
+      
+      // Sync with backend
+      await NotificationService.deleteNotification(id);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete notification';
+      setError(errorMessage);
+      console.error('Error deleting notification:', error);
+      
+      // Revert on error - fetch fresh data
+      get().fetchNotifications();
+    }
+  },
+
+  refreshStats: async () => {
+    const { setError } = get();
+    try {
+      setError(null);
+      const stats = await NotificationService.getStats();
+      set({ stats });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch stats';
+      setError(errorMessage);
+      console.error('Error fetching notification stats:', error);
+    }
+  },
+
+  // Real-time subscription management
+  subscribeToRealtime: () => {
+    const { updateNotification, addNotification, deleteNotification } = get();
+    
+    // Clean up existing subscription
+    if (realtimeUnsubscribe) {
+      realtimeUnsubscribe();
+    }
+    
+    // Subscribe to real-time updates
+    realtimeUnsubscribe = NotificationService.subscribeToNotifications((payload) => {
+      const { eventType, new: newNotification, old: oldNotification } = payload;
+      
+      switch (eventType) {
+        case 'INSERT':
+          if (newNotification) {
+            const notification: Notification = {
+              id: newNotification.id,
+              title: newNotification.title,
+              description: newNotification.description,
+              priority: newNotification.priority,
+              isRead: newNotification.is_read,
+              timestamp: new Date(newNotification.created_at),
+              category: newNotification.category || undefined,
+              actionUrl: newNotification.action_url || undefined,
+              actionLabel: newNotification.action_label || undefined,
+              metadata: newNotification.metadata || undefined,
+            };
+            
+            // Check if notification already exists to avoid duplicates
+            const exists = get().notifications.some(n => n.id === notification.id);
+            if (!exists) {
+              set((state) => ({
+                notifications: [notification, ...state.notifications],
+              }));
+            }
+          }
+          break;
+          
+        case 'UPDATE':
+          if (newNotification) {
+            const updatedNotification: Notification = {
+              id: newNotification.id,
+              title: newNotification.title,
+              description: newNotification.description,
+              priority: newNotification.priority,
+              isRead: newNotification.is_read,
+              timestamp: new Date(newNotification.created_at),
+              category: newNotification.category || undefined,
+              actionUrl: newNotification.action_url || undefined,
+              actionLabel: newNotification.action_label || undefined,
+              metadata: newNotification.metadata || undefined,
+            };
+            
+            set((state) => ({
+              notifications: state.notifications.map((notification) =>
+                notification.id === updatedNotification.id ? updatedNotification : notification
+              ),
+            }));
+          }
+          break;
+          
+        case 'DELETE':
+          if (oldNotification) {
+            deleteNotification(oldNotification.id);
+          }
+          break;
+      }
+      
+      // Refresh stats after any change
+      get().refreshStats();
+    });
+    
+    return realtimeUnsubscribe;
+  },
+
+  unsubscribeFromRealtime: () => {
+    if (realtimeUnsubscribe) {
+      realtimeUnsubscribe();
+      realtimeUnsubscribe = null;
+    }
+    NotificationService.unsubscribeFromNotifications();
   },
 
   getUnreadCount: () => {
@@ -171,6 +359,9 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       (n) => n.priority === 'high' && !n.isRead
     ).length;
   },
+
+  setError: (error: string | null) => set({ error }),
+  setLoading: (loading: boolean) => set({ loading }),
 
   initializeWithMockData: () => {
     set({ notifications: getMockNotifications() });
