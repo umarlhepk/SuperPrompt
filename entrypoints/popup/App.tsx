@@ -63,6 +63,7 @@ import { IntegrationsTab } from "../../components/ui/integrations-tab";
 
 import { ShineBorder } from "../../components/ui/shine-border";
 import { NotificationCenter } from "../../components/ui/notification";
+import { useNotificationStore } from "../../lib/store/useNotificationStore";
 
 // Animation variants
 const fadeInUp = {
@@ -93,6 +94,14 @@ const Header = () => {
   const barColor = percent < 60 ? "bg-green-600" : percent < 80 ? "bg-amber-500" : "bg-red-600";
 
   const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
+  const notificationStore = useNotificationStore();
+
+  // Initialize notifications with mock data if empty
+  useEffect(() => {
+    if (notificationStore.notifications.length === 0) {
+      notificationStore.initializeWithMockData();
+    }
+  }, []);
   
   return (
   <motion.div 
@@ -130,7 +139,25 @@ const Header = () => {
       </h1>
     </div>
     <div className="flex items-center gap-3">
-      <NotificationCenter />
+      <NotificationCenter 
+        variant="popover"
+        fetchNotifications={notificationStore.fetchNotifications}
+        onMarkAsRead={notificationStore.handleMarkAsRead}
+        onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
+        onDeleteNotification={notificationStore.handleDeleteNotification}
+        onNotificationClick={(notification) => {
+          console.log('Notification clicked:', notification);
+          // Handle notification click action here
+        }}
+        enableRealTimeUpdates={false}
+        showFilter={true}
+        showMarkAllRead={true}
+        maxHeight="h-80"
+        emptyState={{
+          title: "All caught up!",
+          description: "You have no new notifications."
+        }}
+      />
     </div>
   </motion.div>
 );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -12,114 +12,229 @@ import {
   CheckCircle2, 
   X, 
   Star,
-  Download,
-  Settings2
+  Trash2,
+  CheckCheck,
+  Filter
 } from "lucide-react";
+import { useNotificationStore } from "../../lib/store/useNotificationStore";
 
-// Simplified notification types for extension
-export type NotificationPriority = 'low' | 'medium' | 'high' | 'critical';
-export type NotificationCategory = 'system' | 'security' | 'billing' | 'feature';
-export type NotificationStatus = 'unread' | 'read' | 'starred';
-
-export interface NotificationItem {
+// Notification interface aligned with RigidUI patterns
+export interface Notification {
   id: string;
   title: string;
-  message: string;
-  category: NotificationCategory;
-  priority: NotificationPriority;
-  status: NotificationStatus;
+  description: string;
+  priority: 'low' | 'medium' | 'high';
+  isRead: boolean;
   timestamp: Date;
+  category?: string;
   actionUrl?: string;
   actionLabel?: string;
 }
 
-// Minimal mock data
-const mockNotifications: NotificationItem[] = [
-  {
-    id: 'notif_001',
-    title: 'Security Alert',
-    message: 'New login detected from Chrome on Windows',
-    category: 'security',
-    priority: 'high',
-    status: 'unread',
-    timestamp: new Date(Date.now() - 15 * 60 * 1000),
-    actionLabel: 'Review'
-  },
-  {
-    id: 'notif_002',
-    title: 'System Maintenance',
-    message: 'Scheduled maintenance Dec 15th, 2-4 AM PST',
-    category: 'system',
-    priority: 'medium',
-    status: 'unread',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000)
-  },
-  {
-    id: 'notif_003',
-    title: 'Usage Warning',
-    message: 'You\'ve used 85% of your monthly quota',
-    category: 'billing',
-    priority: 'high',
-    status: 'read',
-    timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
-    actionLabel: 'Upgrade'
-  },
-  {
-    id: 'notif_004',
-    title: 'New Feature',
-    message: 'Advanced Analytics dashboard is now available',
-    category: 'feature',
-    priority: 'low',
-    status: 'starred',
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000)
-  }
-];
-
-const CATEGORY_COLORS = {
-  system: 'bg-slate-500',
-  security: 'bg-red-500',
-  billing: 'bg-emerald-500',
-  feature: 'bg-violet-500'
+// Priority color mappings
+const PRIORITY_COLORS = {
+  low: 'bg-slate-500',
+  medium: 'bg-amber-500',
+  high: 'bg-red-500'
 };
 
-export function NotificationCenter() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(mockNotifications);
+// Default notification functions
+const defaultFetchNotifications = async (): Promise<Notification[]> => {
+  // Mock data for demonstration
+  return [
+    {
+      id: 'notif_001',
+      title: 'Security Alert',
+      description: 'New login detected from Chrome on Windows',
+      priority: 'high',
+      isRead: false,
+      timestamp: new Date(Date.now() - 15 * 60 * 1000),
+      category: 'security',
+      actionLabel: 'Review'
+    },
+    {
+      id: 'notif_002',
+      title: 'System Maintenance',
+      description: 'Scheduled maintenance Dec 15th, 2-4 AM PST',
+      priority: 'medium',
+      isRead: false,
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      category: 'system'
+    },
+    {
+      id: 'notif_003',
+      title: 'Usage Warning',
+      description: 'You\'ve used 85% of your monthly quota',
+      priority: 'high',
+      isRead: true,
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
+      category: 'billing',
+      actionLabel: 'Upgrade'
+    }
+  ];
+};
+
+const defaultMarkAsRead = async (id: string): Promise<void> => {
+  console.log(`Marking notification ${id} as read`);
+};
+
+const defaultMarkAllAsRead = async (): Promise<void> => {
+  console.log('Marking all notifications as read');
+};
+
+const defaultDeleteNotification = async (id: string): Promise<void> => {
+  console.log(`Deleting notification ${id}`);
+};
+
+interface NotificationCenterProps {
+  className?: string;
+  variant?: 'full' | 'popover';
+  notifications?: Notification[];
+  fetchNotifications?: () => Promise<Notification[]>;
+  onMarkAsRead?: (id: string) => Promise<void>;
+  onMarkAllAsRead?: () => Promise<void>;
+  onDeleteNotification?: (id: string) => Promise<void>;
+  onNotificationClick?: (notification: Notification) => void;
+  enableBrowserNotifications?: boolean;
+  maxHeight?: string;
+  showFilter?: boolean;
+  showMarkAllRead?: boolean;
+  enableRealTimeUpdates?: boolean;
+  updateInterval?: number;
+  emptyState?: {
+    title?: string;
+    description?: string;
+  };
+}
+
+export function NotificationCenter({
+  className = '',
+  variant = 'popover',
+  notifications: propNotifications,
+  fetchNotifications = defaultFetchNotifications,
+  onMarkAsRead = defaultMarkAsRead,
+  onMarkAllAsRead = defaultMarkAllAsRead,
+  onDeleteNotification = defaultDeleteNotification,
+  onNotificationClick,
+  enableBrowserNotifications = false,
+  maxHeight = 'h-96',
+  showFilter = true,
+  showMarkAllRead = true,
+  enableRealTimeUpdates = false,
+  updateInterval = 30000,
+  emptyState = {
+    title: "No notifications",
+    description: "New notifications will appear here."
+  }
+}: NotificationCenterProps) {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showUnreadOnly, setShowUnreadOnly] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Load notifications
+  useEffect(() => {
+    if (propNotifications) {
+      setNotifications(propNotifications);
+    } else {
+      loadNotifications();
+    }
+  }, [propNotifications]);
+
+  // Real-time updates
+  useEffect(() => {
+    if (enableRealTimeUpdates && !propNotifications) {
+      const interval = setInterval(loadNotifications, updateInterval);
+      return () => clearInterval(interval);
+    }
+  }, [enableRealTimeUpdates, updateInterval, propNotifications]);
+
+  // Browser notifications permission
+  useEffect(() => {
+    if (enableBrowserNotifications && 'Notification' in window) {
+      if (Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+  }, [enableBrowserNotifications]);
+
+  const loadNotifications = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchNotifications();
+      setNotifications(data);
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredNotifications = useMemo(() => {
-    if (!searchQuery) return notifications;
-    return notifications.filter(notification =>
-      notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      notification.message.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [notifications, searchQuery]);
+    let filtered = notifications;
+    
+    if (showUnreadOnly) {
+      filtered = filtered.filter(n => !n.isRead);
+    }
+    
+    if (searchQuery) {
+      filtered = filtered.filter(notification =>
+        notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        notification.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    return filtered.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  }, [notifications, searchQuery, showUnreadOnly]);
 
   const unreadCount = useMemo(() => 
-    notifications.filter(n => n.status === 'unread').length
+    notifications.filter(n => !n.isRead).length
   , [notifications]);
 
-  const markAsRead = useCallback((id: string) => {
-    setNotifications(prev => 
-      prev.map(notification => 
-        notification.id === id 
-          ? { ...notification, status: 'read' as NotificationStatus }
-          : notification
-      )
-    );
-  }, []);
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await onMarkAsRead(id);
+      setNotifications(prev => 
+        prev.map(notification => 
+          notification.id === id 
+            ? { ...notification, isRead: true }
+            : notification
+        )
+      );
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  };
 
-  const markAllAsRead = useCallback(() => {
-    setNotifications(prev => 
-      prev.map(notification => ({ ...notification, status: 'read' as NotificationStatus }))
-    );
-  }, []);
+  const handleMarkAllAsRead = async () => {
+    try {
+      await onMarkAllAsRead();
+      setNotifications(prev => 
+        prev.map(notification => ({ ...notification, isRead: true }))
+      );
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
+  };
 
-  const deleteNotification = useCallback((id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-  }, []);
+  const handleDeleteNotification = async (id: string) => {
+    try {
+      await onDeleteNotification(id);
+      setNotifications(prev => prev.filter(n => n.id !== id));
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
 
-  const formatTime = useCallback((date: Date) => {
+  const handleNotificationClick = (notification: Notification) => {
+    if (!notification.isRead) {
+      handleMarkAsRead(notification.id);
+    }
+    onNotificationClick?.(notification);
+  };
+
+  const formatTime = (date: Date) => {
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
@@ -130,8 +245,153 @@ export function NotificationCenter() {
     if (diffMinutes < 60) return `${diffMinutes}m`;
     if (diffHours < 24) return `${diffHours}h`;
     return `${diffDays}d`;
-  }, []);
+  };
 
+  if (variant === 'full') {
+    // Full variant implementation
+    return (
+      <div className={`w-full max-w-2xl ${className}`}>
+        <div className="bg-background border rounded-lg shadow-sm">
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b">
+            <div className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-muted-foreground" />
+              <h2 className="text-lg font-semibold">Notifications</h2>
+              {unreadCount > 0 && (
+                <Badge variant="secondary">{unreadCount} new</Badge>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-2">
+              {showFilter && (
+                <Button
+                  variant={showUnreadOnly ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowUnreadOnly(!showUnreadOnly)}
+                  className="text-xs"
+                >
+                  <Filter className="h-3 w-3 mr-1" />
+                  {showUnreadOnly ? 'All' : 'Unread'}
+                </Button>
+              )}
+              
+              {showMarkAllRead && unreadCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleMarkAllAsRead}
+                  className="text-xs"
+                >
+                  <CheckCheck className="h-3 w-3 mr-1" />
+                  Mark all read
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Search */}
+          {notifications.length > 0 && (
+            <div className="p-4 border-b">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search notifications..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Notifications List */}
+          <div className={`${maxHeight} overflow-y-auto`}>
+            {filteredNotifications.length === 0 ? (
+              <div className="py-12 text-center">
+                <Bell className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-muted-foreground mb-2">
+                  {emptyState.title}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {emptyState.description}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y">
+                {filteredNotifications.map((notification) => (
+                  <div
+                    key={notification.id}
+                    className={`p-4 hover:bg-muted/50 transition-colors cursor-pointer group ${
+                      !notification.isRead ? 'bg-muted/20' : ''
+                    }`}
+                    onClick={() => handleNotificationClick(notification)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-2 ${PRIORITY_COLORS[notification.priority]}`} />
+                      
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1">
+                            <h4 className={`text-sm font-medium ${!notification.isRead ? 'text-foreground' : 'text-muted-foreground'}`}>
+                              {notification.title}
+                            </h4>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {notification.description}
+                            </p>
+                            {notification.actionLabel && (
+                              <Button size="sm" variant="outline" className="mt-2 text-xs">
+                                {notification.actionLabel}
+                              </Button>
+                            )}
+                          </div>
+                          
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className="text-xs text-muted-foreground">
+                              {formatTime(notification.timestamp)}
+                            </span>
+                            
+                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {!notification.isRead && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleMarkAsRead(notification.id);
+                                  }}
+                                  className="h-6 w-6 p-0"
+                                >
+                                  <CheckCircle2 className="h-3 w-3" />
+                                </Button>
+                              )}
+                              
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteNotification(notification.id);
+                                }}
+                                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Popover variant implementation
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
@@ -151,32 +411,45 @@ export function NotificationCenter() {
       </PopoverTrigger>
       
       <PopoverContent 
-        className="w-72 p-0 shadow-xl border bg-background" 
+        className="w-80 p-0 shadow-xl border bg-background" 
         align="end"
         side="bottom"
         sideOffset={4}
       >
-        {/* Ultra-minimal Header */}
+        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <h3 className="font-semibold text-sm text-foreground">
             Notifications
           </h3>
           
-          {unreadCount > 0 && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              onClick={markAllAsRead}
-            >
-              Clear all
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {showFilter && notifications.length > 0 && (
+              <Button
+                variant={showUnreadOnly ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setShowUnreadOnly(!showUnreadOnly)}
+                className="h-6 px-2 text-xs"
+              >
+                {showUnreadOnly ? 'All' : 'Unread'}
+              </Button>
+            )}
+            
+            {showMarkAllRead && unreadCount > 0 && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                onClick={handleMarkAllAsRead}
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Minimal Search */}
+        {/* Search */}
         {notifications.length > 2 && (
-          <div className="px-4 pb-2">
+          <div className="px-4 py-2 border-b">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -189,105 +462,94 @@ export function NotificationCenter() {
           </div>
         )}
 
-        {/* Clean Notifications List */}
+        {/* Notifications List */}
         <div className="max-h-80 overflow-y-auto">
           {filteredNotifications.length === 0 ? (
             <div className="py-12 text-center">
               <Bell className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" />
+              <h4 className="text-sm font-medium text-muted-foreground mb-1">
+                {emptyState.title}
+              </h4>
               <p className="text-xs text-muted-foreground">
-                {searchQuery ? "No notifications found" : "You're all caught up"}
+                {emptyState.description}
               </p>
             </div>
           ) : (
-            <div>
-              {filteredNotifications.map((notification, index) => {
-                const isUnread = notification.status === 'unread';
-
-                return (
-                  <div
-                    key={notification.id}
-                    className={`px-4 py-3 hover:bg-muted/30 transition-all duration-200 group relative ${
-                      index !== filteredNotifications.length - 1 ? 'border-b border-border/50' : ''
-                    }`}
-                  >
-                    <div className="flex gap-3">
-                      {/* Minimal Status Indicator */}
-                      <div className="flex-shrink-0 pt-0.5">
-                        {isUnread ? (
-                          <div className={`w-2 h-2 rounded-full ${CATEGORY_COLORS[notification.category]}`} />
-                        ) : (
-                          <div className="w-2 h-2 rounded-full bg-muted-foreground/30" />
-                        )}
+            <div className="divide-y divide-border/50">
+              {filteredNotifications.map((notification) => (
+                <div
+                  key={notification.id}
+                  className={`px-4 py-3 hover:bg-muted/50 transition-all duration-200 cursor-pointer group relative ${
+                    !notification.isRead 
+                      ? 'bg-gradient-to-r from-muted/30 to-transparent border-l-2 border-l-primary' 
+                      : ''
+                  }`}
+                  onClick={() => handleNotificationClick(notification)}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-2 ${PRIORITY_COLORS[notification.priority]}`} />
+                    
+                    <div className="flex-1 min-w-0 pr-2">
+                      <div className="flex items-center justify-between mb-1">
+                        <h4 className={`text-xs font-medium line-clamp-1 ${
+                          !notification.isRead ? 'text-foreground' : 'text-muted-foreground'
+                        }`}>
+                          {notification.title}
+                        </h4>
+                        <span className="text-[10px] text-muted-foreground ml-2 flex-shrink-0">
+                          {formatTime(notification.timestamp)}
+                        </span>
                       </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className={`text-sm font-medium leading-tight ${
-                            isUnread 
-                              ? 'text-foreground' 
-                              : 'text-muted-foreground'
-                          }`}>
-                            {notification.title}
-                          </h4>
-                          
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            <span className="text-xs text-muted-foreground/70">
-                              {formatTime(notification.timestamp)}
-                            </span>
-                            
-                            {/* Minimal Actions */}
-                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center">
-                              {isUnread && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 w-6 p-0 hover:bg-green-500/20"
-                                  onClick={() => markAsRead(notification.id)}
-                                  title="Mark as read"
-                                >
-                                  <CheckCircle2 className="h-3 w-3 text-green-600" />
-                                </Button>
-                              )}
-                              
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 w-6 p-0 hover:bg-red-500/20"
-                                onClick={() => deleteNotification(notification.id)}
-                                title="Remove"
-                              >
-                                <X className="h-3 w-3 text-muted-foreground hover:text-red-500" />
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                          {notification.message}
-                        </p>
-
-                        {/* Minimal Action Button */}
-                        {notification.actionLabel && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-3 mt-2 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
-                            onClick={() => {
-                              if (notification.actionUrl) {
-                                window.open(notification.actionUrl, '_blank');
-                              }
-                              markAsRead(notification.id);
-                            }}
-                          >
-                            {notification.actionLabel}
-                          </Button>
-                        )}
-                      </div>
+                      
+                      <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+                        {notification.description}
+                      </p>
+                      
+                      {notification.actionLabel && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="mt-2 h-6 px-2 text-[10px] bg-background/50 hover:bg-background"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {notification.actionLabel}
+                        </Button>
+                      )}
                     </div>
                   </div>
-                );
-              })}
+                  
+                  {/* Action buttons on hover */}
+                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 bg-background/80 backdrop-blur-sm rounded p-1">
+                    {!notification.isRead && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMarkAsRead(notification.id);
+                        }}
+                        className="h-5 w-5 p-0 hover:bg-emerald-100 hover:text-emerald-600"
+                        title="Mark as read"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                    
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteNotification(notification.id);
+                      }}
+                      className="h-5 w-5 p-0 hover:bg-red-100 hover:text-red-600"
+                      title="Delete"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -296,5 +558,5 @@ export function NotificationCenter() {
   );
 }
 
-// Export for backward compatibility
+// Legacy export for backward compatibility
 export const NotificationPopover = NotificationCenter; 
