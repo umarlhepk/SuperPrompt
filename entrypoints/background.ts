@@ -463,6 +463,8 @@ export default defineBackground(() => {
     console.log('🌐 Launching Chrome web auth flow...');
 
     // Launch Chrome's web auth flow with Supabase's OAuth URL
+    console.log('🔗 OAuth URL:', oauthData.url);
+    
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
         { 
@@ -471,7 +473,11 @@ export default defineBackground(() => {
         },
         (responseUrl) => {
           if (chrome.runtime.lastError) {
-            console.error('❌ Chrome Identity Error:', chrome.runtime.lastError);
+            console.error('❌ Chrome Identity Error Details:', {
+              message: chrome.runtime.lastError.message,
+              error: chrome.runtime.lastError,
+              fullError: JSON.stringify(chrome.runtime.lastError)
+            });
             reject(new Error(chrome.runtime.lastError.message || 'OAuth flow failed'));
             return;
           }
@@ -479,7 +485,7 @@ export default defineBackground(() => {
             reject(new Error('No redirect URL received from Chrome'));
             return;
           }
-          console.log('✅ Got redirect URL from OAuth flow');
+          console.log('✅ Got redirect URL from OAuth flow:', responseUrl);
           resolve(responseUrl);
         }
       );
