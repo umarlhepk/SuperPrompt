@@ -431,7 +431,7 @@ export default defineBackground(() => {
   // ---------- Supabase OAuth helpers ----------
 
   async function performSupabaseGoogleOAuth() {
-    console.log('🔐 Starting Chrome Extension Native OAuth...');
+    console.log('🔐 Starting Supabase OAuth via Chrome Extension...');
     
     const manifest = chrome.runtime.getManifest() as any;
     
@@ -439,53 +439,77 @@ export default defineBackground(() => {
       throw new Error('OAuth2 not configured in manifest.json');
     }
 
-    console.log('📋 Using Chrome Identity API with manifest oauth2 config');
+    console.log('📋 Using Supabase OAuth with Chrome Identity');
 
-    // Step 1: Use Chrome's native getAuthToken for Chrome Extension OAuth clients
-    // This is the CORRECT way for "Chrome Extension" type OAuth clients
-    const accessToken: string = await new Promise((resolve, reject) => {
-      chrome.identity.getAuthToken({ interactive: true }, (token) => {
-        if (chrome.runtime.lastError) {
-          console.error('❌ getAuthToken error:', chrome.runtime.lastError);
-          reject(new Error(chrome.runtime.lastError.message));
-          return;
+    // Use Supabase's signInWithOAuth to generate the proper OAuth URL
+    const { data: oauthData, error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        skipBrowserRedirect: true, // We'll handle the redirect ourselves
+        redirectTo: `https://${chrome.runtime.id}.chromiumapp.org/oauth-callback.html`,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
         }
-        if (!token) {
-          reject(new Error('No access token received'));
-          return;
-        }
-        console.log('✅ Got access token from Chrome Identity API');
-        resolve(token);
-      });
-    });
-
-    // Step 2: Get user info from Google using the access token
-    console.log('🔍 Fetching user info from Google...');
-    const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-      headers: {
-        'Authorization': `Bearer ${accessToken}`
       }
     });
 
-    if (!userInfoResponse.ok) {
-      throw new Error(`Failed to fetch user info: ${userInfoResponse.statusText}`);
+    if (oauthError || !oauthData?.url) {
+      console.error('❌ Failed to get OAuth URL from Supabase:', oauthError);
+      throw oauthError || new Error('Failed to generate OAuth URL');
     }
 
-    const googleUser = await userInfoResponse.json();
-    console.log('✅ Got Google user info:', { email: googleUser.email });
+    console.log('✅ Got OAuth URL from Supabase');
+    console.log('🌐 Launching Chrome web auth flow...');
 
-    // Step 3: Sign in to Supabase using the access token
-    // Supabase can accept Google access tokens via signInWithIdToken
-    console.log('🔐 Signing in to Supabase with Google access token...');
-    
-    const { data, error: signInError } = await supabase.auth.signInWithIdToken({
-      provider: 'google',
-      token: accessToken, // Use access token instead of id_token
+    // Launch Chrome's web auth flow with Supabase's OAuth URL
+    const redirectUrl: string = await new Promise((resolve, reject) => {
+      chrome.identity.launchWebAuthFlow(
+        { 
+          url: oauthData.url, 
+          interactive: true 
+        },
+        (responseUrl) => {
+          if (chrome.runtime.lastError) {
+            console.error('❌ Chrome Identity Error:', chrome.runtime.lastError);
+            reject(new Error(chrome.runtime.lastError.message || 'OAuth flow failed'));
+            return;
+          }
+          if (!responseUrl) {
+            reject(new Error('No redirect URL received from Chrome'));
+            return;
+          }
+          console.log('✅ Got redirect URL from OAuth flow');
+          resolve(responseUrl);
+        }
+      );
     });
 
-    if (signInError || !data.session) {
-      console.error('❌ Supabase signInWithIdToken failed:', signInError);
-      throw signInError || new Error('Failed to sign in with access token');
+    // Extract the code or tokens from the redirect URL
+    console.log('🔍 Processing OAuth callback...');
+    const url = new URL(redirectUrl);
+    
+    // Check for error in callback
+    const error = url.searchParams.get('error');
+    if (error) {
+      const errorDesc = url.searchParams.get('error_description') || error;
+      throw new Error(`OAuth failed: ${errorDesc}`);
+    }
+
+    // Get the code from the callback
+    const code = url.searchParams.get('code');
+    if (!code) {
+      throw new Error('No authorization code received from OAuth callback');
+    }
+
+    console.log('✅ Got authorization code, exchanging for session...');
+
+    // Exchange code for session
+    const { data, error: sessionError } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (sessionError || !data.session) {
+      console.error('❌ Failed to exchange code for session:', sessionError);
+      throw sessionError || new Error('Failed to create session');
     }
 
     console.log('✅ Supabase session created');
