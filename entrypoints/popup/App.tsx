@@ -55,7 +55,7 @@ import { useAuth } from "../../lib/useAuth";
 import { AuthButton } from "../../components/ui/AuthButton";
 import { Toaster } from "../../components/ui/toaster";
 import { useSettingsStore } from "../../lib/store/useSettingsStore";
-import { OAuthTest } from '../../lib/oauth-test';
+import { OAuthTest } from '../../lib/auth-legacy/oauth-test';
 import { DashboardTab as MacPawDashboardTab } from "../../components/ui/dashboard-tab";
 import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStore";
 import { SubscriptionService } from "../../lib/services/subscription-service";
@@ -920,7 +920,7 @@ const App = () => {
 
     // Load auth debugger in development
     if (import.meta.env.DEV) {
-      import('../../lib/auth-debug').then(({ AuthDebugger }) => {
+      import('../../lib/auth-legacy/auth-debug').then(({ AuthDebugger }) => {
         // Make it globally available for debugging
         (window as any).AuthDebugger = AuthDebugger;
         console.log('🔧 AuthDebugger loaded. Available commands:');
