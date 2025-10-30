@@ -431,81 +431,61 @@ export default defineBackground(() => {
   // ---------- Supabase OAuth helpers ----------
 
   async function performSupabaseGoogleOAuth() {
-    console.log('🔐 Starting Google OAuth for Chrome Extension...');
+    console.log('🔐 Starting Chrome Extension Native OAuth...');
     
-    // Get manifest to access oauth2 configuration
     const manifest = chrome.runtime.getManifest() as any;
     
     if (!manifest.oauth2 || !manifest.oauth2.client_id) {
       throw new Error('OAuth2 not configured in manifest.json');
     }
 
-    const clientId = manifest.oauth2.client_id;
-    const extensionId = chrome.runtime.id;
+    console.log('📋 Using Chrome Identity API with manifest oauth2 config');
 
-    console.log('📋 OAuth Config:', {
-      clientId: clientId.substring(0, 20) + '...',
-      extensionId
-    });
-
-    // Build Google OAuth URL for Chrome Extension
-    // NOTE: DO NOT include redirect_uri parameter - Chrome handles it automatically
-    // Including redirect_uri makes Google treat this as a web flow, not an extension flow
-    const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
-    authUrl.searchParams.set('client_id', clientId);
-    authUrl.searchParams.set('response_type', 'id_token');
-    authUrl.searchParams.set('scope', manifest.oauth2.scopes.join(' '));
-    authUrl.searchParams.set('nonce', crypto.randomUUID());
-
-    console.log('🌐 Launching OAuth flow...');
-
-    // Launch Chrome identity flow
-    const redirectUrl: string = await new Promise((resolve, reject) => {
-      chrome.identity.launchWebAuthFlow(
-        { 
-          url: authUrl.href, 
-          interactive: true 
-        },
-        (responseUrl) => {
-          if (chrome.runtime.lastError) {
-            console.error('❌ Chrome Identity Error:', chrome.runtime.lastError);
-            reject(new Error(chrome.runtime.lastError.message));
-            return;
-          }
-          if (!responseUrl) {
-            reject(new Error('No redirect URL received from Chrome'));
-            return;
-          }
-          console.log('✅ Got redirect URL');
-          resolve(responseUrl);
+    // Step 1: Use Chrome's native getAuthToken for Chrome Extension OAuth clients
+    // This is the CORRECT way for "Chrome Extension" type OAuth clients
+    const accessToken: string = await new Promise((resolve, reject) => {
+      chrome.identity.getAuthToken({ interactive: true }, (token) => {
+        if (chrome.runtime.lastError) {
+          console.error('❌ getAuthToken error:', chrome.runtime.lastError);
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
         }
-      );
+        if (!token) {
+          reject(new Error('No access token received'));
+          return;
+        }
+        console.log('✅ Got access token from Chrome Identity API');
+        resolve(token);
+      });
     });
 
-    // Extract ID token from hash fragment
-    console.log('🔍 Extracting ID token...');
-    const url = new URL(redirectUrl);
-    const hashParams = new URLSearchParams(url.hash.substring(1)); // Remove '#'
-    const idToken = hashParams.get('id_token');
+    // Step 2: Get user info from Google using the access token
+    console.log('🔍 Fetching user info from Google...');
+    const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`
+      }
+    });
 
-    if (!idToken) {
-      const error = hashParams.get('error');
-      const errorDesc = hashParams.get('error_description');
-      console.error('❌ No ID token:', { error, errorDesc });
-      throw new Error(errorDesc || error || 'No ID token received from Google');
+    if (!userInfoResponse.ok) {
+      throw new Error(`Failed to fetch user info: ${userInfoResponse.statusText}`);
     }
 
-    console.log('✅ ID token received, exchanging with Supabase...');
+    const googleUser = await userInfoResponse.json();
+    console.log('✅ Got Google user info:', { email: googleUser.email });
 
-    // Exchange ID token for Supabase session
+    // Step 3: Sign in to Supabase using the access token
+    // Supabase can accept Google access tokens via signInWithIdToken
+    console.log('🔐 Signing in to Supabase with Google access token...');
+    
     const { data, error: signInError } = await supabase.auth.signInWithIdToken({
       provider: 'google',
-      token: idToken,
+      token: accessToken, // Use access token instead of id_token
     });
 
     if (signInError || !data.session) {
       console.error('❌ Supabase signInWithIdToken failed:', signInError);
-      throw signInError || new Error('Failed to sign in with ID token');
+      throw signInError || new Error('Failed to sign in with access token');
     }
 
     console.log('✅ Supabase session created');
