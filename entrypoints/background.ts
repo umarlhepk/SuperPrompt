@@ -431,70 +431,87 @@ export default defineBackground(() => {
   // ---------- Supabase OAuth helpers ----------
 
   async function performSupabaseGoogleOAuth() {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: chrome.identity.getRedirectURL(),
-        skipBrowserRedirect: true
-      }
-    });
-
-    if (error || !data?.url) {
-      throw error || new Error('No OAuth URL returned');
+    console.log('🔐 Starting Google OAuth for Chrome Extension...');
+    
+    // Get manifest to access oauth2 configuration
+    const manifest = chrome.runtime.getManifest() as any;
+    
+    if (!manifest.oauth2 || !manifest.oauth2.client_id) {
+      throw new Error('OAuth2 not configured in manifest.json');
     }
 
-    const authUrl = data.url;
+    const clientId = manifest.oauth2.client_id;
+    const extensionId = chrome.runtime.id;
 
+    console.log('📋 OAuth Config:', {
+      clientId: clientId.substring(0, 20) + '...',
+      extensionId
+    });
+
+    // Build Google OAuth URL for Chrome Extension
+    // NOTE: DO NOT include redirect_uri parameter - Chrome handles it automatically
+    // Including redirect_uri makes Google treat this as a web flow, not an extension flow
+    const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('response_type', 'id_token');
+    authUrl.searchParams.set('scope', manifest.oauth2.scopes.join(' '));
+    authUrl.searchParams.set('nonce', crypto.randomUUID());
+
+    console.log('🌐 Launching OAuth flow...');
+
+    // Launch Chrome identity flow
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
-        { url: authUrl, interactive: true },
+        { 
+          url: authUrl.href, 
+          interactive: true 
+        },
         (responseUrl) => {
           if (chrome.runtime.lastError) {
+            console.error('❌ Chrome Identity Error:', chrome.runtime.lastError);
             reject(new Error(chrome.runtime.lastError.message));
             return;
           }
           if (!responseUrl) {
-            reject(new Error('Empty redirect URL'));
+            reject(new Error('No redirect URL received from Chrome'));
             return;
           }
+          console.log('✅ Got redirect URL');
           resolve(responseUrl);
         }
       );
     });
 
-    const urlObj = new URL(redirectUrl);
+    // Extract ID token from hash fragment
+    console.log('🔍 Extracting ID token...');
+    const url = new URL(redirectUrl);
+    const hashParams = new URLSearchParams(url.hash.substring(1)); // Remove '#'
+    const idToken = hashParams.get('id_token');
 
-    let sessionRes;
-    if (urlObj.searchParams.has('code')) {
-      // PKCE flow → we got an auth code
-      const code = urlObj.searchParams.get('code')!;
-      const { data: exchange, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-      if (exErr || !exchange?.session) {
-        throw exErr || new Error('Failed to exchange code for session');
-      }
-      sessionRes = exchange;
-    } else if (redirectUrl.includes('#')) {
-      // Implicit flow – Supabase already returned tokens in hash fragment
-      const hash = redirectUrl.split('#')[1];
-      const params = new URLSearchParams(hash);
-      const access_token = params.get('access_token');
-      const refresh_token = params.get('refresh_token');
-      const errorDesc = params.get('error_description');
-      if (errorDesc) throw new Error(errorDesc);
-      if (!access_token) throw new Error('No access_token in redirect URL');
-
-      const { data, error } = await supabase.auth.setSession({
-        access_token,
-        refresh_token: refresh_token || ''
-      });
-      if (error || !data.session) throw error || new Error('Failed to set session');
-      sessionRes = data;
-    } else {
-      throw new Error('Unexpected redirect URL format');
+    if (!idToken) {
+      const error = hashParams.get('error');
+      const errorDesc = hashParams.get('error_description');
+      console.error('❌ No ID token:', { error, errorDesc });
+      throw new Error(errorDesc || error || 'No ID token received from Google');
     }
 
-    const { session: supaSession, user: supaUser } = sessionRes as any;
+    console.log('✅ ID token received, exchanging with Supabase...');
 
+    // Exchange ID token for Supabase session
+    const { data, error: signInError } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: idToken,
+    });
+
+    if (signInError || !data.session) {
+      console.error('❌ Supabase signInWithIdToken failed:', signInError);
+      throw signInError || new Error('Failed to sign in with ID token');
+    }
+
+    console.log('✅ Supabase session created');
+
+    const supaSession = data.session;
+    const supaUser = data.user;
     const user: SupabaseAuthUser = supaUser as SupabaseAuthUser;
 
     // Ensure customer record exists

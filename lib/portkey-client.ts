@@ -603,42 +603,98 @@ OUTPUT REQUIREMENTS:
   }
 }
 
-// Read environment variables
+// Read environment variables - OPTIONAL now (for backward compatibility only)
 const portkeyApiKey = import.meta.env.VITE_PORTKEY_API_KEY || '';
 const portkeyVirtualKey = import.meta.env.VITE_PORTKEY_VIRTUAL_KEY || 'gemini-f56a0f';
 const portkeyProjectName = import.meta.env.VITE_PORTKEY_PROJECT_NAME || 'APG test';
 
-// Create and export a singleton instance of the Portkey service
-export const portkeyService = new PortkeyService({
-  apiKey: portkeyApiKey,
-  virtualKey: portkeyVirtualKey,
-  projectName: portkeyProjectName,
-  debug: true // Set to false in production
-});
+// Create and export a singleton instance ONLY if API key is available
+// Otherwise, use the new secure client from portkey-secure-client.ts
+let portkeyService: PortkeyService | null = null;
+let portkeyClient: any = null;
 
-// Export the client for direct access if needed
-export const portkeyClient = portkeyService.getClient();
+if (portkeyApiKey) {
+  console.warn('⚠️ DEPRECATED: Using legacy Portkey client with client-side API key. Please migrate to portkey-secure-client.ts for production.');
+  portkeyService = new PortkeyService({
+    apiKey: portkeyApiKey,
+    virtualKey: portkeyVirtualKey,
+    projectName: portkeyProjectName,
+    debug: true
+  });
+  portkeyClient = portkeyService.getClient();
+} else {
+  console.info('ℹ️ No client-side Portkey API key found (this is good for security!). Use portkey-secure-client.ts for secure API access.');
+}
+
+export { portkeyService, portkeyClient };
 
 // Add debug utilities to the window object (development only)
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && portkeyService) {
   (window as any).__portkeyDebug = {
-    testConnection: () => portkeyService.testConnection(),
-    dumpConfig: () => portkeyService.dumpConfig(),
-    reconfigure: (config: Partial<PortkeyConfig>) => portkeyService.reconfigure(config),
+    testConnection: () => portkeyService?.testConnection(),
+    dumpConfig: () => portkeyService?.dumpConfig(),
+    reconfigure: (config: Partial<PortkeyConfig>) => portkeyService?.reconfigure(config),
     service: portkeyService
   };
 }
 
-// Export helper functions
-export const testConnection = () => portkeyService.testConnection();
-export const refinePrompt = (prompt: string, target: string) => portkeyService.refinePrompt(prompt, target);
-export const generatePersona = (prompt: string) => portkeyService.generatePersona(prompt);
-export const dumpConfig = () => portkeyService.dumpConfig(); 
+// Export helper functions (with null checks for new secure flow)
+export const testConnection = () => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    return Promise.resolve(false);
+  }
+  return portkeyService.testConnection();
+};
+
+export const refinePrompt = (prompt: string, target: string) => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    return Promise.resolve(prompt);
+  }
+  return portkeyService.refinePrompt(prompt, target);
+};
+
+export const generatePersona = (prompt: string) => {
+  if (!portkeyService) {
+    console.error('❌ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    throw new Error('Portkey service not available - use secure client');
+  }
+  return portkeyService.generatePersona(prompt);
+};
+
+export const dumpConfig = () => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized.');
+    return {};
+  }
+  return portkeyService.dumpConfig();
+};
 
 // New SuperPrompt Engine exports
-export const quickOptimizePrompt = (prompt: string) => portkeyService.quickOptimizePrompt(prompt);
-export const smartOptimizePrompt = (prompt: string) => portkeyService.smartOptimizePrompt(prompt);
-export const standardOptimizePrompt = (prompt: string) => portkeyService.standardOptimizePrompt(prompt);
+export const quickOptimizePrompt = (prompt: string) => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    return Promise.resolve(prompt);
+  }
+  return portkeyService.quickOptimizePrompt(prompt);
+};
+
+export const smartOptimizePrompt = (prompt: string) => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    return Promise.resolve({ optimizedPrompt: prompt, improvementType: 'none', processingTime: 0 });
+  }
+  return portkeyService.smartOptimizePrompt(prompt);
+};
+
+export const standardOptimizePrompt = (prompt: string) => {
+  if (!portkeyService) {
+    console.warn('⚠️ Legacy Portkey service not initialized. Use portkey-secure-client.ts instead.');
+    return Promise.resolve({ success: false, optimizedPrompt: prompt });
+  }
+  return portkeyService.standardOptimizePrompt(prompt);
+};
 
 // Direct access to SuperPrompt integration functions
 export { 

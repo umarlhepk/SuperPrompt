@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Extension ID</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4285f4;
+            padding-bottom: 10px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #4285f4;
+        }
+        .info {
+            font-family: 'Courier New', monospace;
+            background: #2d2d2d;
+            color: #f8f8f8;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .label {
+            font-weight: bold;
+            color: #4285f4;
+            margin-top: 15px;
+        }
+        .button {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px 10px 0;
+        }
+        .button:hover {
+            background: #357ae8;
+        }
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #d32f2f;
+        }
+        .success {
+            color: #388e3c;
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #388e3c;
+        }
+        .warning {
+            color: #f57c00;
+            background: #fff3e0;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #f57c00;
+        }
+        .copy-btn {
+            background: #34a853;
+            font-size: 12px;
+            padding: 6px 12px;
+            margin-left: 10px;
+        }
+        #output {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Extension ID Diagnostic Tool</h1>
+        
+        <div class="section">
+            <p><strong>This tool will help you identify the Extension ID mismatch causing your OAuth error.</strong></p>
+            <button class="button" onclick="checkExtensionId()">Check Extension ID</button>
+            <button class="button" onclick="buildOAuthUrl()">Build OAuth URL</button>
+            <button class="button" onclick="testOAuth()">Test OAuth Flow</button>
+        </div>
+
+        <div id="results"></div>
+        
+        <div class="section">
+            <h3>📋 Manual Verification Steps:</h3>
+            <ol>
+                <li>Click "Check Extension ID" button above</li>
+                <li>Copy your Extension ID</li>
+                <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a></li>
+                <li>Click on your "nueway.ai" OAuth client</li>
+                <li>Compare the "Item ID" field with your Extension ID</li>
+                <li><strong>If they don't match → Update Google Cloud Console "Item ID"</strong></li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function copyToClipboard(text, btnId) {
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById(btnId);
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        function checkExtensionId() {
+            const results = document.getElementById('results');
+            
+            if (typeof chrome === 'undefined' || !chrome.runtime) {
+                results.innerHTML = `
+                    <div class="error">
+                        <strong>❌ Error:</strong> This page must be loaded as part of the extension.
+                        <br><br>
+                        <strong>How to fix:</strong>
+                        <ol>
+                            <li>Go to <code>chrome://extensions/</code></li>
+                            <li>Find "nueway.ai" extension</li>
+                            <li>Copy the <strong>ID</strong> (long string under the name)</li>
+                            <li>Go to Google Cloud Console → Credentials</li>
+                            <li>Click on your Chrome Extension OAuth client</li>
+                            <li>Update "Item ID" to match the Extension ID</li>
+                        </ol>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const manifest = chrome.runtime.getManifest();
+                const extensionId = chrome.runtime.id;
+                const clientId = manifest.oauth2?.client_id || 'NOT FOUND';
+                const scopes = manifest.oauth2?.scopes || [];
+                const redirectUri = `https://${extensionId}.chromiumapp.org`;
+
+                const copyBtnId1 = 'copyExtId';
+                const copyBtnId2 = 'copyClientId';
+                const copyBtnId3 = 'copyRedirectUri';
+
+                results.innerHTML = `
+                    <div class="success">
+                        <strong>✅ Extension Configuration Found</strong>
+                    </div>
+
+                    <div class="section">
+                        <div class="label">📱 Extension ID:</div>
+                        <div class="info" id="output">
+                            ${extensionId}
+                            <button class="button copy-btn" id="${copyBtnId1}" onclick="copyToClipboard('${extensionId}', '${copyBtnId1}')">Copy</button>
+                        </div>
+                        <div class="warning">
+                            <strong>⚠️ ACTION REQUIRED:</strong><br>
+                            1. Copy this Extension ID<br>
+                            2. Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a><br>
+                            3. Click on your "nueway.ai" Chrome Extension OAuth client<br>
+                            4. <strong>Verify the "Item ID" field matches this Extension ID exactly</strong><br>
+                            5. If different, update it and save
+                        </div>
+
+                        <div class="label">🔑 OAuth Client ID (from manifest):</div>
+                        <div class="info">
+                            ${clientId}
+                            <button class="button copy-btn" id="${copyBtnId2}" onclick="copyToClipboard('${clientId}', '${copyBtnId2}')">Copy</button>
+                        </div>
+
+                        <div class="label">🔗 Expected Redirect URI:</div>
+                        <div class="info">
+                            ${redirectUri}
+                            <button class="button copy-btn" id="${copyBtnId3}" onclick="copyToClipboard('${redirectUri}', '${copyBtnId3}')">Copy</button>
+                        </div>
+
+                        <div class="label">📋 OAuth Scopes:</div>
+                        <div class="info">${scopes.join('<br>')}</div>
+                    </div>
+
+                    <div class="section">
+                        <h3>🔍 Verification Checklist:</h3>
+                        <ul>
+                            <li>✓ Extension ID: <code>${extensionId}</code></li>
+                            <li>? Google Console "Item ID" matches? <strong>← CHECK THIS!</strong></li>
+                            <li>? Google Console "Client ID": <code>${clientId}</code></li>
+                            <li>? .env VITE_GOOGLE_CLIENT_ID matches?</li>
+                        </ul>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="error">
+                        <strong>❌ Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function buildOAuthUrl() {
+            const results = document.getElementById('results');
+            
+            if (typeof chrome === 'undefined' || !chrome.runtime) {
+                results.innerHTML = '<div class="error">This page must be loaded as part of the extension.</div>';
+                return;
+            }
+
+            try {
+                const manifest = chrome.runtime.getManifest();
+                const clientId = manifest.oauth2?.client_id;
+                const extensionId = chrome.runtime.id;
+                const redirectUri = `https://${extensionId}.chromiumapp.org`;
+
+                const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
+                authUrl.searchParams.set('client_id', clientId);
+                authUrl.searchParams.set('response_type', 'id_token');
+                authUrl.searchParams.set('redirect_uri', redirectUri);
+                authUrl.searchParams.set('scope', 'openid email profile');
+                authUrl.searchParams.set('nonce', crypto.randomUUID());
+
+                const copyBtnId = 'copyUrl';
+
+                results.innerHTML = `
+                    <div class="success">
+                        <strong>✅ OAuth URL Generated</strong>
+                    </div>
+
+                    <div class="section">
+                        <div class="label">🌐 OAuth URL:</div>
+                        <div class="info" style="word-break: break-all;">
+                            ${authUrl.href}
+                            <br><br>
+                            <button class="button copy-btn" id="${copyBtnId}" onclick="copyToClipboard('${authUrl.href}', '${copyBtnId}')">Copy URL</button>
+                        </div>
+
+                        <div class="warning">
+                            <strong>🧪 Test this URL:</strong><br>
+                            1. Copy the URL above<br>
+                            2. Open it in a new browser tab<br>
+                            3. If you see the error, it will show the exact mismatch details
+                        </div>
+
+                        <div class="label">📊 URL Parameters:</div>
+                        <div class="info">
+                            client_id: ${clientId}<br>
+                            response_type: id_token<br>
+                            redirect_uri: ${redirectUri}<br>
+                            scope: openid email profile
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                results.innerHTML = `<div class="error"><strong>❌ Error:</strong> ${error.message}</div>`;
+            }
+        }
+
+        function testOAuth() {
+            const results = document.getElementById('results');
+            
+            if (typeof chrome === 'undefined' || !chrome.runtime) {
+                results.innerHTML = '<div class="error">This page must be loaded as part of the extension.</div>';
+                return;
+            }
+
+            results.innerHTML = `
+                <div class="section">
+                    <strong>🚀 Testing OAuth Flow...</strong>
+                </div>
+            `;
+
+            try {
+                const manifest = chrome.runtime.getManifest();
+                const clientId = manifest.oauth2?.client_id;
+                const extensionId = chrome.runtime.id;
+                const redirectUri = `https://${extensionId}.chromiumapp.org`;
+
+                const authUrl = new URL('https://accounts.google.com/o/oauth2/auth');
+                authUrl.searchParams.set('client_id', clientId);
+                authUrl.searchParams.set('response_type', 'id_token');
+                authUrl.searchParams.set('redirect_uri', redirectUri);
+                authUrl.searchParams.set('scope', 'openid email profile');
+                authUrl.searchParams.set('nonce', crypto.randomUUID());
+
+                chrome.identity.launchWebAuthFlow(
+                    {
+                        url: authUrl.href,
+                        interactive: true
+                    },
+                    (responseUrl) => {
+                        if (chrome.runtime.lastError) {
+                            results.innerHTML = `
+                                <div class="error">
+                                    <strong>❌ OAuth Error:</strong><br>
+                                    ${chrome.runtime.lastError.message}
+                                    <br><br>
+                                    <strong>Most likely cause:</strong> Extension ID mismatch<br>
+                                    <strong>Fix:</strong> Update Google Cloud Console OAuth client "Item ID" to: <code>${extensionId}</code>
+                                </div>
+                            `;
+                        } else if (responseUrl) {
+                            const url = new URL(responseUrl);
+                            const hash = url.hash.substring(1);
+                            const params = new URLSearchParams(hash);
+                            const idToken = params.get('id_token');
+
+                            if (idToken) {
+                                results.innerHTML = `
+                                    <div class="success">
+                                        <strong>✅ OAuth Success!</strong><br>
+                                        ID Token received successfully.<br>
+                                        Your OAuth configuration is correct!
+                                    </div>
+                                `;
+                            } else {
+                                const error = params.get('error');
+                                const errorDesc = params.get('error_description');
+                                results.innerHTML = `
+                                    <div class="error">
+                                        <strong>❌ OAuth Error:</strong><br>
+                                        Error: ${error}<br>
+                                        Description: ${errorDesc}
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            results.innerHTML = `
+                                <div class="error">
+                                    <strong>❌ No Response:</strong><br>
+                                    OAuth flow was cancelled or failed.
+                                </div>
+                            `;
+                        }
+                    }
+                );
+            } catch (error) {
+                results.innerHTML = `<div class="error"><strong>❌ Error:</strong> ${error.message}</div>`;
+            }
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            setTimeout(checkExtensionId, 500);
+        });
+    </script>
+</body>
+</html>
+

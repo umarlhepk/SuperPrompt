@@ -918,18 +918,9 @@ const App = () => {
     OAuthTest.testConfiguration();
     OAuthTest.testChromeIdentity();
 
-    // Load auth debugger in development
-    if (import.meta.env.DEV) {
-      import('../../lib/auth-legacy/auth-debug').then(({ AuthDebugger }) => {
-        // Make it globally available for debugging
-        (window as any).AuthDebugger = AuthDebugger;
-        console.log('🔧 AuthDebugger loaded. Available commands:');
-        console.log('  AuthDebugger.diagnoseAutoLogout() - Full diagnostic');
-        console.log('  AuthDebugger.startMonitoring() - Start continuous monitoring');
-        console.log('  AuthDebugger.stopMonitoring() - Stop monitoring');
-        console.log('  AuthDebugger.testTokenRefresh() - Test token refresh');
-      });
-    }
+    // Auth debugger disabled - using new secure auth system
+    // The legacy auth-debug module has been replaced
+    console.log('✅ Using new secure auth system (auth-manager + useAuth)');
 
     // Sync subscription when authenticated
     if (isAuthenticated && user) {
