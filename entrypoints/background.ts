@@ -536,6 +536,8 @@ export default defineBackground(() => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify({
           code,
@@ -546,9 +548,15 @@ export default defineBackground(() => {
     );
 
     if (!exchangeResponse.ok) {
-      const errorData = await exchangeResponse.json();
-      console.error('❌ Edge Function exchange failed:', errorData);
-      throw new Error(errorData.error || 'Failed to exchange OAuth code');
+      const errorText = await exchangeResponse.text();
+      console.error('❌ Edge Function exchange failed (status ' + exchangeResponse.status + '):', errorText);
+      try {
+        const errorData = JSON.parse(errorText);
+        console.error('❌ Error details:', errorData);
+        throw new Error(errorData.error || 'Failed to exchange OAuth code');
+      } catch (e) {
+        throw new Error(`Failed to exchange OAuth code: ${errorText}`);
+      }
     }
 
     const exchangeData = await exchangeResponse.json();
