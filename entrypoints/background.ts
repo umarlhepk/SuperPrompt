@@ -463,7 +463,17 @@ export default defineBackground(() => {
     console.log('🌐 Launching Chrome web auth flow...');
 
     // Launch Chrome's web auth flow with Supabase's OAuth URL
-    console.log('🔗 OAuth URL:', oauthData.url);
+    console.log('🔗 Full OAuth URL from Supabase:', oauthData.url);
+    
+    // Parse the OAuth URL to check redirect_uri
+    try {
+      const oauthUrl = new URL(oauthData.url);
+      const redirectUri = oauthUrl.searchParams.get('redirect_uri');
+      console.log('📍 Redirect URI in OAuth URL:', redirectUri);
+      console.log('📍 Expected extension URL:', `https://${chrome.runtime.id}.chromiumapp.org`);
+    } catch (e) {
+      console.error('Failed to parse OAuth URL:', e);
+    }
     
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
@@ -473,15 +483,19 @@ export default defineBackground(() => {
         },
         (responseUrl) => {
           if (chrome.runtime.lastError) {
+            const errorMsg = chrome.runtime.lastError.message || 'Unknown error';
             console.error('❌ Chrome Identity Error Details:', {
-              message: chrome.runtime.lastError.message,
-              error: chrome.runtime.lastError,
-              fullError: JSON.stringify(chrome.runtime.lastError)
+              message: errorMsg,
+              errorString: String(chrome.runtime.lastError),
+              errorKeys: Object.keys(chrome.runtime.lastError || {}),
+              fullDump: chrome.runtime.lastError
             });
-            reject(new Error(chrome.runtime.lastError.message || 'OAuth flow failed'));
+            console.error('❌ Full error object:', chrome.runtime.lastError);
+            reject(new Error(errorMsg));
             return;
           }
           if (!responseUrl) {
+            console.error('❌ No redirect URL received (responseUrl is null/undefined)');
             reject(new Error('No redirect URL received from Chrome'));
             return;
           }
