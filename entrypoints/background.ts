@@ -527,47 +527,46 @@ export default defineBackground(() => {
     }
 
     console.log('✅ Got authorization code from Google');
-    console.log('🔄 Exchanging code with Google for tokens...');
+    console.log('🔄 Calling Edge Function to exchange code (server-side)...');
 
-    // Exchange code with Google for tokens
-    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        code,
-        client_id: googleClientId,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code',
-        code_verifier: codeVerifier, // PKCE verifier
-      }).toString(),
-    });
+    // Call Edge Function to exchange code server-side (keeps client_secret secure)
+    const exchangeResponse = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/exchange-oauth-code`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          code,
+          codeVerifier, // PKCE verifier
+          redirectUri,
+        }),
+      }
+    );
 
-    if (!tokenResponse.ok) {
-      const errorData = await tokenResponse.text();
-      console.error('❌ Google token exchange failed:', errorData);
-      throw new Error(`Failed to exchange code for tokens: ${tokenResponse.statusText}`);
+    if (!exchangeResponse.ok) {
+      const errorData = await exchangeResponse.json();
+      console.error('❌ Edge Function exchange failed:', errorData);
+      throw new Error(errorData.error || 'Failed to exchange OAuth code');
     }
 
-    const tokens = await tokenResponse.json();
-    console.log('✅ Got tokens from Google');
+    const exchangeData = await exchangeResponse.json();
+    console.log('✅ Edge Function returned Supabase session');
 
-    if (!tokens.id_token) {
-      throw new Error('No ID token received from Google');
+    if (!exchangeData.session) {
+      throw new Error('No session received from Edge Function');
     }
 
-    console.log('🔄 Signing in to Supabase with Google ID token...');
-
-    // Sign in to Supabase using Google's ID token
-    const { data, error: sessionError } = await supabase.auth.signInWithIdToken({
-      provider: 'google',
-      token: tokens.id_token,
+    // Set the session in Supabase client
+    const { data, error: sessionError } = await supabase.auth.setSession({
+      access_token: exchangeData.session.access_token,
+      refresh_token: exchangeData.session.refresh_token,
     });
 
     if (sessionError || !data.session) {
-      console.error('❌ Failed to sign in to Supabase:', sessionError);
-      throw sessionError || new Error('Failed to create Supabase session');
+      console.error('❌ Failed to set Supabase session:', sessionError);
+      throw sessionError || new Error('Failed to set Supabase session');
     }
 
     console.log('✅ Supabase session created');
