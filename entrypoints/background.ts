@@ -428,10 +428,30 @@ export default defineBackground(() => {
     }
   })();
 
+  // ---------- PKCE helpers for OAuth ----------
+  
+  function generateRandomString(length: number): string {
+    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+    const values = crypto.getRandomValues(new Uint8Array(length));
+    return Array.from(values)
+      .map((x) => possible[x % possible.length])
+      .join('');
+  }
+
+  async function generateCodeChallenge(codeVerifier: string): Promise<string> {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(codeVerifier);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return btoa(String.fromCharCode(...new Uint8Array(digest)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '');
+  }
+
   // ---------- Supabase OAuth helpers ----------
 
   async function performSupabaseGoogleOAuth() {
-    console.log('🔐 Starting Supabase OAuth via Chrome Extension...');
+    console.log('🔐 Starting Direct Google OAuth for Chrome Extension...');
     
     const manifest = chrome.runtime.getManifest() as any;
     
@@ -439,73 +459,57 @@ export default defineBackground(() => {
       throw new Error('OAuth2 not configured in manifest.json');
     }
 
-    console.log('📋 Using Supabase OAuth with Chrome Identity');
-
-    // Use Supabase's signInWithOAuth to generate the proper OAuth URL
-    const { data: oauthData, error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        skipBrowserRedirect: true, // We'll handle the redirect ourselves
-        redirectTo: `https://${chrome.runtime.id}.chromiumapp.org/oauth-callback.html`,
-        queryParams: {
-          access_type: 'offline',
-          prompt: 'consent',
-        }
-      }
-    });
-
-    if (oauthError || !oauthData?.url) {
-      console.error('❌ Failed to get OAuth URL from Supabase:', oauthError);
-      throw oauthError || new Error('Failed to generate OAuth URL');
-    }
-
-    console.log('✅ Got OAuth URL from Supabase');
-    console.log('🌐 Launching Chrome web auth flow...');
-
-    // Launch Chrome's web auth flow with Supabase's OAuth URL
-    console.log('🔗 Full OAuth URL from Supabase:', oauthData.url);
+    const googleClientId = manifest.oauth2.client_id;
+    const redirectUri = `https://${chrome.runtime.id}.chromiumapp.org`;
     
-    // Parse the OAuth URL to check redirect_uri
-    try {
-      const oauthUrl = new URL(oauthData.url);
-      const redirectUri = oauthUrl.searchParams.get('redirect_uri');
-      console.log('📍 Redirect URI in OAuth URL:', redirectUri);
-      console.log('📍 Expected extension URL:', `https://${chrome.runtime.id}.chromiumapp.org`);
-    } catch (e) {
-      console.error('Failed to parse OAuth URL:', e);
-    }
+    console.log('📋 Using Direct Google OAuth (bypassing Supabase URL generation)');
+    console.log('📍 Extension ID:', chrome.runtime.id);
+    console.log('📍 Redirect URI:', redirectUri);
+
+    // Build Google OAuth URL directly
+    // This ensures Chrome can capture the redirect
+    const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    googleAuthUrl.searchParams.set('client_id', googleClientId);
+    googleAuthUrl.searchParams.set('redirect_uri', redirectUri);
+    googleAuthUrl.searchParams.set('response_type', 'code');
+    googleAuthUrl.searchParams.set('scope', 'openid email profile');
+    googleAuthUrl.searchParams.set('access_type', 'offline');
+    googleAuthUrl.searchParams.set('prompt', 'consent');
+    
+    // Generate PKCE challenge for security
+    const codeVerifier = generateRandomString(128);
+    const codeChallenge = await generateCodeChallenge(codeVerifier);
+    googleAuthUrl.searchParams.set('code_challenge', codeChallenge);
+    googleAuthUrl.searchParams.set('code_challenge_method', 'S256');
+
+    console.log('🔗 Direct Google OAuth URL:', googleAuthUrl.toString());
+    console.log('🌐 Launching Chrome web auth flow...');
     
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
         { 
-          url: oauthData.url, 
+          url: googleAuthUrl.toString(), 
           interactive: true 
         },
         (responseUrl) => {
           if (chrome.runtime.lastError) {
             const errorMsg = chrome.runtime.lastError.message || 'Unknown error';
-            console.error('❌ Chrome Identity Error Details:', {
-              message: errorMsg,
-              errorString: String(chrome.runtime.lastError),
-              errorKeys: Object.keys(chrome.runtime.lastError || {}),
-              fullDump: chrome.runtime.lastError
-            });
-            console.error('❌ Full error object:', chrome.runtime.lastError);
+            console.error('❌ Chrome Identity Error:', errorMsg);
             reject(new Error(errorMsg));
             return;
           }
           if (!responseUrl) {
-            console.error('❌ No redirect URL received (responseUrl is null/undefined)');
+            console.error('❌ No redirect URL received');
             reject(new Error('No redirect URL received from Chrome'));
             return;
           }
-          console.log('✅ Got redirect URL from OAuth flow:', responseUrl);
+          console.log('✅ Got redirect URL from OAuth flow');
           resolve(responseUrl);
         }
       );
     });
 
-    // Extract the code or tokens from the redirect URL
+    // Extract the code from the redirect URL
     console.log('🔍 Processing OAuth callback...');
     const url = new URL(redirectUrl);
     
@@ -522,14 +526,48 @@ export default defineBackground(() => {
       throw new Error('No authorization code received from OAuth callback');
     }
 
-    console.log('✅ Got authorization code, exchanging for session...');
+    console.log('✅ Got authorization code from Google');
+    console.log('🔄 Exchanging code with Google for tokens...');
 
-    // Exchange code for session
-    const { data, error: sessionError } = await supabase.auth.exchangeCodeForSession(code);
+    // Exchange code with Google for tokens
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        code,
+        client_id: googleClientId,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+        code_verifier: codeVerifier, // PKCE verifier
+      }).toString(),
+    });
+
+    if (!tokenResponse.ok) {
+      const errorData = await tokenResponse.text();
+      console.error('❌ Google token exchange failed:', errorData);
+      throw new Error(`Failed to exchange code for tokens: ${tokenResponse.statusText}`);
+    }
+
+    const tokens = await tokenResponse.json();
+    console.log('✅ Got tokens from Google');
+
+    if (!tokens.id_token) {
+      throw new Error('No ID token received from Google');
+    }
+
+    console.log('🔄 Signing in to Supabase with Google ID token...');
+
+    // Sign in to Supabase using Google's ID token
+    const { data, error: sessionError } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token: tokens.id_token,
+    });
 
     if (sessionError || !data.session) {
-      console.error('❌ Failed to exchange code for session:', sessionError);
-      throw sessionError || new Error('Failed to create session');
+      console.error('❌ Failed to sign in to Supabase:', sessionError);
+      throw sessionError || new Error('Failed to create Supabase session');
     }
 
     console.log('✅ Supabase session created');
