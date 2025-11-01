@@ -134,7 +134,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
 
   clearAll: () => set({ notifications: [] }),
 
-  // Backend actions
+  // Backend actions - Real data only, no mocks
   fetchNotifications: async () => {
     const { setLoading, setError } = get();
     try {
@@ -142,24 +142,17 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
       setError(null);
       
       const notifications = await NotificationService.fetchNotifications();
-      
-      // If no notifications from backend, use mock data
-      if (notifications.length === 0) {
-        const mockData = getMockNotifications();
-        set({ notifications: mockData });
-        return mockData;
-      }
-      
       set({ notifications });
+      
       return notifications;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch notifications';
-      console.warn('Using mock notifications:', errorMessage);
+      setError(errorMessage);
+      console.error('Error fetching notifications:', error);
       
-      // Always use mock data on error (for demo purposes)
-      const mockData = getMockNotifications();
-      set({ notifications: mockData, error: null }); // Don't show error, just use mocks
-      return mockData;
+      // Return empty array on error - no mock data
+      set({ notifications: [] });
+      return [];
     } finally {
       setLoading(false);
     }

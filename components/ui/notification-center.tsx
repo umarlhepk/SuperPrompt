@@ -256,7 +256,7 @@ export function NotificationCenter({
       
       <PopoverContent 
         className={cn(
-          "w-[340px] p-0 shadow-2xl border-0",
+          "w-[320px] p-0 shadow-2xl border-0",
           "bg-background/95 backdrop-blur-xl",
           "rounded-xl overflow-hidden"
         )}
@@ -327,8 +327,8 @@ export function NotificationCenter({
           </div>
         )}
 
-        {/* Compact Notifications List */}
-        <div className={cn("max-h-[320px]", "overflow-y-auto overscroll-contain")}>
+        {/* Compact Notifications List - Optimized for 350px popup */}
+        <div className={cn("max-h-[380px]", "overflow-y-auto overscroll-contain")}>
           <AnimatePresence mode="popLayout">
             {filteredNotifications.length === 0 ? (
               <motion.div 

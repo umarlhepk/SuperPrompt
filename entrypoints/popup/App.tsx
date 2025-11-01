@@ -97,23 +97,20 @@ const Header = () => {
   const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
   const notificationStore = useNotificationStore();
 
-  // Initialize notifications only when authenticated
+  // Initialize notifications only when authenticated - Real backend only
   useEffect(() => {
     if (isAuthenticated && user) {
       // Small delay to ensure Supabase session is ready
       const timer = setTimeout(() => {
         notificationStore.fetchNotifications().catch((error) => {
-          console.warn('Using mock notifications:', error.message);
-          // Use mock data for demo
-          if (notificationStore.notifications.length === 0) {
-            notificationStore.initializeWithMockData();
-          }
+          console.error('Failed to load notifications:', error.message);
+          // Don't fallback to mock data - show empty state
         });
         
         // Subscribe to real-time updates after fetching
         const unsubscribe = notificationStore.subscribeToRealtime();
         return () => unsubscribe();
-      }, 300);
+      }, 500); // Increased delay for better stability
       
       return () => clearTimeout(timer);
     } else {
