@@ -151,22 +151,28 @@ const Header = () => {
       </h1>
     </div>
     <div className="flex items-center gap-3">
-      <NotificationCenter 
-        variant="popover"
-        notifications={notificationStore.notifications}
-        fetchNotifications={notificationStore.fetchNotifications}
-        onMarkAsRead={notificationStore.handleMarkAsRead}
-        onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
-        onDeleteNotification={notificationStore.handleDeleteNotification}
-        onNotificationClick={(notification) => {
-          console.log('Notification clicked:', notification);
-          if (notification.actionUrl) {
-            window.open(notification.actionUrl, '_blank');
-          }
-        }}
-        showFilter={true}
-        showMarkAllRead={true}
-      />
+      {isAuthenticated && (
+        <NotificationCenter 
+          variant="popover"
+          notifications={notificationStore.notifications}
+          fetchNotifications={notificationStore.fetchNotifications}
+          onMarkAsRead={notificationStore.handleMarkAsRead}
+          onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
+          onDeleteNotification={notificationStore.handleDeleteNotification}
+          onNotificationClick={(notification) => {
+            console.log('Notification clicked:', notification);
+            if (notification.actionUrl) {
+              window.open(notification.actionUrl, '_blank');
+            }
+          }}
+          showFilter={true}
+          showMarkAllRead={true}
+          emptyState={{
+            title: "All clear!",
+            description: "No new notifications"
+          }}
+        />
+      )}
     </div>
   </motion.div>
 );

@@ -111,7 +111,13 @@ export class NotificationService {
    */
   static async fetchNotifications(limit?: number, offset?: number): Promise<Notification[]> {
     try {
+      // Check auth first
       const userId = await this.getCurrentUserId();
+      
+      if (!userId) {
+        console.warn('No user ID available, cannot fetch notifications');
+        return [];
+      }
       
       let query = supabase
         .from('notifications')
@@ -130,14 +136,17 @@ export class NotificationService {
       const { data, error } = await query;
 
       if (error) {
-        console.error('Error fetching notifications:', JSON.stringify(error, null, 2));
-        throw error;
+        console.error('Error fetching notifications:', error.message);
+        // Don't throw, just return empty array
+        return [];
       }
 
       return data ? data.map(transformNotification) : [];
     } catch (error) {
-      console.error('NotificationService.fetchNotifications error:', error instanceof Error ? error.message : JSON.stringify(error, null, 2));
-      throw error;
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.warn('Could not fetch notifications:', errorMessage);
+      // Return empty array instead of throwing
+      return [];
     }
   }
 

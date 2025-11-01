@@ -256,32 +256,32 @@ export function NotificationCenter({
       
       <PopoverContent 
         className={cn(
-          "w-[380px] p-0 shadow-2xl border-0",
+          "w-[340px] p-0 shadow-2xl border-0",
           "bg-background/95 backdrop-blur-xl",
-          "rounded-2xl overflow-hidden"
+          "rounded-xl overflow-hidden"
         )}
         align="end"
         side="bottom"
-        sideOffset={8}
+        sideOffset={6}
       >
-        {/* Modern Header with Glassmorphism */}
+        {/* Compact Header */}
         <div className={cn(
-          "relative px-4 py-3.5 border-b",
+          "relative px-3 py-2.5 border-b",
           "bg-gradient-to-r from-primary/5 via-primary/3 to-transparent"
         )}>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <div className={cn(
-                "p-1.5 rounded-lg bg-primary/10",
+                "p-1 rounded-lg bg-primary/10",
                 "ring-1 ring-primary/20"
               )}>
-                <Bell className="h-3.5 w-3.5 text-primary" />
+                <Bell className="h-3 w-3 text-primary" />
               </div>
-              <h3 className="font-semibold text-sm text-foreground">
+              <h3 className="font-semibold text-xs text-foreground">
                 Notifications
               </h3>
               {unreadCount > 0 && (
-                <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
+                <Badge variant="secondary" className="h-4 px-1 text-[9px] font-medium">
                   {unreadCount}
                 </Badge>
               )}
@@ -327,28 +327,28 @@ export function NotificationCenter({
           </div>
         )}
 
-        {/* Notifications List with Modern Styling */}
-        <div className={cn(maxHeight, "overflow-y-auto overscroll-contain")}>
+        {/* Compact Notifications List */}
+        <div className={cn("max-h-[320px]", "overflow-y-auto overscroll-contain")}>
           <AnimatePresence mode="popLayout">
             {filteredNotifications.length === 0 ? (
               <motion.div 
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="py-16 text-center px-6"
+                className="py-10 text-center px-4"
               >
                 <div className={cn(
-                  "w-14 h-14 mx-auto mb-4 rounded-2xl",
+                  "w-10 h-10 mx-auto mb-3 rounded-xl",
                   "bg-gradient-to-br from-primary/10 to-primary/5",
                   "flex items-center justify-center",
                   "ring-1 ring-primary/10"
                 )}>
-                  <Bell className="h-6 w-6 text-primary/40" />
+                  <Bell className="h-5 w-5 text-primary/40" />
                 </div>
-                <h4 className="text-sm font-medium text-foreground mb-1.5">
+                <h4 className="text-xs font-medium text-foreground mb-1">
                   {emptyState.title}
                 </h4>
-                <p className="text-[12px] text-muted-foreground leading-relaxed">
+                <p className="text-[10px] text-muted-foreground leading-relaxed">
                   {emptyState.description}
                 </p>
               </motion.div>
@@ -366,7 +366,7 @@ export function NotificationCenter({
                       exit={{ opacity: 0, x: 20 }}
                       transition={{ delay: index * 0.03 }}
                       className={cn(
-                        "group relative px-3.5 py-3",
+                        "group relative px-2.5 py-2",
                         "hover:bg-muted/40 transition-all duration-200",
                         "cursor-pointer",
                         !notification.isRead && [
@@ -377,36 +377,36 @@ export function NotificationCenter({
                       )}
                       onClick={() => handleNotificationClick(notification)}
                     >
-                      <div className="flex items-start gap-3">
-                        {/* Modern Priority Indicator */}
+                      <div className="flex items-start gap-2">
+                        {/* Compact Priority Indicator */}
                         <div className={cn(
-                          "mt-0.5 p-1.5 rounded-lg",
+                          "mt-0.5 p-1 rounded-md",
                           style.bg,
                           "ring-1 ring-black/5 dark:ring-white/5",
                           "flex-shrink-0"
                         )}>
                           <PriorityIcon className={cn(
-                            "h-3.5 w-3.5",
+                            "h-3 w-3",
                             style.dot.replace('bg-', 'text-')
                           )} />
                         </div>
                         
                         <div className="flex-1 min-w-0 pr-2">
                           {/* Title & Time */}
-                          <div className="flex items-start justify-between gap-2 mb-1">
+                          <div className="flex items-start justify-between gap-2 mb-0.5">
                             <h4 className={cn(
-                              "text-[13px] font-medium line-clamp-1 leading-tight",
+                              "text-[11px] font-medium line-clamp-1 leading-tight",
                               !notification.isRead ? 'text-foreground' : 'text-muted-foreground'
                             )}>
                               {notification.title}
                             </h4>
-                            <span className="text-[10px] text-muted-foreground font-medium flex-shrink-0 mt-0.5">
+                            <span className="text-[9px] text-muted-foreground font-medium flex-shrink-0">
                               {formatTime(notification.timestamp)}
                             </span>
                           </div>
                           
                           {/* Description */}
-                          <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
+                          <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed mb-1.5">
                             {notification.description}
                           </p>
                           
@@ -416,7 +416,7 @@ export function NotificationCenter({
                               size="sm" 
                               variant="outline" 
                               className={cn(
-                                "h-6 px-2.5 text-[10px] font-medium",
+                                "h-5 px-2 text-[9px] font-medium",
                                 "bg-background/80 hover:bg-background",
                                 "border-border/50"
                               )}
