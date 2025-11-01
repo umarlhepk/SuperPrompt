@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { RealtimeChannel } from '@supabase/supabase-js';
+import { StorageManager } from '../storage';
 
 // Database notification interface (matches DB schema)
 export interface DatabaseNotification {
@@ -85,13 +86,24 @@ export class NotificationService {
 
   /**
    * Get current user ID from auth
+   * Returns the Supabase auth.uid() which is used for RLS policies
    */
   private static async getCurrentUserId(): Promise<string> {
-    const { data: { user }, error } = await supabase.auth.getUser();
-    if (error || !user) {
+    // First try to get from Supabase client (most reliable)
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id) {
+      return user.id;
+    }
+    
+    // Fallback to chrome.storage session
+    const session = await StorageManager.getAuthSession();
+    if (!session || !session.user) {
       throw new Error('User not authenticated');
     }
-    return user.id;
+    
+    // Return the Supabase user ID (which is stored in google_id field in our session)
+    // This is auth.uid() from Supabase auth.users table
+    return session.user.google_id;
   }
 
   /**
@@ -118,13 +130,13 @@ export class NotificationService {
       const { data, error } = await query;
 
       if (error) {
-        console.error('Error fetching notifications:', error);
+        console.error('Error fetching notifications:', JSON.stringify(error, null, 2));
         throw error;
       }
 
       return data ? data.map(transformNotification) : [];
     } catch (error) {
-      console.error('NotificationService.fetchNotifications error:', error);
+      console.error('NotificationService.fetchNotifications error:', error instanceof Error ? error.message : JSON.stringify(error, null, 2));
       throw error;
     }
   }
@@ -236,13 +248,13 @@ export class NotificationService {
       });
 
       if (error) {
-        console.error('Error marking all notifications as read:', error);
+        console.error('Error marking all notifications as read:', JSON.stringify(error, null, 2));
         throw error;
       }
 
       return data || 0;
     } catch (error) {
-      console.error('NotificationService.markAllAsRead error:', error);
+      console.error('NotificationService.markAllAsRead error:', error instanceof Error ? error.message : JSON.stringify(error, null, 2));
       throw error;
     }
   }

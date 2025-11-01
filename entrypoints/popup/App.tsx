@@ -60,9 +60,10 @@ import { DashboardTab as MacPawDashboardTab } from "../../components/ui/dashboar
 import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStore";
 import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
+import { initSupabaseSession, ensureTokenFresh } from "../../lib/init-supabase-session";
 
 import { ShineBorder } from "../../components/ui/shine-border";
-import { NotificationCenter } from "../../components/ui/notification";
+import { NotificationCenter } from "../../components/ui/notification-center";
 import { useNotificationStore } from "../../lib/store/useNotificationStore";
 
 // Animation variants
@@ -96,12 +97,23 @@ const Header = () => {
   const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
   const notificationStore = useNotificationStore();
 
-  // Initialize notifications with mock data if empty
+  // Initialize and fetch notifications when authenticated
   useEffect(() => {
-    if (notificationStore.notifications.length === 0) {
-      notificationStore.initializeWithMockData();
+    if (isAuthenticated && user) {
+      // Fetch real notifications from backend
+      notificationStore.fetchNotifications().catch((error) => {
+        console.error('Failed to fetch notifications:', error);
+        // Fallback to mock data if fetch fails
+        if (notificationStore.notifications.length === 0) {
+          notificationStore.initializeWithMockData();
+        }
+      });
+      
+      // Subscribe to real-time updates
+      const unsubscribe = notificationStore.subscribeToRealtime();
+      return () => unsubscribe();
     }
-  }, []);
+  }, [isAuthenticated, user]);
   
   return (
   <motion.div 
@@ -141,22 +153,19 @@ const Header = () => {
     <div className="flex items-center gap-3">
       <NotificationCenter 
         variant="popover"
+        notifications={notificationStore.notifications}
         fetchNotifications={notificationStore.fetchNotifications}
         onMarkAsRead={notificationStore.handleMarkAsRead}
         onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
         onDeleteNotification={notificationStore.handleDeleteNotification}
         onNotificationClick={(notification) => {
           console.log('Notification clicked:', notification);
-          // Handle notification click action here
+          if (notification.actionUrl) {
+            window.open(notification.actionUrl, '_blank');
+          }
         }}
-        enableRealTimeUpdates={false}
         showFilter={true}
         showMarkAllRead={true}
-        maxHeight="h-80"
-        emptyState={{
-          title: "All caught up!",
-          description: "You have no new notifications."
-        }}
       />
     </div>
   </motion.div>
@@ -914,6 +923,31 @@ const App = () => {
 
   // Add OAuth test when component mounts
   useEffect(() => {
+    // Initialize Supabase session from storage before anything else
+    const initAuth = async () => {
+      try {
+        // First, ensure token is fresh (refresh if needed)
+        const isFresh = await ensureTokenFresh();
+        
+        if (!isFresh) {
+          console.warn('⚠️ Token refresh failed or no token available');
+        }
+        
+        // Then initialize Supabase session in this context
+        const initialized = await initSupabaseSession();
+        
+        if (initialized) {
+          console.log('✅ Popup: Supabase session initialized');
+        } else {
+          console.warn('⚠️ Popup: Failed to initialize Supabase session');
+        }
+      } catch (error) {
+        console.error('❌ Popup: Error initializing auth:', error);
+      }
+    };
+    
+    initAuth();
+
     // Run OAuth configuration test
     OAuthTest.testConfiguration();
     OAuthTest.testChromeIdentity();

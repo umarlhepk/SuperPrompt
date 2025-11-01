@@ -6,6 +6,7 @@ import {
   SupabaseAuthUser
 } from '../lib/supabase';
 import { StorageManager } from '../lib/storage';
+import { NotificationAutomation } from '../lib/services/notification-automation';
 // Remove Supabase imports and disable auth functionality temporarily
 // import { signInWithGoogle, signOut, debugAuth } from '../lib/auth/authUtils';
 
@@ -74,6 +75,9 @@ export default defineBackground(() => {
   // Initialize services
   const syncService = new SyncService();
   syncService.init();
+  
+  // Setup notification automation
+  NotificationAutomation.setupAutomation();
   
   // Listen for installation
   chrome.runtime.onInstalled.addListener((details) => {
@@ -224,6 +228,12 @@ export default defineBackground(() => {
     // Handle session recovery
     else if (message.type === 'RECOVER_SESSION') {
       handleSessionRecovery(sendResponse);
+      return true;
+    }
+    
+    // Handle token refresh request
+    else if (message.type === 'SUPABASE_REFRESH_TOKEN') {
+      handleTokenRefresh(sendResponse);
       return true;
     }
   });
@@ -763,6 +773,56 @@ export default defineBackground(() => {
     } catch (err: any) {
       console.error('❌ Session recovery failed:', err);
       sendResponse({ success: false, error: err?.message || 'Recovery failed' });
+    }
+  }
+
+  async function handleTokenRefresh(sendResponse: (resp: any) => void) {
+    try {
+      console.log('🔄 Token refresh requested...');
+      
+      const stored = await StorageManager.getAuthSession();
+      
+      if (!stored || !stored.refreshToken) {
+        console.error('❌ No refresh token available');
+        sendResponse({ success: false, error: 'No refresh token available' });
+        return;
+      }
+      
+      console.log('🔄 Refreshing token with Supabase...');
+      const { data, error } = await supabase.auth.refreshSession({
+        refresh_token: stored.refreshToken
+      });
+      
+      if (error || !data.session) {
+        console.error('❌ Token refresh failed:', error);
+        // Clear session on refresh failure
+        await StorageManager.clearAuthSession();
+        sendResponse({ success: false, error: 'Token refresh failed' });
+        return;
+      }
+      
+      console.log('✅ Token refreshed successfully');
+      
+      // Update stored session with new tokens
+      const updatedSession = {
+        ...stored,
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+        expiresAt: (data.session.expires_at || 0) * 1000
+      };
+      
+      await StorageManager.setAuthSession(updatedSession);
+      
+      // Update Supabase client session
+      await supabase.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token
+      });
+      
+      sendResponse({ success: true, session: updatedSession });
+    } catch (err: any) {
+      console.error('❌ Token refresh error:', err);
+      sendResponse({ success: false, error: err?.message || 'Token refresh error' });
     }
   }
 
