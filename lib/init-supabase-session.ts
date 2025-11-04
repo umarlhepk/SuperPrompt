@@ -14,14 +14,24 @@ export async function initSupabaseSession(): Promise<boolean> {
     const stored = await StorageManager.getAuthSession();
     
     if (!stored || !stored.accessToken) {
-      console.log('ℹ️ No stored session found');
+      console.log('ℹ️ No stored session found - user may not be logged in yet');
       return false;
     }
     
     // Check if token is expired
     if (stored.expiresAt && Date.now() >= stored.expiresAt) {
-      console.warn('⚠️ Stored token is expired');
-      return false;
+      console.warn('⚠️ Stored token is expired, attempting refresh...');
+      // Try to refresh expired token
+      const refreshed = await ensureTokenFresh();
+      if (!refreshed) {
+        console.warn('⚠️ Could not refresh expired token');
+        return false;
+      }
+      // Re-fetch session after refresh
+      const refreshedSession = await StorageManager.getAuthSession();
+      if (!refreshedSession || !refreshedSession.accessToken) {
+        return false;
+      }
     }
     
     // Set session in Supabase client
@@ -36,7 +46,9 @@ export async function initSupabaseSession(): Promise<boolean> {
     }
     
     console.log('✅ Supabase session initialized successfully');
-    console.log('👤 User:', stored.user.email);
+    if (stored.user?.email) {
+      console.log('👤 User:', stored.user.email);
+    }
     
     return true;
   } catch (error) {
@@ -53,7 +65,13 @@ export async function ensureTokenFresh(): Promise<boolean> {
   try {
     const stored = await StorageManager.getAuthSession();
     
-    if (!stored || !stored.expiresAt) {
+    if (!stored) {
+      console.log('ℹ️ No stored session - user not logged in');
+      return false;
+    }
+    
+    if (!stored.expiresAt) {
+      console.warn('⚠️ Stored session missing expiresAt timestamp');
       return false;
     }
     
@@ -73,8 +91,13 @@ export async function ensureTokenFresh(): Promise<boolean> {
       chrome.runtime.sendMessage(
         { type: 'SUPABASE_REFRESH_TOKEN' },
         (response) => {
-          if (chrome.runtime.lastError) {
-            console.error('❌ Refresh request failed:', chrome.runtime.lastError);
+          // Suppress chrome.runtime.lastError if it's just a connection issue
+          const lastError = chrome.runtime.lastError;
+          if (lastError) {
+            // Only log if it's not the common "message port closed" error
+            if (!lastError.message?.includes('message port closed')) {
+              console.error('❌ Refresh request failed:', lastError.message);
+            }
             resolve(false);
             return;
           }
@@ -83,7 +106,8 @@ export async function ensureTokenFresh(): Promise<boolean> {
             console.log('✅ Token refreshed successfully');
             resolve(true);
           } else {
-            console.error('❌ Token refresh failed:', response?.error);
+            const errorMsg = response?.error || 'Unknown error';
+            console.warn('⚠️ Token refresh failed:', errorMsg);
             resolve(false);
           }
         }

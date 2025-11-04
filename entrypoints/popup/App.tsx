@@ -61,6 +61,7 @@ import { useSubscriptionStore, PLANS } from "../../lib/store/useSubscriptionStor
 import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { initSupabaseSession, ensureTokenFresh } from "../../lib/init-supabase-session";
+import { StorageManager } from "../../lib/storage";
 
 import { ShineBorder } from "../../components/ui/shine-border";
 import { NotificationCenter } from "../../components/ui/notification-center";
@@ -754,8 +755,11 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
             type: 'SETTINGS_CHANGED',
             setting: 'promptRefinementEnabled',
             value: enabled
-          }).catch(() => {
-            // Content script might not be loaded, which is fine
+          }, () => {
+            // Silently ignore errors (tab might be closed or content script not loaded)
+            if (chrome.runtime.lastError) {
+              // Suppress unchecked runtime.lastError warnings
+            }
           });
         }
       });
@@ -936,11 +940,18 @@ const App = () => {
     // Initialize Supabase session from storage before anything else
     const initAuth = async () => {
       try {
+        // Check if user is logged in first
+        const stored = await StorageManager.getAuthSession();
+        if (!stored) {
+          console.log('ℹ️ No stored session - user needs to log in');
+          return;
+        }
+        
         // First, ensure token is fresh (refresh if needed)
         const isFresh = await ensureTokenFresh();
         
         if (!isFresh) {
-          console.warn('⚠️ Token refresh failed or no token available');
+          console.warn('⚠️ Token refresh failed or not needed - this is normal if user just logged out');
         }
         
         // Then initialize Supabase session in this context
@@ -949,7 +960,10 @@ const App = () => {
         if (initialized) {
           console.log('✅ Popup: Supabase session initialized');
         } else {
-          console.warn('⚠️ Popup: Failed to initialize Supabase session');
+          // Only warn if we had a session but failed to initialize
+          if (stored && stored.accessToken) {
+            console.warn('⚠️ Popup: Failed to initialize Supabase session (may need to re-login)');
+          }
         }
       } catch (error) {
         console.error('❌ Popup: Error initializing auth:', error);

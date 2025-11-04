@@ -103,6 +103,11 @@ export default defineBackground(() => {
         await chrome.tabs.sendMessage(tabId, { 
           type: 'PLATFORM_STATUS_UPDATE',
           enabled: await isEnabledPlatform(tab.url)
+        }, () => {
+          // Silently ignore errors (tab might be closed or content script not loaded)
+          if (chrome.runtime.lastError) {
+            // Suppress unchecked runtime.lastError warnings
+          }
         });
       } catch (error) {
         // Content script may not be loaded yet, which is fine
@@ -253,7 +258,7 @@ export default defineBackground(() => {
   async function handleGetCurrentTabInfo(sendResponse: (response: any) => void) {
     try {
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tabs.length > 0) {
+      if (tabs.length > 0 && tabs[0].id) {
         const tab = tabs[0];
         sendResponse({ 
           success: true, 
