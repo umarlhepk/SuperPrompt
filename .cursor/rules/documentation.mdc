@@ -1,6 +1,5 @@
 ---
-description: /Users/mac/Desktop/SuperPrompt/Documentation
-alwaysApply: false
+alwaysApply: true
 ---
 # === NuePrompt Documentation Rule ===
 When generating any documentation for the NuePrompt project, follow these rules:
