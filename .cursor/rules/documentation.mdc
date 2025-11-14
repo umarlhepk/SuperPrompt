@@ -1,0 +1,82 @@
+---
+description: /Users/mac/Desktop/SuperPrompt/Documentation
+alwaysApply: false
+---
+# === NuePrompt Documentation Rule ===
+When generating any documentation for the NuePrompt project, follow these rules:
+
+## 1. Documentation Output Location
+- All documentation files MUST be created under:
+  /Users/mac/Desktop/NuePrompt/Documentation
+- If a file structure is referenced or created, assume the root is:
+  /Users/mac/Desktop/NuePrompt/Documentation
+
+## 2. Documentation Format
+- Use Markdown (.md) for all documentation files.
+- Keep writing simple, concise, and easy to understand.
+- Use a clear hierarchical structure using:
+  - # for main titles
+  - ## for sections
+  - ### for subsections
+  - #### for details when needed
+
+## 3. Mandatory Structure for Every Documentation File
+Every documentation file should include:
+
+1. **Title**
+2. **Short Summary (2–4 lines)**
+3. **Why it matters / Purpose**
+4. **Folder Location**
+5. **Main Content in hierarchical sections**
+6. **Examples (if applicable)**
+7. **Best Practices**
+8. **Related Files / Links**
+9. **Version or Last Updated line**
+
+## 4. Hierarchical File & Folder Structure
+When generating documentation, follow this hierarchy:
+
+/Documentation
+  /Overview
+  /Architecture
+  /Setup
+  /API
+  /Components
+  /Workflows
+  /Agents
+  /Pricing
+  /Marketing
+  /Changelogs
+  /FuturePlans
+
+If new topics are needed, automatically create a new folder and markdown file with the same structure.
+
+## 5. Style Rules
+- Always write in simple, easy-to-understand, beginner-friendly explanations.
+- Avoid jargon unless necessary; if used, provide a quick definition.
+- Use bullet points, tables, and examples to make content scannable.
+- Keep each section compact, logical, and hierarchical.
+- Prefer real examples instead of theoretical descriptions.
+
+## 6. File Naming Rules
+- Use kebab-case (no spaces).
+  Example:
+  overview.md  
+  project-architecture.md  
+  setup-guide.md  
+  extension-workflow.md  
+  pricing-model.md  
+
+## 7. Auto-Improvement Rule
+Whenever documentation exists but is missing clarity, examples, structure, or consistency:
+- Automatically improve it.
+- Rewrite for clarity.
+- Align it with this documentation rule.
+- Make it easy to read and navigate.
+
+## 8. Avoid Boilerplate
+- No unnecessary text.
+- No filler content.
+- Only practical, actionable, concise documentation.
+
+# === End of NuePrompt Documentation Rule ===
