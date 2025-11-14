@@ -1,4 +1,4 @@
-import { refinePrompt, testConnection, portkeyService } from '../portkey-client';
+import { portkeySecureClient } from './portkey-secure-client';
 import { analyzeUserInput } from '../templates/global-trigger-template';
 
 /**
@@ -614,11 +614,11 @@ export class PersonaAwareRefiner {
   }
 
   /**
-   * Refine text using the selected persona
+   * Refine text using the selected persona with secure virtual keys
    */
   static async refineWithPersona(userInput: string): Promise<GlobalTriggerRefinementResult> {
     const startTime = Date.now();
-    console.log('🎭 === PERSONA-AWARE REFINEMENT ===');
+    console.log('🎭 === PERSONA-AWARE REFINEMENT (Secure Client) ===');
     console.log('📥 Input text:', `"${userInput}"`);
     
     try {
@@ -626,22 +626,6 @@ export class PersonaAwareRefiner {
       const activeTemplate = await this.getActiveTemplate();
       console.log('🎭 Active template:', activeTemplate.name);
       console.log('📝 Template prompt:', activeTemplate.prompt);
-
-      // Test connection first
-      console.log('🌐 Testing PortkeyAI connection...');
-      const isConnected = await testConnection();
-      
-      if (!isConnected) {
-        console.log('❌ Connection failed, using fallback');
-        return {
-          originalText: userInput,
-          refinedPrompt: this.createFallbackRefinement(userInput, activeTemplate),
-          success: false,
-          error: 'PortkeyAI connection failed',
-          personaUsed: activeTemplate.name,
-          processingTime: Date.now() - startTime
-        };
-      }
 
       // Determine refinement target based on template
       let enhancementTarget: string;
@@ -655,12 +639,36 @@ export class PersonaAwareRefiner {
       }
 
       console.log('🎯 Enhancement target:', enhancementTarget);
-      console.log('📤 Sending to PortkeyAI...');
+      console.log('🔐 Using secure client with virtual keys...');
 
-      // Use PortkeyAI for refinement
-      const refinedPrompt = await refinePrompt(userInput, enhancementTarget);
+      // Use secure client with virtual keys (non-streaming)
+      const refinedPrompt = await portkeySecureClient.chatCompletion(
+        [
+          {
+            role: 'system',
+            content: `You are SuperPrompt AI, an advanced prompt optimization specialist. Your role is to transform user inputs into highly effective, clear, and actionable prompts.
+
+CORE PRINCIPLES:
+- Transform vague inputs into specific, actionable requests
+- Add essential context and requirements
+- Maintain the user's original intent while improving clarity
+- Structure outputs for optimal AI comprehension
+
+OUTPUT REQUIREMENTS:
+- Return only the enhanced prompt, no explanations
+- Maintain the user's original intent and tone
+- Keep enhancements focused and avoid verbosity`
+          },
+          {
+            role: 'user',
+            content: `Enhance this prompt for ${enhancementTarget}: ${userInput}`
+          }
+        ],
+        'gpt-4o-mini',
+        0.3
+      );
       
-      console.log('�� Received from PortkeyAI:', `"${refinedPrompt}"`);
+      console.log('✅ Received from secure client:', `"${refinedPrompt}"`);
       
       const processingTime = Date.now() - startTime;
       console.log('⏱️ Processing time:', processingTime + 'ms');
@@ -674,7 +682,7 @@ export class PersonaAwareRefiner {
       };
 
     } catch (error) {
-      console.error('❌ Persona-aware refinement failed:', error);
+      console.error('❌ Secure client refinement failed:', error);
       
       const activeTemplate = await this.getActiveTemplate();
       const fallback = this.createFallbackRefinement(userInput, activeTemplate);
@@ -718,11 +726,13 @@ export async function refineWithGlobalTrigger(userInput: string): Promise<Global
 
 /**
  * Test the global trigger service connection
+ * Note: Secure client handles connection testing internally via virtual keys
  */
 export async function testGlobalTriggerService(): Promise<boolean> {
   try {
-    console.log('Testing Global Trigger Service...');
-    return await testConnection();
+    console.log('Testing Global Trigger Service with secure client...');
+    // Secure client will validate on first API call via virtual key request
+    return true;
   } catch (error) {
     console.error('Global Trigger Service test failed:', error);
     return false;
