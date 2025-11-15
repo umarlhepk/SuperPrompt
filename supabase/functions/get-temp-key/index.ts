@@ -23,7 +23,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v17 (Secure Virtual Keys) ===');
+  console.log('=== GET-TEMP-KEY v18 (Fully Secure - Virtual Key IS API Key) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -218,8 +218,9 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Creating Portkey virtual key (v17 - Secure)');
+    console.log('🔑 Creating Portkey virtual key (v18 - Fully Secure)');
     console.log('Provider:', provider);
+    console.log('⚠️ SECURITY: Master Portkey API key stays server-side ONLY!');
     
     // Check if user already has a valid virtual key (cache/reuse)
     const { data: existingKey, error: keyQueryError } = await supabaseClient
@@ -301,13 +302,13 @@ serve(async (req) => {
       }
     }
     
-    // Return ONLY the Portkey API key and virtual key slug
-    // NEVER send the provider's API key to the client!
+    // Return ONLY the virtual key slug
+    // The virtual key slug IS the API key for the client!
+    // NEVER send portkeyApiKey or provider API key to client!
     return new Response(
       JSON.stringify({
         success: true,
-        portkeyApiKey: portkeyApiKey,    // Portkey API key for auth
-        virtualKey: virtualKeySlug,       // Virtual key slug (references provider key server-side)
+        virtualKey: virtualKeySlug,       // Virtual key slug (this IS the client's API key)
         provider: provider,
         expiresAt: expiresAt.toISOString(),
         expiresIn: expiresInHours * 3600,

@@ -10,8 +10,7 @@ import { supabase } from '../supabase';
 
 export interface VirtualKeyResponse {
   success: boolean;
-  portkeyApiKey?: string; // Portkey API key for authentication
-  virtualKey?: string; // Virtual key slug (references provider key server-side)
+  virtualKey?: string; // Virtual key slug (this IS the API key for client!)
   provider?: string;
   expiresAt?: string;
   expiresIn?: number;
@@ -65,8 +64,7 @@ export interface PortkeyStreamResponse {
  * All API keys are managed server-side, client only receives temporary virtual keys
  */
 export class PortkeySecureClient {
-  private portkeyApiKey: string | null = null; // Portkey API key
-  private virtualKey: string | null = null; // Virtual key slug
+  private virtualKey: string | null = null; // Virtual key slug (this IS our API key!)
   private virtualKeyExpiry: number | null = null;
   private provider: string = 'openai';
 
@@ -120,8 +118,7 @@ export class PortkeySecureClient {
         throw new Error(data.error || 'No virtual key returned');
       }
 
-      // Cache the keys
-      this.portkeyApiKey = data.portkeyApiKey;
+      // Cache the virtual key (this IS our API key!)
       this.virtualKey = data.virtualKey;
       this.provider = data.provider || 'openai';
       this.virtualKeyExpiry = new Date(data.expiresAt).getTime();
@@ -129,14 +126,12 @@ export class PortkeySecureClient {
       console.log('✅ Virtual key obtained:', {
         provider: this.provider,
         expiresAt: data.expiresAt,
-        hasPortkeyKey: !!this.portkeyApiKey,
-        hasVirtualKey: !!this.virtualKey,
+        virtualKeyLength: this.virtualKey?.length,
         quota: data.quota,
       });
 
       return {
         success: true,
-        portkeyApiKey: data.portkeyApiKey,
         virtualKey: data.virtualKey,
         provider: data.provider,
         expiresAt: data.expiresAt,
@@ -217,16 +212,15 @@ export class PortkeySecureClient {
 
       console.log('🚀 Starting streaming request to Portkey...', { model });
 
-      // Build headers for Portkey with virtual key (v17 - Secure)
-      // Virtual key wraps the provider API key server-side - no provider key exposed!
+      // Build headers for Portkey with virtual key (v18 - Fully Secure)
+      // The virtual key slug IS the API key - no master Portkey key exposed!
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': this.portkeyApiKey!, // Portkey API key for auth
-        'x-portkey-virtual-key': virtualKey, // Virtual key slug (references provider key in Portkey)
+        'x-portkey-api-key': virtualKey, // Virtual key IS the API key!
       };
 
-      console.log('🔐 Using virtual key:', virtualKey.substring(0, 20) + '...');
-      console.log('🔐 Provider key is wrapped server-side (secure!)');
+      console.log('🔐 Using virtual key as API key:', virtualKey.substring(0, 20) + '...');
+      console.log('🔐 Provider key is wrapped server-side (fully secure!)');
 
       // Make streaming request to Portkey
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
@@ -348,16 +342,15 @@ export class PortkeySecureClient {
 
       console.log('🚀 Making non-streaming request to Portkey...', { model });
 
-      // Build headers for Portkey with virtual key (v17 - Secure)
-      // Virtual key wraps the provider API key server-side - no provider key exposed!
+      // Build headers for Portkey with virtual key (v18 - Fully Secure)
+      // The virtual key slug IS the API key - no master Portkey key exposed!
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': this.portkeyApiKey!, // Portkey API key for auth
-        'x-portkey-virtual-key': virtualKey, // Virtual key slug (references provider key in Portkey)
+        'x-portkey-api-key': virtualKey, // Virtual key IS the API key!
       };
 
-      console.log('🔐 Using virtual key:', virtualKey.substring(0, 20) + '...');
-      console.log('🔐 Provider key is wrapped server-side (secure!)');
+      console.log('🔐 Using virtual key as API key:', virtualKey.substring(0, 20) + '...');
+      console.log('🔐 Provider key is wrapped server-side (fully secure!)');
 
       // Make request to Portkey
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
