@@ -211,13 +211,12 @@ export class PortkeySecureClient {
 
       console.log('🚀 Starting streaming request to Portkey...', { model });
 
-      // Make streaming request to Portkey
+      // Make streaming request to Portkey using virtual key
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-portkey-api-key': virtualKey,
-          'x-portkey-provider': this.provider,
+          'x-portkey-virtual-key': virtualKey, // Use virtual-key header, not api-key
         },
         body: JSON.stringify({
           model,
@@ -335,13 +334,12 @@ export class PortkeySecureClient {
 
       console.log('🚀 Making non-streaming request to Portkey...', { model });
 
-      // Make request to Portkey
+      // Make request to Portkey using virtual key
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-portkey-api-key': virtualKey,
-          'x-portkey-provider': this.provider,
+          'x-portkey-virtual-key': virtualKey, // Use virtual-key header, not api-key
         },
         body: JSON.stringify({
           model,
