@@ -227,14 +227,17 @@ export class PortkeySecureClient {
         'x-portkey-api-key': virtualKey, // Portkey API key
       };
 
-      // Add config ID if available (v14 - Config-based routing)
+      // Add config if available (v14 - Config-based routing)
       if (this.configId) {
-        headers['x-portkey-config'] = this.configId;
-        console.log('🔧 Using Portkey Config:', this.configId.substring(0, 20) + '...');
+        // Portkey expects config as a JSON string with virtual_key reference
+        const configJson = JSON.stringify({
+          virtual_key: this.configId
+        });
+        headers['x-portkey-config'] = configJson;
+        console.log('🔧 Using Portkey Config ID:', this.configId.substring(0, 20) + '...');
       } 
-      // Fallback: Use provider key directly
+      // Fallback: Use provider key directly via Authorization header
       else if (this.providerKey) {
-        headers['x-portkey-provider'] = this.provider;
         headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
         console.log('⚠️ Fallback mode: Using provider key directly');
       }
@@ -370,14 +373,17 @@ export class PortkeySecureClient {
         'x-portkey-api-key': virtualKey, // Portkey API key
       };
 
-      // Add config ID if available (v14 - Config-based routing)
+      // Add config if available (v14 - Config-based routing)
       if (this.configId) {
-        headers['x-portkey-config'] = this.configId;
-        console.log('🔧 Using Portkey Config:', this.configId.substring(0, 20) + '...');
+        // Portkey expects config as a JSON string with virtual_key reference
+        const configJson = JSON.stringify({
+          virtual_key: this.configId
+        });
+        headers['x-portkey-config'] = configJson;
+        console.log('🔧 Using Portkey Config ID:', this.configId.substring(0, 20) + '...');
       } 
-      // Fallback: Use provider key directly
+      // Fallback: Use provider key directly via Authorization header
       else if (this.providerKey) {
-        headers['x-portkey-provider'] = this.provider;
         headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
         console.log('⚠️ Fallback mode: Using provider key directly');
       }
