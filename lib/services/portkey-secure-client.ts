@@ -224,27 +224,18 @@ export class PortkeySecureClient {
       // Build headers based on available auth method
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Portkey API key
+        'x-portkey-api-key': virtualKey, // Portkey API key for gateway routing
       };
 
-      // Add config if available (v14 - Config-based routing)
-      if (this.configId) {
-        // Portkey expects config as a JSON string with virtual_key reference
-        const configJson = JSON.stringify({
-          virtual_key: this.configId
-        });
-        headers['x-portkey-config'] = configJson;
-        console.log('🔧 Using Portkey Config ID:', this.configId.substring(0, 20) + '...');
-      } 
-      // Fallback: Use provider key directly via Authorization header
-      else if (this.providerKey) {
-        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
-        console.log('⚠️ Fallback mode: Using provider key directly');
+      // Use provider key directly via Authorization header (v15 - Simplified)
+      if (this.providerKey) {
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key (OpenAI)
+        console.log('🔐 Using provider key directly (OpenAI key via Portkey gateway)');
       }
-      // Last resort: Just provider name (likely to fail)
+      // Fallback: Just provider name (likely to fail)
       else {
         headers['x-portkey-provider'] = this.provider;
-        console.log('⚠️ No config/provider key - using provider name only');
+        console.log('⚠️ No provider key - using provider name only (may fail)');
       }
 
       // Make streaming request to Portkey
@@ -370,27 +361,18 @@ export class PortkeySecureClient {
       // Build headers based on available auth method
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Portkey API key
+        'x-portkey-api-key': virtualKey, // Portkey API key for gateway routing
       };
 
-      // Add config if available (v14 - Config-based routing)
-      if (this.configId) {
-        // Portkey expects config as a JSON string with virtual_key reference
-        const configJson = JSON.stringify({
-          virtual_key: this.configId
-        });
-        headers['x-portkey-config'] = configJson;
-        console.log('🔧 Using Portkey Config ID:', this.configId.substring(0, 20) + '...');
-      } 
-      // Fallback: Use provider key directly via Authorization header
-      else if (this.providerKey) {
-        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
-        console.log('⚠️ Fallback mode: Using provider key directly');
+      // Use provider key directly via Authorization header (v15 - Simplified)
+      if (this.providerKey) {
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key (OpenAI)
+        console.log('🔐 Using provider key directly (OpenAI key via Portkey gateway)');
       }
-      // Last resort: Just provider name (likely to fail)
+      // Fallback: Just provider name (likely to fail)
       else {
         headers['x-portkey-provider'] = this.provider;
-        console.log('⚠️ No config/provider key - using provider name only');
+        console.log('⚠️ No provider key - using provider name only (may fail)');
       }
 
       // Make request to Portkey

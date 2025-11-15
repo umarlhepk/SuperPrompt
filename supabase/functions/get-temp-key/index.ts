@@ -23,7 +23,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v14 (Config-based Routing) ===');
+  console.log('=== GET-TEMP-KEY v15 (Direct Provider Key Routing) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -218,73 +218,19 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Creating Portkey Config for secure routing (v14)');
+    console.log('🔑 Using direct provider key routing (v15 - Simplified)');
+    console.log('Provider:', provider);
     
-    // Create a Portkey Config with the provider API key
-    // This keeps the provider key server-side while giving client a config ID
-    const configPayload = {
-      provider: provider,
-      api_key: providerApiKey, // Provider's key (OpenAI, etc.)
-      override_params: {
-        model: 'gpt-4o-mini',
-      },
-    };
-
-    console.log('Creating config for provider:', provider);
-
-    const configResponse = await fetch('https://api.portkey.ai/v1/configs', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-portkey-api-key': portkeyApiKey,
-      },
-      body: JSON.stringify({
-        name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
-        config: configPayload,
-      }),
-    });
-
-    console.log('Config creation status:', configResponse.status);
-
-    if (!configResponse.ok) {
-      const errorText = await configResponse.text();
-      console.error('❌ Config creation error:', errorText);
-      
-      // Fallback: Return Portkey API key + provider key for direct routing
-      console.log('⚠️ Using fallback: returning Portkey API key + provider key');
-      return new Response(
-        JSON.stringify({
-          success: true,
-          virtualKey: portkeyApiKey,
-          providerKey: providerApiKey, // Provider's actual API key (secure via HTTPS)
-          provider: provider,
-          expiresAt: expiresAt.toISOString(),
-          expiresIn: expiresInHours * 3600,
-          quota: {
-            planName,
-            currentUsage,
-            promptLimit,
-            remaining,
-          },
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    const configData = await configResponse.json();
-    const configId = configData.id || configData.slug;
+    // SIMPLIFIED: Return Portkey API key + provider key for direct routing
+    // Portkey acts as a gateway/proxy to the provider
+    // This is the most straightforward and reliable approach
     
-    console.log('✅ Config created:', configId);
-
-    // Step 5: Return config ID and Portkey API key to client
+    // Step 5: Return both keys to client (secure via HTTPS)
     return new Response(
       JSON.stringify({
         success: true,
-        virtualKey: portkeyApiKey, // Portkey API key for auth
-        configId: configId, // Config ID that includes provider key
+        virtualKey: portkeyApiKey, // Portkey API key for routing
+        providerKey: providerApiKey, // Provider's API key (OpenAI, etc.)
         provider: provider,
         expiresAt: expiresAt.toISOString(),
         expiresIn: expiresInHours * 3600, // seconds
