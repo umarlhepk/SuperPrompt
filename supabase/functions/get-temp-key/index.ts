@@ -21,7 +21,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v10 (Fixed Admin API URL) ===');
+  console.log('=== GET-TEMP-KEY v11 (Correct Endpoint + Admin Key) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -216,17 +216,16 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Creating virtual key via Admin API (v10 - Fixed URL)');
+    console.log('🔑 Creating virtual key via Portkey API (v11)');
     console.log('Provider:', provider);
     console.log('Expires at:', expiresAt.toISOString());
 
-    // Create virtual key via Portkey Admin API (correct endpoint without /v1/)
-    const portkeyResponse = await fetch('https://api.portkey.ai/admin/api/control-plane/virtual-keys/create-virtual-key', {
+    // Create virtual key via Portkey API with admin key (sk-... or pk-...)
+    const portkeyResponse = await fetch('https://api.portkey.ai/v1/virtual-keys', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-portkey-api-key': portkeyApiKey,
-        'x-portkey-provider': provider,
       },
       body: JSON.stringify({
         name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
