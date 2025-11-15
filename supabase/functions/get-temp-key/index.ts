@@ -23,7 +23,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v15 (Direct Provider Key Routing) ===');
+  console.log('=== GET-TEMP-KEY v17 (Secure Virtual Keys) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -218,22 +218,99 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Using direct provider key routing (v15 - Simplified)');
+    console.log('🔑 Creating Portkey virtual key (v17 - Secure)');
     console.log('Provider:', provider);
     
-    // SIMPLIFIED: Return Portkey API key + provider key for direct routing
-    // Portkey acts as a gateway/proxy to the provider
-    // This is the most straightforward and reliable approach
+    // Check if user already has a valid virtual key (cache/reuse)
+    const { data: existingKey, error: keyQueryError } = await supabaseClient
+      .from('virtual_keys')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('provider', provider)
+      .eq('is_active', true)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    let virtualKeySlug: string;
+    let portkeyKeyId: string;
+
+    if (existingKey && existingKey.virtual_key) {
+      // Reuse existing virtual key
+      console.log('♻️ Reusing existing virtual key');
+      virtualKeySlug = existingKey.virtual_key;
+      portkeyKeyId = existingKey.portkey_key_id;
+    } else {
+      // Create new virtual key in Portkey
+      console.log('🔑 Creating new virtual key in Portkey');
+      
+      const createKeyResponse = await fetch('https://api.portkey.ai/v1/virtual-keys', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-portkey-api-key': portkeyApiKey,
+        },
+        body: JSON.stringify({
+          name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
+          key: providerApiKey, // Wrap the provider's API key
+          provider: provider,
+        }),
+      });
+
+      console.log('Portkey create status:', createKeyResponse.status);
+
+      if (!createKeyResponse.ok) {
+        const errorText = await createKeyResponse.text();
+        console.error('❌ Failed to create virtual key:', errorText);
+        return new Response(
+          JSON.stringify({ error: 'Failed to create virtual key', details: errorText }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+
+      const vkData = await createKeyResponse.json();
+      console.log('✅ Virtual key created, ID:', vkData.id);
+      
+      // The slug is what we use as the virtual key reference
+      virtualKeySlug = vkData.slug;
+      portkeyKeyId = vkData.id;
+
+      // Store in database for caching/reuse
+      const { error: insertError } = await supabaseClient
+        .from('virtual_keys')
+        .insert({
+          user_id: user.id,
+          portkey_key_id: portkeyKeyId,
+          virtual_key: virtualKeySlug,
+          provider: provider,
+          created_at: new Date().toISOString(),
+          expires_at: expiresAt.toISOString(),
+          usage_limit: remaining,
+          is_active: true,
+        });
+
+      if (insertError) {
+        console.error('Failed to store virtual key:', insertError);
+        // Don't fail - key is still usable
+      } else {
+        console.log('✅ Virtual key stored in database');
+      }
+    }
     
-    // Step 5: Return both keys to client (secure via HTTPS)
+    // Return ONLY the Portkey API key and virtual key slug
+    // NEVER send the provider's API key to the client!
     return new Response(
       JSON.stringify({
         success: true,
-        virtualKey: portkeyApiKey, // Portkey API key for routing
-        providerKey: providerApiKey, // Provider's API key (OpenAI, etc.)
+        portkeyApiKey: portkeyApiKey,    // Portkey API key for auth
+        virtualKey: virtualKeySlug,       // Virtual key slug (references provider key server-side)
         provider: provider,
         expiresAt: expiresAt.toISOString(),
-        expiresIn: expiresInHours * 3600, // seconds
+        expiresIn: expiresInHours * 3600,
         quota: {
           planName,
           currentUsage,
