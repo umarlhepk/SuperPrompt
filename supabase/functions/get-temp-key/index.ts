@@ -9,9 +9,11 @@ const corsHeaders = {
 
 interface PortkeyVirtualKeyResponse {
   id: string;
-  key: string;
+  slug: string; // The virtual key identifier returned by Portkey
+  object: string;
+  key?: string; // Optional, might not be returned
   name?: string;
-  created_at: string;
+  created_at?: string;
   expires_at?: string;
 }
 
@@ -21,7 +23,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v11 (Correct Endpoint + Admin Key) ===');
+  console.log('=== GET-TEMP-KEY v12 (Using Slug as Virtual Key) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -216,7 +218,7 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Creating virtual key via Portkey API (v11)');
+    console.log('🔑 Creating virtual key via Portkey API (v12)');
     console.log('Provider:', provider);
     console.log('Expires at:', expiresAt.toISOString());
 
@@ -253,7 +255,11 @@ serve(async (req) => {
     const virtualKeyData: PortkeyVirtualKeyResponse = JSON.parse(portkeyResponseText);
     console.log('✅ Virtual key created successfully');
     console.log('Key ID:', virtualKeyData.id);
-    console.log('Virtual key exists:', !!virtualKeyData.key);
+    console.log('Slug:', virtualKeyData.slug);
+    
+    // Use slug as the virtual key (this is what Portkey returns)
+    const virtualKey = virtualKeyData.slug;
+    console.log('Virtual key:', virtualKey);
 
     // Step 4: Store virtual key metadata in database
     const { error: insertError } = await supabaseClient
@@ -261,7 +267,7 @@ serve(async (req) => {
       .insert({
         user_id: user.id,
         portkey_key_id: virtualKeyData.id,
-        virtual_key: virtualKeyData.key,
+        virtual_key: virtualKey,
         provider: provider,
         created_at: new Date().toISOString(),
         expires_at: expiresAt.toISOString(),
@@ -278,7 +284,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        virtualKey: virtualKeyData.key,
+        virtualKey: virtualKey, // Use the slug as the virtual key
         provider: provider,
         expiresAt: expiresAt.toISOString(),
         expiresIn: expiresInHours * 3600, // seconds
