@@ -221,21 +221,19 @@ export class PortkeySecureClient {
 
       console.log('🚀 Starting streaming request to Portkey...', { model });
 
-      // Build headers based on available auth method
+      // Build headers for Portkey gateway routing
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Portkey API key for gateway routing
+        'x-portkey-api-key': virtualKey, // Portkey API key for gateway auth
+        'x-portkey-provider': this.provider, // Tell Portkey which provider (openai, anthropic, etc.)
       };
 
-      // Use provider key directly via Authorization header (v15 - Simplified)
+      // Add provider's API key via Authorization header
       if (this.providerKey) {
-        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key (OpenAI)
-        console.log('🔐 Using provider key directly (OpenAI key via Portkey gateway)');
-      }
-      // Fallback: Just provider name (likely to fail)
-      else {
-        headers['x-portkey-provider'] = this.provider;
-        console.log('⚠️ No provider key - using provider name only (may fail)');
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's actual API key (OpenAI)
+        console.log('🔐 Routing to:', this.provider, '| Using provider key via Authorization');
+      } else {
+        console.log('⚠️ No provider key - request will likely fail');
       }
 
       // Make streaming request to Portkey
@@ -358,21 +356,19 @@ export class PortkeySecureClient {
 
       console.log('🚀 Making non-streaming request to Portkey...', { model });
 
-      // Build headers based on available auth method
+      // Build headers for Portkey gateway routing
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Portkey API key for gateway routing
+        'x-portkey-api-key': virtualKey, // Portkey API key for gateway auth
+        'x-portkey-provider': this.provider, // Tell Portkey which provider (openai, anthropic, etc.)
       };
 
-      // Use provider key directly via Authorization header (v15 - Simplified)
+      // Add provider's API key via Authorization header
       if (this.providerKey) {
-        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key (OpenAI)
-        console.log('🔐 Using provider key directly (OpenAI key via Portkey gateway)');
-      }
-      // Fallback: Just provider name (likely to fail)
-      else {
-        headers['x-portkey-provider'] = this.provider;
-        console.log('⚠️ No provider key - using provider name only (may fail)');
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's actual API key (OpenAI)
+        console.log('🔐 Routing to:', this.provider, '| Using provider key via Authorization');
+      } else {
+        console.log('⚠️ No provider key - request will likely fail');
       }
 
       // Make request to Portkey
