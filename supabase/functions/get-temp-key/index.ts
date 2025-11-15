@@ -21,6 +21,8 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
+  console.log('=== GET-TEMP-KEY v10 (Fixed Admin API URL) ===');
+  
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -214,30 +216,34 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    // Create virtual key via Portkey API
-    const portkeyResponse = await fetch('https://api.portkey.ai/v1/virtual-keys', {
+    console.log('🔑 Creating virtual key via Admin API (v10 - Fixed URL)');
+    console.log('Provider:', provider);
+    console.log('Expires at:', expiresAt.toISOString());
+
+    // Create virtual key via Portkey Admin API (correct endpoint without /v1/)
+    const portkeyResponse = await fetch('https://api.portkey.ai/admin/api/control-plane/virtual-keys/create-virtual-key', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-portkey-api-key': portkeyApiKey,
+        'x-portkey-provider': provider,
       },
       body: JSON.stringify({
         name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
         key: providerApiKey,
         provider: provider,
-        usage_limits: {
-          max_requests: remaining, // Limit to remaining quota
-          budget_limit: 10.0, // $10 budget limit
-        },
-        expires_at: expiresAt.toISOString(),
       }),
     });
 
+    console.log('Portkey status:', portkeyResponse.status);
+    
+    const portkeyResponseText = await portkeyResponse.text();
+    console.log('Portkey response:', portkeyResponseText);
+
     if (!portkeyResponse.ok) {
-      const errorText = await portkeyResponse.text();
-      console.error('Portkey API error:', portkeyResponse.status, errorText);
+      console.error('❌ Portkey error:', portkeyResponse.status, portkeyResponseText);
       return new Response(
-        JSON.stringify({ error: 'Failed to create virtual key', details: errorText }),
+        JSON.stringify({ error: 'Failed to create virtual key', details: portkeyResponseText }),
         {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -245,7 +251,10 @@ serve(async (req) => {
       );
     }
 
-    const virtualKeyData: PortkeyVirtualKeyResponse = await portkeyResponse.json();
+    const virtualKeyData: PortkeyVirtualKeyResponse = JSON.parse(portkeyResponseText);
+    console.log('✅ Virtual key created successfully');
+    console.log('Key ID:', virtualKeyData.id);
+    console.log('Virtual key exists:', !!virtualKeyData.key);
 
     // Step 4: Store virtual key metadata in database
     const { error: insertError } = await supabaseClient
