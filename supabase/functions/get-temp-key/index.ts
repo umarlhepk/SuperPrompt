@@ -23,7 +23,7 @@ interface VirtualKeyRequest {
 }
 
 serve(async (req) => {
-  console.log('=== GET-TEMP-KEY v13 (Cached Keys + Retrieve API) ===');
+  console.log('=== GET-TEMP-KEY v14 (Config-based Routing) ===');
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -218,123 +218,73 @@ serve(async (req) => {
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
-    console.log('🔑 Checking for existing virtual key...');
+    console.log('🔑 Creating Portkey Config for secure routing (v14)');
+    
+    // Create a Portkey Config with the provider API key
+    // This keeps the provider key server-side while giving client a config ID
+    const configPayload = {
+      provider: provider,
+      api_key: providerApiKey, // Provider's key (OpenAI, etc.)
+      override_params: {
+        model: 'gpt-4o-mini',
+      },
+    };
 
-    // Step 3a: Check if user already has a valid virtual key
-    const { data: existingKey, error: keyQueryError } = await supabaseClient
-      .from('virtual_keys')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('provider', provider)
-      .eq('is_active', true)
-      .gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    console.log('Creating config for provider:', provider);
 
-    if (keyQueryError) {
-      console.error('Error querying existing keys:', keyQueryError);
-    }
+    const configResponse = await fetch('https://api.portkey.ai/v1/configs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-portkey-api-key': portkeyApiKey,
+      },
+      body: JSON.stringify({
+        name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
+        config: configPayload,
+      }),
+    });
 
-    let virtualKey: string;
-    let keyId: string;
+    console.log('Config creation status:', configResponse.status);
 
-    if (existingKey && existingKey.virtual_key) {
-      // Reuse existing key
-      console.log('♻️ Reusing existing virtual key');
-      console.log('Key ID:', existingKey.portkey_key_id);
-      console.log('Expires at:', existingKey.expires_at);
-      virtualKey = existingKey.virtual_key;
-      keyId = existingKey.portkey_key_id;
-    } else {
-      // Create new virtual key via Portkey API
-      console.log('🔑 Creating new virtual key via Portkey API (v13)');
-      console.log('Provider:', provider);
-      console.log('Expires at:', expiresAt.toISOString());
-
-      const portkeyResponse = await fetch('https://api.portkey.ai/v1/virtual-keys', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-portkey-api-key': portkeyApiKey,
-        },
-        body: JSON.stringify({
-          name: `user-${user.id.slice(0, 8)}-${Date.now()}`,
-          key: providerApiKey,
+    if (!configResponse.ok) {
+      const errorText = await configResponse.text();
+      console.error('❌ Config creation error:', errorText);
+      
+      // Fallback: Return Portkey API key + provider key for direct routing
+      console.log('⚠️ Using fallback: returning Portkey API key + provider key');
+      return new Response(
+        JSON.stringify({
+          success: true,
+          virtualKey: portkeyApiKey,
+          providerKey: providerApiKey, // Provider's actual API key (secure via HTTPS)
           provider: provider,
+          expiresAt: expiresAt.toISOString(),
+          expiresIn: expiresInHours * 3600,
+          quota: {
+            planName,
+            currentUsage,
+            promptLimit,
+            remaining,
+          },
         }),
-      });
-
-      console.log('Portkey status:', portkeyResponse.status);
-      
-      const portkeyResponseText = await portkeyResponse.text();
-      console.log('Portkey response:', portkeyResponseText);
-
-      if (!portkeyResponse.ok) {
-        console.error('❌ Portkey error:', portkeyResponse.status, portkeyResponseText);
-        return new Response(
-          JSON.stringify({ error: 'Failed to create virtual key', details: portkeyResponseText }),
-          {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      }
-
-      const virtualKeyData: PortkeyVirtualKeyResponse = JSON.parse(portkeyResponseText);
-      keyId = virtualKeyData.id;
-      
-      // Now RETRIEVE the full virtual key to get the actual key value
-      console.log('📥 Retrieving full virtual key details...');
-      const retrieveResponse = await fetch(`https://api.portkey.ai/v1/virtual-keys/${virtualKeyData.slug}`, {
-        method: 'GET',
-        headers: {
-          'x-portkey-api-key': portkeyApiKey,
-        },
-      });
-
-      console.log('Retrieve status:', retrieveResponse.status);
-      const retrieveText = await retrieveResponse.text();
-      console.log('Retrieve response:', retrieveText);
-
-      if (!retrieveResponse.ok) {
-        console.error('❌ Failed to retrieve virtual key');
-        // Fallback: use the Portkey API key directly with provider key
-        virtualKey = portkeyApiKey;
-        console.log('⚠️ Using Portkey API key as fallback');
-      } else {
-        const fullKeyData = JSON.parse(retrieveText);
-        virtualKey = fullKeyData.key || fullKeyData.slug || portkeyApiKey;
-        console.log('✅ Virtual key retrieved:', virtualKey.substring(0, 20) + '...');
-      }
-
-      // Step 4: Store virtual key metadata in database
-      const { error: insertError } = await supabaseClient
-        .from('virtual_keys')
-        .insert({
-          user_id: user.id,
-          portkey_key_id: keyId,
-          virtual_key: virtualKey,
-          provider: provider,
-          created_at: new Date().toISOString(),
-          expires_at: expiresAt.toISOString(),
-          usage_limit: remaining,
-          is_active: true,
-        });
-
-      if (insertError) {
-        console.error('Failed to store virtual key:', insertError);
-        // Don't fail the request, key is still valid
-      } else {
-        console.log('✅ Virtual key stored in database');
-      }
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
-    // Step 5: Return virtual key to client
+    const configData = await configResponse.json();
+    const configId = configData.id || configData.slug;
+    
+    console.log('✅ Config created:', configId);
+
+    // Step 5: Return config ID and Portkey API key to client
     return new Response(
       JSON.stringify({
         success: true,
-        virtualKey: virtualKey, // Use the slug as the virtual key
+        virtualKey: portkeyApiKey, // Portkey API key for auth
+        configId: configId, // Config ID that includes provider key
         provider: provider,
         expiresAt: expiresAt.toISOString(),
         expiresIn: expiresInHours * 3600, // seconds

@@ -14,6 +14,8 @@ export interface VirtualKeyResponse {
   provider?: string;
   expiresAt?: string;
   expiresIn?: number;
+  configId?: string; // Portkey Config ID (v14)
+  providerKey?: string; // Fallback: provider's API key
   quota?: {
     planName: string;
     currentUsage: number;
@@ -67,6 +69,8 @@ export class PortkeySecureClient {
   private virtualKey: string | null = null;
   private virtualKeyExpiry: number | null = null;
   private provider: string = 'openai';
+  private configId: string | null = null; // Portkey Config ID
+  private providerKey: string | null = null; // Fallback provider key
 
   /**
    * Get or refresh virtual key from Supabase Edge Function
@@ -118,14 +122,18 @@ export class PortkeySecureClient {
         throw new Error(data.error || 'No virtual key returned');
       }
 
-      // Cache the virtual key
+      // Cache the virtual key and additional data
       this.virtualKey = data.virtualKey;
       this.provider = data.provider || 'openai';
       this.virtualKeyExpiry = new Date(data.expiresAt).getTime();
+      this.configId = data.configId || null; // Store config ID if provided
+      this.providerKey = data.providerKey || null; // Store provider key if in fallback mode
 
       console.log('✅ Virtual key obtained:', {
         provider: this.provider,
         expiresAt: data.expiresAt,
+        hasConfigId: !!this.configId,
+        hasProviderKey: !!this.providerKey,
         quota: data.quota,
       });
 
@@ -135,6 +143,8 @@ export class PortkeySecureClient {
         provider: data.provider,
         expiresAt: data.expiresAt,
         expiresIn: data.expiresIn,
+        configId: data.configId,
+        providerKey: data.providerKey,
         quota: data.quota,
       };
     } catch (error) {
@@ -211,13 +221,33 @@ export class PortkeySecureClient {
 
       console.log('🚀 Starting streaming request to Portkey...', { model });
 
-      // Make streaming request to Portkey using virtual key
+      // Build headers based on available auth method
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-portkey-api-key': virtualKey, // Portkey API key
+      };
+
+      // Add config ID if available (v14 - Config-based routing)
+      if (this.configId) {
+        headers['x-portkey-config'] = this.configId;
+        console.log('🔧 Using Portkey Config:', this.configId.substring(0, 20) + '...');
+      } 
+      // Fallback: Use provider key directly
+      else if (this.providerKey) {
+        headers['x-portkey-provider'] = this.provider;
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
+        console.log('⚠️ Fallback mode: Using provider key directly');
+      }
+      // Last resort: Just provider name (likely to fail)
+      else {
+        headers['x-portkey-provider'] = this.provider;
+        console.log('⚠️ No config/provider key - using provider name only');
+      }
+
+      // Make streaming request to Portkey
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-portkey-virtual-key': virtualKey, // Use virtual-key header, not api-key
-        },
+        headers,
         body: JSON.stringify({
           model,
           messages: options.messages,
@@ -334,13 +364,33 @@ export class PortkeySecureClient {
 
       console.log('🚀 Making non-streaming request to Portkey...', { model });
 
-      // Make request to Portkey using virtual key
+      // Build headers based on available auth method
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-portkey-api-key': virtualKey, // Portkey API key
+      };
+
+      // Add config ID if available (v14 - Config-based routing)
+      if (this.configId) {
+        headers['x-portkey-config'] = this.configId;
+        console.log('🔧 Using Portkey Config:', this.configId.substring(0, 20) + '...');
+      } 
+      // Fallback: Use provider key directly
+      else if (this.providerKey) {
+        headers['x-portkey-provider'] = this.provider;
+        headers['Authorization'] = `Bearer ${this.providerKey}`; // Provider's API key
+        console.log('⚠️ Fallback mode: Using provider key directly');
+      }
+      // Last resort: Just provider name (likely to fail)
+      else {
+        headers['x-portkey-provider'] = this.provider;
+        console.log('⚠️ No config/provider key - using provider name only');
+      }
+
+      // Make request to Portkey
       const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-portkey-virtual-key': virtualKey, // Use virtual-key header, not api-key
-        },
+        headers,
         body: JSON.stringify({
           model,
           messages,
