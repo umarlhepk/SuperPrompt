@@ -16,8 +16,8 @@ export default defineConfig({
   extensionApi: 'chrome',
   modules: ['@wxt-dev/module-react'],
   manifest: {
-    name: 'nueway.ai',
-    description: 'AI-powered prompt enhancement for various platforms',
+    name: 'NuePrompt',
+    description: 'NuePrompt - AI-powered prompt enhancement for various platforms',
     version: '1.0.0',
     action: {
       default_popup: 'entrypoints/popup/index.html'

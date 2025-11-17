@@ -1,6 +1,6 @@
 {
-  "name": "wxt-react-starter",
-  "description": "manifest.json description",
+  "name": "nueprompt",
+  "description": "NuePrompt - AI-powered prompt enhancement Chrome extension",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -19,7 +19,7 @@
     "test:portkey": "tsx scripts/test-portkey.ts",
     "test:global-trigger": "tsx scripts/test-global-trigger.ts",
     "test:content-refinement": "tsx scripts/test-content-script-refinement.ts",
-    "test:superprompt": "tsx scripts/test-superprompt.ts"
+    "test:nueprompt": "tsx scripts/test-nueprompt.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.1",

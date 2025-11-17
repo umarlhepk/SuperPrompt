@@ -1,0 +1,44 @@
+SuperPrompt/
+├── README.md                      # Project documentation
+├── package.json                   # Project dependencies (existing)
+├── tsconfig.json                  # TypeScript configuration (existing)
+├── tailwind.config.ts            # Tailwind configuration (existing)
+├── postcss.config.ts             # PostCSS configuration (existing)
+├── wxt.config.ts                 # WXT configuration (existing)
+├── .gitignore                    # Git ignore file (existing)
+├── globals.css                   # Global CSS styles (existing)
+├── public/                       # Public assets (existing)
+├── entrypoints/                  # Extension entry points (expanding)
+│   ├── popup/                    # Popup UI (existing)
+│   ├── background/               # Background service worker (new structure)
+│   ├── content/                  # Content scripts (new structure)
+│   └── options/                  # Options page (new)
+├── components/                   # UI components (expanding)
+│   ├── ui/                       # Basic UI components (existing)
+│   ├── personas/                 # Persona-related components (new)
+│   ├── integrations/             # Integration-related components (new)
+│   ├── enhancement/              # Prompt enhancement components (new)
+│   └── shared/                   # Shared components (new)
+├── lib/                          # Utility libraries (expanding)
+│   ├── utils.ts                  # General utilities (existing)
+│   ├── api/                      # API integration (new)
+│   ├── auth/                     # Authentication (new)
+│   ├── storage/                  # Storage utilities (new)
+│   ├── prompt-engine/            # Prompt enhancement engine (new)
+│   ├── platform-detection/       # Platform detection system (new)
+│   └── types/                    # TypeScript types (new)
+├── services/                     # Service layer (new)
+│   ├── ai-service.ts             # AI service integration
+│   ├── auth-service.ts           # Authentication service
+│   ├── billing-service.ts        # Billing and subscription
+│   ├── cache-service.ts          # Caching system
+│   ├── prompt-service.ts         # Prompt processing
+│   └── platform-service.ts       # Platform integration
+├── store/                        # State management (new)
+│   ├── index.ts                  # Store setup
+│   ├── slices/                   # State slices
+│   └── middleware/               # Store middleware
+└── config/                       # Configuration files (new)
+    ├── platforms.ts              # Platform configurations
+    ├── personas.ts               # Default personas
+    └── constants.ts              # Application constants
