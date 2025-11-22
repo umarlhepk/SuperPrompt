@@ -25,12 +25,12 @@ export function PopupLayout() {
         <div className="flex items-center space-x-2">
           <img
             src="/assets/Icons/icon128.png"
-            alt="SuperPrompt"
+            alt="NuePrompt"
             className="w-8 h-8"
           />
 
           <h1 className="text-xl font-semibold group">
-            SuperPrompt
+            NuePrompt
             <span className="inline-block group-hover:animate-sparkle">✨</span>
           </h1>
         </div>

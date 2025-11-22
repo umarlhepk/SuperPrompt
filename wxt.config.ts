@@ -74,7 +74,7 @@ export default defineConfig({
   publicDir: 'public',
   vite: () => ({
     define: {
-      'process.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL || 'https://viewbqiflcsrjltctnpa.supabase.co'),
+      'process.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL || 'https://senpipxiwgpigxtxrfem.supabase.co'),
       'process.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZpZXdicWlmbGNzcmpsdGN0bnBhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzgyMzMzNDEsImV4cCI6MjA1MzgwOTM0MX0.DLtm25zD0GLFq_bFZ_goSY4jq9CrTYdHJNbi5LqsEds'),
       'process.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify(process.env.VITE_GOOGLE_CLIENT_ID!),
       'process.env.VITE_PORTKEY_API_KEY': JSON.stringify(process.env.VITE_PORTKEY_API_KEY || ''),

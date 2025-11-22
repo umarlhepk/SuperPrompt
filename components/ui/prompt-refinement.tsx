@@ -133,7 +133,7 @@ export function PromptRefinement({
       <div className="flex items-center justify-between py-2 px-3 border-b border-border bg-background">
         <div className="flex items-center">
           <SparklesIcon />
-          <span className="text-sm font-medium ml-2">SuperPrompt</span>
+          <span className="text-sm font-medium ml-2">NuePrompt</span>
         </div>
         <button className="ghost" onClick={onClose}>
           <CloseIcon />

@@ -275,10 +275,26 @@ serve(async (req) => {
 
       const vkData = await createKeyResponse.json();
       console.log('✅ Virtual key created, ID:', vkData.id);
+      console.log('📦 Full Portkey response:', JSON.stringify(vkData, null, 2));
+      console.log('📦 Response keys:', Object.keys(vkData));
+      console.log('🔑 vkData.slug exists?', !!vkData.slug);
+      console.log('🔑 vkData.id exists?', !!vkData.id);
+      console.log('🔑 vkData.key exists?', !!vkData.key);
       
-      // The slug is what we use as the virtual key reference
-      virtualKeySlug = vkData.slug;
+      // CRITICAL: Portkey returns the slug as the virtual key identifier
+      // This slug is what the client uses as their API key
+      virtualKeySlug = vkData.slug || vkData.id; // Fallback to ID if no slug
       portkeyKeyId = vkData.id;
+      
+      console.log('🔑 Using virtualKeySlug:', virtualKeySlug?.substring(0, 20) + '...');
+      console.log('🔑 virtualKeySlug length:', virtualKeySlug?.length);
+      
+      // Validation: Ensure we got a valid slug
+      if (!virtualKeySlug || virtualKeySlug.length < 10) {
+        console.error('❌ Invalid virtual key slug received:', virtualKeySlug);
+        console.error('❌ Full Portkey response:', JSON.stringify(vkData, null, 2));
+        throw new Error('Invalid virtual key format from Portkey');
+      }
 
       // Store in database for caching/reuse
       const { error: insertError } = await supabaseClient
@@ -305,20 +321,26 @@ serve(async (req) => {
     // Return ONLY the virtual key slug
     // The virtual key slug IS the API key for the client!
     // NEVER send portkeyApiKey or provider API key to client!
+    const responsePayload = {
+      success: true,
+      virtualKey: virtualKeySlug,       // Virtual key slug (this IS the client's API key)
+      provider: provider,
+      expiresAt: expiresAt.toISOString(),
+      expiresIn: expiresInHours * 3600,
+      quota: {
+        planName,
+        currentUsage,
+        promptLimit,
+        remaining,
+      },
+    };
+    
+    console.log('📤 Sending to client - virtualKey length:', virtualKeySlug?.length);
+    console.log('📤 Sending to client - virtualKey prefix:', virtualKeySlug?.substring(0, 20));
+    console.log('📤 Response payload keys:', Object.keys(responsePayload));
+    
     return new Response(
-      JSON.stringify({
-        success: true,
-        virtualKey: virtualKeySlug,       // Virtual key slug (this IS the client's API key)
-        provider: provider,
-        expiresAt: expiresAt.toISOString(),
-        expiresIn: expiresInHours * 3600,
-        quota: {
-          planName,
-          currentUsage,
-          promptLimit,
-          remaining,
-        },
-      }),
+      JSON.stringify(responsePayload),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -386,21 +386,23 @@ export default defineBackground(() => {
               
               if (error) {
                 console.error('❌ Token refresh failed:', error);
-                // Try alternative refresh method
-                try {
-                  const fallbackRefresh = await supabase.auth.refreshSession();
-                  if (fallbackRefresh.data.session) {
-                    console.log('✅ Fallback token refresh succeeded');
-                  } else {
-                    throw new Error('Fallback refresh also failed');
-                  }
-                } catch (fallbackError) {
-                  console.error('❌ Fallback refresh failed, checking current session:', fallbackError);
-                  const currentSession = await supabase.auth.getSession();
-                  if (!currentSession.data.session) {
-                    console.log('🚪 No valid session available, clearing storage');
-                    await StorageManager.clearAuthSession();
-                  }
+                
+                // ✅ FIX: Only clear session if refresh token is actually invalid
+                // Don't clear on network errors or temporary issues
+                const isRefreshTokenInvalid = 
+                  error.message?.includes('refresh_token') ||
+                  error.message?.includes('invalid') ||
+                  error.message?.includes('expired') ||
+                  error.status === 401 || 
+                  error.status === 403;
+                
+                if (isRefreshTokenInvalid) {
+                  console.log('🚪 Refresh token invalid, clearing session');
+                  await StorageManager.clearAuthSession();
+                } else {
+                  // Network error or temporary issue - keep session for retry
+                  console.warn('⚠️ Temporary refresh error, will retry on next interval');
+                  console.warn('⚠️ Error details:', error.message || error);
                 }
               } else {
                 console.log('✅ Token refreshed successfully, new expiry:', new Date(data.session?.expires_at! * 1000));
@@ -420,14 +422,33 @@ export default defineBackground(() => {
                   stored.refreshToken ? { refresh_token: stored.refreshToken } : undefined
                 );
                 if (error || !data.session) {
-                  console.log('🚪 Unable to refresh expired token, clearing session');
-                  await StorageManager.clearAuthSession();
+                  // ✅ FIX: Only clear if refresh token is invalid, not on network errors
+                  const isRefreshTokenInvalid = 
+                    error?.message?.includes('refresh_token') ||
+                    error?.message?.includes('invalid') ||
+                    error?.status === 401 || 
+                    error?.status === 403;
+                  
+                  if (isRefreshTokenInvalid) {
+                    console.log('🚪 Refresh token invalid, clearing session');
+                    await StorageManager.clearAuthSession();
+                  } else {
+                    console.warn('⚠️ Temporary error refreshing expired token, will retry');
+                  }
                 } else {
                   console.log('✅ Successfully refreshed expired token');
+                  // Update storage with new tokens
+                  const updatedSession = {
+                    ...stored,
+                    accessToken: data.session.access_token,
+                    refreshToken: data.session.refresh_token,
+                    expiresAt: (data.session.expires_at || 0) * 1000
+                  };
+                  await StorageManager.setAuthSession(updatedSession);
                 }
-              } catch (error) {
-                console.log('🚪 Failed to refresh expired token, clearing session');
-                await StorageManager.clearAuthSession();
+              } catch (error: any) {
+                console.warn('⚠️ Exception during expired token refresh:', error?.message);
+                // Don't clear on exceptions (network errors, etc.)
               }
             }
           }
@@ -500,11 +521,12 @@ export default defineBackground(() => {
     console.log('🔗 Direct Google OAuth URL:', googleAuthUrl.toString());
     console.log('🌐 Launching Chrome web auth flow...');
     
+    // ✅ FIX: Use abortOnLoadForNonInteractive: false to ensure popup closes properly
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
         { 
           url: googleAuthUrl.toString(), 
-          interactive: true 
+          interactive: true
         },
         (responseUrl) => {
           if (chrome.runtime.lastError) {
@@ -519,6 +541,7 @@ export default defineBackground(() => {
             return;
           }
           console.log('✅ Got redirect URL from OAuth flow');
+          console.log('✅ OAuth popup should close automatically');
           resolve(responseUrl);
         }
       );

@@ -145,38 +145,38 @@ const Header = () => {
       >
         <img
           src={chrome.runtime.getURL("icon.png")}
-          alt="SuperPrompt Logo"
+          alt="NuePrompt Logo"
           className="w-8 h-8"
         />
         <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse"></div>
       </motion.div>
 
       <h1 className="text-lg font-inter font-semibold text-foreground bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-        SuperPrompt
+        NuePrompt
       </h1>
     </div>
     <div className="flex items-center gap-3">
       {isAuthenticated && (
-        <NotificationCenter 
-          variant="popover"
+      <NotificationCenter 
+        variant="popover"
           notifications={notificationStore.notifications}
-          fetchNotifications={notificationStore.fetchNotifications}
-          onMarkAsRead={notificationStore.handleMarkAsRead}
-          onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
-          onDeleteNotification={notificationStore.handleDeleteNotification}
-          onNotificationClick={(notification) => {
-            console.log('Notification clicked:', notification);
+        fetchNotifications={notificationStore.fetchNotifications}
+        onMarkAsRead={notificationStore.handleMarkAsRead}
+        onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
+        onDeleteNotification={notificationStore.handleDeleteNotification}
+        onNotificationClick={(notification) => {
+          console.log('Notification clicked:', notification);
             if (notification.actionUrl) {
               window.open(notification.actionUrl, '_blank');
             }
-          }}
-          showFilter={true}
-          showMarkAllRead={true}
-          emptyState={{
+        }}
+        showFilter={true}
+        showMarkAllRead={true}
+        emptyState={{
             title: "All clear!",
             description: "No new notifications"
-          }}
-        />
+        }}
+      />
       )}
     </div>
   </motion.div>

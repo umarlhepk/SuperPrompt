@@ -94,9 +94,16 @@ export class PortkeySecureClient {
 
       // Get current session
       const session = await StorageManager.getAuthSession();
-      if (!session || !session.accessToken) {
+      if (!session) {
+        console.error('❌ No session found in storage');
         throw new Error('Not authenticated - please sign in');
       }
+      if (!session.accessToken) {
+        console.error('❌ Session found but no access token');
+        throw new Error('Not authenticated - please sign in');
+      }
+      
+      console.log('✅ Session found, requesting virtual key...');
 
       // Call Edge Function to get virtual key
       const { data, error } = await supabase.functions.invoke('get-temp-key', {
@@ -210,16 +217,22 @@ export class PortkeySecureClient {
       const virtualKey = vkResponse.virtualKey;
       const model = options.model || 'gpt-4o-mini';
 
+      // Validate virtual key format
+      if (!virtualKey || virtualKey.length < 10) {
+        throw new Error(`Invalid virtual key format: ${virtualKey?.substring(0, 10) || 'empty'}`);
+      }
+
       console.log('🚀 Starting streaming request to Portkey...', { model });
 
-      // Build headers for Portkey with virtual key (v18 - Fully Secure)
-      // The virtual key slug IS the API key - no master Portkey key exposed!
+      // Build headers for Portkey with virtual key
+      // Portkey's virtual key slug should work as standalone API key
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Virtual key IS the API key!
+        'x-portkey-api-key': virtualKey, // Virtual key slug
       };
 
-      console.log('🔐 Using virtual key as API key:', virtualKey.substring(0, 20) + '...');
+      console.log('🔐 Using virtual key:', virtualKey.substring(0, 20) + '...');
+      console.log('🔐 Virtual key length:', virtualKey.length);
       console.log('🔐 Provider key is wrapped server-side (fully secure!)');
 
       // Make streaming request to Portkey
@@ -237,6 +250,20 @@ export class PortkeySecureClient {
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error('❌ Portkey API error details:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorText,
+          virtualKeyPrefix: virtualKey.substring(0, 15),
+          virtualKeyLength: virtualKey.length,
+        });
+        
+        // If 401, clear the cached key so we get a fresh one next time
+        if (response.status === 401) {
+          console.log('🔄 Clearing cached virtual key due to 401');
+          this.clearCache();
+        }
+        
         throw new Error(`Portkey API error: ${response.status} ${errorText}`);
       }
 
@@ -324,7 +351,8 @@ export class PortkeySecureClient {
   }
 
   /**
-   * Make a non-streaming request to Portkey API
+   * Make a non-streaming request to Portkey API via Edge Function proxy
+   * This solves the 401 issue by using master key server-side
    */
   async chatCompletion(
     messages: PortkeyMessage[],
@@ -332,54 +360,39 @@ export class PortkeySecureClient {
     temperature = 0.7
   ): Promise<string> {
     try {
-      // Get virtual key
-      const vkResponse = await this.getVirtualKey();
-      if (!vkResponse.success || !vkResponse.virtualKey) {
-        throw new Error(vkResponse.error || 'Failed to get virtual key');
+      console.log('🚀 Making AI request via Edge Function proxy...', { model });
+
+      // Get current session for auth
+      const session = await StorageManager.getAuthSession();
+      if (!session || !session.accessToken) {
+        throw new Error('Not authenticated - please sign in');
       }
 
-      const virtualKey = vkResponse.virtualKey;
-
-      console.log('🚀 Making non-streaming request to Portkey...', { model });
-
-      // Build headers for Portkey with virtual key (v18 - Fully Secure)
-      // The virtual key slug IS the API key - no master Portkey key exposed!
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'x-portkey-api-key': virtualKey, // Virtual key IS the API key!
-      };
-
-      console.log('🔐 Using virtual key as API key:', virtualKey.substring(0, 20) + '...');
-      console.log('🔐 Provider key is wrapped server-side (fully secure!)');
-
-      // Make request to Portkey
-      const response = await fetch('https://api.portkey.ai/v1/chat/completions', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model,
+      // Call Edge Function proxy instead of Portkey directly
+      // This allows us to use master key server-side
+      const { data, error } = await supabase.functions.invoke('ai-proxy', {
+        headers: {
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: {
           messages,
+          model,
           temperature,
           stream: false,
-        }),
+        },
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Portkey API error: ${response.status} ${errorText}`);
+      if (error) {
+        console.error('❌ Edge Function error:', error);
+        throw new Error(error.message || 'AI request failed');
       }
 
-      const data = await response.json();
+      if (!data) {
+        throw new Error('No response from AI service');
+      }
+
       const content = data.choices?.[0]?.message?.content || '';
-      const tokensUsed = data.usage?.total_tokens || 0;
-
-      // Report usage
-      await this.reportUsage(tokensUsed, model, {
-        messageCount: messages.length,
-        temperature,
-      });
-
-      console.log('✅ Request complete');
+      console.log('✅ Request complete via proxy');
 
       return content;
     } catch (error) {

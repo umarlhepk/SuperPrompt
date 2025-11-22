@@ -34,11 +34,12 @@ export class StorageManager {
       const sessionData = await this.storage.get<AuthSession>(this.KEY_AUTH_SESSION);
       if (!sessionData) return null;
 
-      // Expiration check
+      // ✅ FIX: Don't auto-clear expired sessions!
+      // Return the session even if access token expired - refresh token may still be valid
+      // Let the caller (auth-manager, init-supabase-session) handle refresh attempts
       if (sessionData.expiresAt && Date.now() > sessionData.expiresAt) {
-        console.log('🕐 Session expired');
-        await this.clearAuthSession();
-        return null;
+        console.log('⚠️ Access token expired (but refresh token may still be valid)');
+        // Don't clear! Return it so refresh can be attempted with the refresh token
       }
 
       return sessionData;
@@ -76,7 +77,16 @@ export class StorageManager {
    * Check if Chrome storage is available
    */
   static isAvailable(): boolean {
-    // Plasmo storage works if window or chrome.storage is available
-    return true;
+    try {
+      // Check if chrome.storage API is actually available
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        return true;
+      }
+      console.warn('⚠️ Chrome storage not available, using fallback');
+      return false;
+    } catch (error) {
+      console.error('❌ Error checking storage availability:', error);
+      return false;
+    }
   }
 } 

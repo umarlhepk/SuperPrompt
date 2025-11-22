@@ -11,6 +11,7 @@ export class AuthManager {
   private listeners: Set<(state: AuthState) => void> = new Set();
   private eventListeners: Set<(event: AuthEvent) => void> = new Set();
   private isInitialized = false;
+  private initializationPromise: Promise<void> | null = null;
 
   private constructor() {
     this.state = {
@@ -73,11 +74,31 @@ export class AuthManager {
    * Initialize authentication system
    */
   async initialize(): Promise<void> {
+    // ✅ FIX: Prevent concurrent initializations (race condition fix)
+    if (this.initializationPromise) {
+      console.log('🔄 Auth initialization already in progress, waiting...');
+      return this.initializationPromise;
+    }
+
     if (this.isInitialized) {
-      console.log('🔄 Auth manager already initialized');
+      console.log('✅ Auth manager already initialized');
       return;
     }
 
+    // Create initialization promise to prevent race conditions
+    this.initializationPromise = this._doInitialize();
+    
+    try {
+      await this.initializationPromise;
+    } finally {
+      this.initializationPromise = null;
+    }
+  }
+
+  /**
+   * Internal initialization logic
+   */
+  private async _doInitialize(): Promise<void> {
     try {
       console.log('🚀 Initializing authentication system...');
       this.setState({ isLoading: true, error: null });
@@ -291,7 +312,17 @@ export class AuthManager {
    * Check if running in Chrome extension environment
    */
   private isExtensionEnvironment(): boolean {
-    return typeof chrome !== 'undefined' && StorageManager.isAvailable();
+    const hasChrome = typeof chrome !== 'undefined';
+    const hasStorage = StorageManager.isAvailable();
+    
+    if (!hasChrome) {
+      console.error('❌ Chrome API not available');
+    }
+    if (!hasStorage) {
+      console.error('❌ Chrome storage not available, using fallback');
+    }
+    
+    return hasChrome && hasStorage;
   }
 
   /**

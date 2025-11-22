@@ -1,5 +1,6 @@
 import { portkeySecureClient } from './portkey-secure-client';
 import { analyzeUserInput } from '../templates/global-trigger-template';
+import { ModernTriggerUI } from '../ui/modern-trigger-ui';
 
 /**
  * Advanced Global Trigger Service
@@ -533,6 +534,42 @@ export class AdvancedTextDetector {
 }
 
 /**
+ * Debounce utility to prevent rapid-fire requests
+ */
+class DebounceManager {
+  private static lastCallTime = 0;
+  private static readonly DEBOUNCE_MS = 500; // 500ms debounce
+  private static pendingTimeout: number | null = null;
+
+  static shouldAllow(): boolean {
+    const now = Date.now();
+    const timeSinceLastCall = now - this.lastCallTime;
+    
+    if (timeSinceLastCall < this.DEBOUNCE_MS) {
+      console.log(`⏳ Debouncing: ${this.DEBOUNCE_MS - timeSinceLastCall}ms remaining`);
+      return false;
+    }
+    
+    this.lastCallTime = now;
+    return true;
+  }
+
+  static async debounce<T>(fn: () => Promise<T>): Promise<T | null> {
+    if (this.pendingTimeout) {
+      clearTimeout(this.pendingTimeout);
+    }
+
+    return new Promise((resolve) => {
+      this.pendingTimeout = window.setTimeout(async () => {
+        this.lastCallTime = Date.now();
+        const result = await fn();
+        resolve(result);
+      }, this.DEBOUNCE_MS);
+    });
+  }
+}
+
+/**
  * Persona-aware refinement system
  */
 export class PersonaAwareRefiner {
@@ -615,11 +652,28 @@ export class PersonaAwareRefiner {
 
   /**
    * Refine text using the selected persona with secure virtual keys
+   * Now with debouncing, loading states, and better error handling
    */
   static async refineWithPersona(userInput: string): Promise<GlobalTriggerRefinementResult> {
     const startTime = Date.now();
     console.log('🎭 === PERSONA-AWARE REFINEMENT (Secure Client) ===');
     console.log('📥 Input text:', `"${userInput}"`);
+    
+    // Check debounce
+    if (!DebounceManager.shouldAllow()) {
+      console.log('⏳ Request debounced - too soon after last request');
+      ModernTriggerUI.showNotification('Please wait a moment before refining again', 'info');
+      return {
+        originalText: userInput,
+        refinedPrompt: userInput,
+        success: false,
+        error: 'Request debounced',
+        processingTime: Date.now() - startTime
+      };
+    }
+
+    // Show loading state
+    ModernTriggerUI.showNotification('Refining your prompt...', 'info');
     
     try {
       // Get active template
@@ -673,6 +727,9 @@ OUTPUT REQUIREMENTS:
       const processingTime = Date.now() - startTime;
       console.log('⏱️ Processing time:', processingTime + 'ms');
 
+      // Show success notification
+      ModernTriggerUI.showNotification('✨ Prompt refined successfully!', 'success');
+
       return {
         originalText: userInput,
         refinedPrompt,
@@ -685,13 +742,95 @@ OUTPUT REQUIREMENTS:
       console.error('❌ Secure client refinement failed:', error);
       
       const activeTemplate = await this.getActiveTemplate();
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
+      // Parse error codes from backend
+      let userFriendlyMessage = '';
+      let errorCode = '';
+
+      try {
+        // Try to parse error message as JSON (from ai-proxy)
+        const errorData = JSON.parse(errorMessage);
+        errorCode = errorData.code || '';
+        userFriendlyMessage = errorData.error || errorMessage;
+      } catch {
+        userFriendlyMessage = errorMessage;
+      }
+
+      // Handle specific error codes from ai-proxy
+      if (errorCode === 'MAINTENANCE_MODE') {
+        ModernTriggerUI.showNotification("We're doing maintenance. Please try again later.", 'error');
+        return {
+          originalText: userInput,
+          refinedPrompt: userInput,
+          success: false,
+          error: 'System maintenance',
+          personaUsed: activeTemplate.name,
+          processingTime: Date.now() - startTime
+        };
+      }
+
+      if (errorCode === 'RATE_LIMIT_EXCEEDED') {
+        ModernTriggerUI.showNotification('Too many requests. Please wait a few seconds.', 'error');
+        return {
+          originalText: userInput,
+          refinedPrompt: userInput,
+          success: false,
+          error: 'Rate limit exceeded',
+          personaUsed: activeTemplate.name,
+          processingTime: Date.now() - startTime
+        };
+      }
+
+      if (errorCode === 'QUOTA_EXCEEDED') {
+        ModernTriggerUI.showNotification("You've used all your prompts for this month. Upgrade to continue.", 'error');
+        return {
+          originalText: userInput,
+          refinedPrompt: userInput,
+          success: false,
+          error: 'Quota exceeded',
+          personaUsed: activeTemplate.name,
+          processingTime: Date.now() - startTime
+        };
+      }
+      
+      // Check if it's an authentication error
+      if (errorMessage.includes('Not authenticated') || errorMessage.includes('please sign in') || errorMessage.includes('Invalid or expired token')) {
+        console.error('❌ Authentication required - user must sign in first');
+        ModernTriggerUI.showNotification('Please sign in to use prompt refinement', 'error');
+        return {
+          originalText: userInput,
+          refinedPrompt: userInput,
+          success: false,
+          error: 'Authentication required. Please sign in to use prompt refinement.',
+          personaUsed: activeTemplate.name,
+          processingTime: Date.now() - startTime
+        };
+      }
+      
+      // Check if it's a Portkey API error
+      if (errorMessage.includes('Portkey API error') || errorMessage.includes('Invalid API Key') || errorCode === 'AI_ERROR') {
+        console.error('❌ AI service error');
+        ModernTriggerUI.showNotification('AI temporarily down. Please try again in a few minutes.', 'error');
+        return {
+          originalText: userInput,
+          refinedPrompt: userInput,
+          success: false,
+          error: 'AI service temporarily unavailable',
+          personaUsed: activeTemplate.name,
+          processingTime: Date.now() - startTime
+        };
+      }
+      
+      // Generic error fallback
+      ModernTriggerUI.showNotification('Something went wrong. Please try again.', 'error');
       const fallback = this.createFallbackRefinement(userInput, activeTemplate);
       
       return {
         originalText: userInput,
         refinedPrompt: fallback,
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: userFriendlyMessage || 'Unknown error',
         personaUsed: activeTemplate.name,
         processingTime: Date.now() - startTime
       };

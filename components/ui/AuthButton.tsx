@@ -33,7 +33,7 @@ export function AuthButton() {
     return (
       <Button disabled className="w-full">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading...
+        Signing in...
       </Button>
     );
   }
@@ -97,7 +97,7 @@ export function AuthButton() {
           <User className="w-8 h-8 text-primary" />
         </motion.div>
         <h2 className="text-lg font-semibold text-foreground">
-          Welcome to SuperPrompt
+          Welcome to NuePrompt
         </h2>
         <p className="text-sm text-muted-foreground">
           Sign in with your Google account to get started

@@ -430,7 +430,7 @@ export class ModernTriggerUI {
 
     container.innerHTML = `
       <div class="superprompt-trigger-icon" title="Double-click to refine prompt">
-        <img src="${iconUrl}" alt="SuperPrompt" />
+        <img src="${iconUrl}" alt="NuePrompt" />
         
         <!-- Grip handle -->
         <div class="superprompt-grip-icon" title="Drag to move">
@@ -751,6 +751,88 @@ export class ModernTriggerUI {
   }
 
   /**
+   * Show a notification message to the user
+   */
+  static showNotification(message: string, type: 'success' | 'error' | 'info' = 'info'): void {
+    // Remove existing notifications
+    const existing = document.querySelectorAll('.superprompt-notification');
+    existing.forEach(el => el.remove());
+
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `superprompt-notification superprompt-notification-${type}`;
+    notification.textContent = message;
+
+    // Add styles if not already present
+    if (!document.getElementById('superprompt-notification-styles')) {
+      const styles = document.createElement('style');
+      styles.id = 'superprompt-notification-styles';
+      styles.textContent = `
+        .superprompt-notification {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          padding: 12px 20px;
+          border-radius: 8px;
+          background: white;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          z-index: 2147483647;
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-size: 14px;
+          max-width: 300px;
+          animation: slideInRight 0.3s ease-out;
+        }
+        
+        .superprompt-notification-success {
+          border-left: 4px solid #10b981;
+          color: #065f46;
+        }
+        
+        .superprompt-notification-error {
+          border-left: 4px solid #ef4444;
+          color: #991b1b;
+        }
+        
+        .superprompt-notification-info {
+          border-left: 4px solid #3b82f6;
+          color: #1e40af;
+        }
+        
+        @keyframes slideInRight {
+          from {
+            transform: translateX(400px);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+        
+        @keyframes slideOutRight {
+          from {
+            transform: translateX(0);
+            opacity: 1;
+          }
+          to {
+            transform: translateX(400px);
+            opacity: 0;
+          }
+        }
+      `;
+      document.head.appendChild(styles);
+    }
+
+    document.body.appendChild(notification);
+
+    // Auto-remove after 4 seconds
+    setTimeout(() => {
+      notification.style.animation = 'slideOutRight 0.3s ease-out';
+      setTimeout(() => notification.remove(), 300);
+    }, 4000);
+  }
+
+  /**
    * Cleanup function
    */
   static cleanup(): void {
@@ -764,5 +846,13 @@ export class ModernTriggerUI {
 
     const existingIndicators = document.querySelectorAll('.superprompt-border-indicator');
     existingIndicators.forEach(indicator => indicator.remove());
+    
+    const existingNotifications = document.querySelectorAll('.superprompt-notification');
+    existingNotifications.forEach(notification => notification.remove());
+    
+    const notificationStyles = document.getElementById('superprompt-notification-styles');
+    if (notificationStyles) {
+      notificationStyles.remove();
+    }
   }
 } 
