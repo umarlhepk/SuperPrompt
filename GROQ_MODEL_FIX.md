@@ -17,3 +17,4 @@ Updated the `PLAN_CONFIG` in `ai-proxy` Edge Function to use the new supported m
 This was a server-side fix. No changes to the extension code were needed.
 
 
+
