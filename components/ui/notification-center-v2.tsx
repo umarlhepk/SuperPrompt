@@ -336,7 +336,7 @@ export function ModernNotificationCenter({
       </PopoverTrigger>
 
       <PopoverContent
-        className="w-[380px] p-0 shadow-xl border bg-background/95 backdrop-blur-xl"
+        className="w-[320px] p-0 shadow-xl border bg-background/95 backdrop-blur-xl"
         align="end"
         side="bottom"
         sideOffset={8}
@@ -394,7 +394,7 @@ export function ModernNotificationCenter({
         )}
 
         {/* Notifications List */}
-        <div className="max-h-[420px] overflow-y-auto">
+        <div className="max-h-[350px] overflow-y-auto">
           {loading ? (
             <div className="py-12 text-center">
               <motion.div

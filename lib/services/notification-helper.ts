@@ -1,14 +1,24 @@
 import { NotificationService } from './notification-service';
 import { StorageManager } from '../storage';
+import { BrowserNotificationService } from './browser-notification-service';
+import { useSettingsStore } from '../store/useSettingsStore';
 
 /**
  * Notification Helper
  * 
  * Provides convenient methods to create system notifications
  * for various events (quota warnings, errors, system messages)
+ * Supports both in-app and browser (toast) notifications
  */
 
 export class NotificationHelper {
+  /**
+   * Check if browser notifications are enabled
+   */
+  private static areBrowserNotificationsEnabled(): boolean {
+    const state = useSettingsStore.getState();
+    return state.notificationsEnabled;
+  }
   /**
    * Create a quota warning notification
    */
@@ -20,19 +30,23 @@ export class NotificationHelper {
       let priority: 'low' | 'medium' | 'high' = 'low';
       let title = '';
       let description = '';
+      let browserPriority: 0 | 1 | 2 = 1;
       
       if (percentUsed >= 90) {
         priority = 'high';
+        browserPriority = 2;
         title = '⚠️ Almost out of prompts!';
         description = `You've used ${used} of ${limit} prompts this month. Only ${remaining} left!`;
       } else if (percentUsed >= 75) {
         priority = 'medium';
+        browserPriority = 1;
         title = '📊 Quota reminder';
         description = `You've used ${used} of ${limit} prompts this month. ${remaining} remaining.`;
       } else {
         return; // Don't notify below 75%
       }
       
+      // Create in-app notification
       await NotificationService.createSystemNotification({
         title,
         description,
@@ -42,6 +56,15 @@ export class NotificationHelper {
         actionLabel: 'Upgrade Plan',
         metadata: { used, limit, remaining },
       });
+
+      // Show browser notification if enabled
+      if (this.areBrowserNotificationsEnabled()) {
+        await BrowserNotificationService.show({
+          title,
+          message: description,
+          priority: browserPriority,
+        });
+      }
     } catch (error) {
       console.error('Failed to create quota warning notification:', error);
     }
@@ -52,12 +75,23 @@ export class NotificationHelper {
    */
   static async notifyRateLimit() {
     try {
+      const title = '⏱️ Slow down!';
+      const description = 'Too many requests. Please wait a few seconds and try again.';
+      
       await NotificationService.createSystemNotification({
-        title: '⏱️ Slow down!',
-        description: 'Too many requests. Please wait a few seconds and try again.',
+        title,
+        description,
         priority: 'medium',
         category: 'rate-limit',
       });
+
+      if (this.areBrowserNotificationsEnabled()) {
+        await BrowserNotificationService.show({
+          title,
+          message: description,
+          priority: 1,
+        });
+      }
     } catch (error) {
       console.error('Failed to create rate limit notification:', error);
     }
@@ -68,15 +102,27 @@ export class NotificationHelper {
    */
   static async notifyQuotaExceeded(used: number, limit: number) {
     try {
+      const title = '🚫 Monthly limit reached';
+      const description = `You've used all ${limit} prompts for this month. Upgrade your plan to continue.`;
+      
       await NotificationService.createSystemNotification({
-        title: '🚫 Monthly limit reached',
-        description: `You've used all ${limit} prompts for this month. Upgrade your plan to continue.`,
+        title,
+        description,
         priority: 'high',
         category: 'quota',
         actionUrl: '#',
         actionLabel: 'View Plans',
         metadata: { used, limit },
       });
+
+      if (this.areBrowserNotificationsEnabled()) {
+        await BrowserNotificationService.show({
+          title,
+          message: description,
+          priority: 2,
+          requireInteraction: true,
+        });
+      }
     } catch (error) {
       console.error('Failed to create quota exceeded notification:', error);
     }
@@ -189,10 +235,72 @@ export class NotificationHelper {
         category: 'budget',
         metadata: { dailyCost, monthlyCost },
       });
+
+      if (this.areBrowserNotificationsEnabled()) {
+        await BrowserNotificationService.show({
+          title,
+          message: description,
+          priority: type === 'critical' ? 2 : 1,
+          requireInteraction: type === 'critical',
+        });
+      }
     } catch (error) {
       console.error('Failed to create budget alert notification:', error);
     }
   }
+}
+
+/**
+ * Test notification system
+ * Call this from browser console: testNotifications()
+ */
+export async function testNotifications() {
+  console.log('🧪 Testing notification system...');
+  console.log('Make sure browser notifications are enabled in Settings!');
+  
+  // Test quota warning (75%)
+  console.log('\n1. Testing quota warning (75%)...');
+  await NotificationHelper.notifyQuotaWarning(23, 30);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test quota warning (90%)
+  console.log('2. Testing quota warning (90%)...');
+  await NotificationHelper.notifyQuotaWarning(27, 30);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test quota exceeded
+  console.log('3. Testing quota exceeded...');
+  await NotificationHelper.notifyQuotaExceeded(30, 30);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test rate limit
+  console.log('4. Testing rate limit...');
+  await NotificationHelper.notifyRateLimit();
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test auth error
+  console.log('5. Testing auth error...');
+  await NotificationHelper.notifyAuthError();
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test budget warning
+  console.log('6. Testing budget warning...');
+  await NotificationHelper.notifyBudgetAlert('warning', 25.50, 150.00);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  
+  // Test budget critical
+  console.log('7. Testing budget critical...');
+  await NotificationHelper.notifyBudgetAlert('critical', 55.00, 220.00);
+  
+  console.log('\n✅ All tests complete!');
+  console.log('Check:');
+  console.log('  1. Bell icon in extension popup (in-app notifications)');
+  console.log('  2. Browser notification toasts (if enabled in Settings)');
+}
+
+// Make it available globally for testing
+if (typeof window !== 'undefined') {
+  (window as any).testNotifications = testNotifications;
 }
 
 

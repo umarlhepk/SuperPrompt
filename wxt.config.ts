@@ -36,7 +36,8 @@ export default defineConfig({
       'storage',
       'identity',
       'tabs',
-      'activeTab'
+      'activeTab',
+      'notifications'
     ],
     oauth2: {
       client_id: process.env.VITE_GOOGLE_CLIENT_ID!,

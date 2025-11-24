@@ -457,8 +457,8 @@ export default defineBackground(() => {
         }
       }, 60 * 1000); // Every 60 seconds (increased frequency)
 
-      // Clear interval on service worker shutdown
-      self.addEventListener('beforeunload', () => clearInterval(refreshInterval));
+      // Note: Service workers don't support beforeunload
+      // Interval will be cleared when service worker is terminated
     } catch (err) {
       console.error('Supabase bootstrap failed', err);
     }

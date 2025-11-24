@@ -62,6 +62,7 @@ import { SubscriptionService } from "../../lib/services/subscription-service";
 import { IntegrationsTab } from "../../components/ui/integrations-tab";
 import { initSupabaseSession, ensureTokenFresh } from "../../lib/init-supabase-session";
 import { StorageManager } from "../../lib/storage";
+import { testNotifications } from "../../lib/services/notification-helper";
 
 import { ShineBorder } from "../../components/ui/shine-border";
 import { ModernNotificationCenter } from "../../components/ui/notification-center-v2";
@@ -979,12 +980,18 @@ const App = () => {
     // Auth debugger disabled - using new secure auth system
     // The legacy auth-debug module has been replaced
     console.log('✅ Using new secure auth system (auth-manager + useAuth)');
+    
+    // Make testNotifications available globally for easy testing
+    (window as any).testNotifications = testNotifications;
+    console.log('✅ testNotifications() is now available in console');
+  }, []);
 
-    // Sync subscription when authenticated
-    if (isAuthenticated && user) {
+  // Separate effect for subscription sync - only when auth state changes
+  useEffect(() => {
+    if (isAuthenticated && user && !isLoading) {
       SubscriptionService.syncForUser(user.id).catch(console.error);
     }
-  }, []);
+  }, [isAuthenticated, user, isLoading]);
 
   if (isLoading) {
     return (

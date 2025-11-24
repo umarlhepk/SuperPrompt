@@ -334,21 +334,21 @@ export function DashboardTab() {
       <Separator />
 
       {/* ------------------------------------------------------------------- */}
-      {/* Daily Usage                                                         */}
+      {/* Daily Usage Live - ACTIVE                                           */}
       {/* ------------------------------------------------------------------- */}
       <div className="space-y-4">
         <div className="flex items-center justify-center gap-2">
           <h3 className="text-sm font-medium text-foreground">
-            {isPaidUser ? "Monthly Usage" : "Daily Usage"}
+            Daily Usage
           </h3>
-          <Badge className="border-green-100 bg-green-50 text-green-600">Live</Badge>
+          <Badge className="border-green-100 bg-green-50 text-green-600 animate-pulse">Live</Badge>
         </div>
 
-        {/* Usage boxes */}
+        {/* Usage boxes - Real-time data */}
         <div className="grid grid-cols-3 gap-2">
-          {renderUsageBox("Used", currentUsage)}
-          {renderUsageBox("Remaining", dailyLimit - currentUsage)}
-          {renderUsageBox("Complete", `${percentUsed.toFixed(0)}%`)}
+          {renderUsageBox("Used Today", usageStats?.promptsUsedToday || 0)}
+          {renderUsageBox("This Month", currentUsage)}
+          {renderUsageBox("Remaining", Math.max(0, dailyLimit - currentUsage))}
         </div>
 
         {/* Progress bar */}
@@ -377,73 +377,7 @@ export function DashboardTab() {
         )}
       </div>
 
-      {/* ------------------------------------------------------------------- */}
-      {/* Usage Stats (Today & This Month)                                   */}
-      {/* ------------------------------------------------------------------- */}
-      {usageStats && (
-        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-foreground">Usage Details</h3>
-            <Badge variant="secondary" className="text-[10px]">
-              {usageStats.lastUsed ? UsageService.formatRelativeTime(usageStats.lastUsed) : 'Never used'}
-            </Badge>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-md border border-border bg-card p-3">
-              <p className="text-xs text-muted-foreground mb-1">Today</p>
-              <p className="text-lg font-semibold text-foreground">{usageStats.promptsUsedToday}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                {UsageService.formatTokenCount(usageStats.tokensUsedToday)} tokens
-              </p>
-            </div>
-            
-            <div className="rounded-md border border-border bg-card p-3">
-              <p className="text-xs text-muted-foreground mb-1">This Month</p>
-              <p className="text-lg font-semibold text-foreground">{usageStats.promptsUsedThisMonth}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                {UsageService.formatTokenCount(usageStats.tokensUsedThisMonth)} tokens
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* ------------------------------------------------------------------- */}
-      {/* Recent Activity (Last 5-10 prompts)                                */}
-      {/* ------------------------------------------------------------------- */}
-      {usageHistory.length > 0 && (
-        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-foreground">Recent Activity</h3>
-            <Badge variant="secondary" className="text-[10px]">Last {usageHistory.length}</Badge>
-          </div>
-          
-          <div className="space-y-2 max-h-[200px] overflow-y-auto">
-            {usageHistory.map((entry) => (
-              <div 
-                key={entry.id}
-                className="flex items-center justify-between rounded-md border border-border/50 bg-card/50 p-2 text-xs"
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <div className="flex-shrink-0 w-2 h-2 rounded-full bg-primary/60"></div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground truncate">
-                      {entry.model}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {entry.provider} • {UsageService.formatRelativeTime(entry.timestamp)}
-                    </p>
-                  </div>
-                </div>
-                <Badge variant="outline" className="text-[10px] flex-shrink-0">
-                  {UsageService.formatTokenCount(entry.tokensUsed)}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* ------------------------------------------------------------------- */}
       {/* Premium Features & Analytics (only for paid users)                 */}
