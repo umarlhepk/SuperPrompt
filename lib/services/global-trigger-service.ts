@@ -1,6 +1,7 @@
 import { portkeySecureClient } from './portkey-secure-client';
 import { analyzeUserInput } from '../templates/global-trigger-template';
 import { ModernTriggerUI } from '../ui/modern-trigger-ui';
+import { NotificationHelper } from './notification-helper';
 
 /**
  * Advanced Global Trigger Service
@@ -662,7 +663,7 @@ export class PersonaAwareRefiner {
     // Check debounce
     if (!DebounceManager.shouldAllow()) {
       console.log('⏳ Request debounced - too soon after last request');
-      ModernTriggerUI.showNotification('Please wait a moment before refining again', 'info');
+      // Silent debounce - no notification
       return {
         originalText: userInput,
         refinedPrompt: userInput,
@@ -672,8 +673,7 @@ export class PersonaAwareRefiner {
       };
     }
 
-    // Show loading state
-    ModernTriggerUI.showNotification('Refining your prompt...', 'info');
+    // Loading state is silent (no notification)
     
     try {
       // Get active template
@@ -727,8 +727,7 @@ OUTPUT REQUIREMENTS:
       const processingTime = Date.now() - startTime;
       console.log('⏱️ Processing time:', processingTime + 'ms');
 
-      // Show success notification
-      ModernTriggerUI.showNotification('✨ Prompt refined successfully!', 'success');
+      // Silent success (no notification)
 
       return {
         originalText: userInput,
@@ -760,6 +759,7 @@ OUTPUT REQUIREMENTS:
       // Handle specific error codes from ai-proxy
       if (errorCode === 'MAINTENANCE_MODE') {
         ModernTriggerUI.showNotification("We're doing maintenance. Please try again later.", 'error');
+        NotificationHelper.notifyMaintenance(); // Persistent notification
         return {
           originalText: userInput,
           refinedPrompt: userInput,
@@ -772,6 +772,7 @@ OUTPUT REQUIREMENTS:
 
       if (errorCode === 'RATE_LIMIT_EXCEEDED') {
         ModernTriggerUI.showNotification('Too many requests. Please wait a few seconds.', 'error');
+        NotificationHelper.notifyRateLimit(); // Persistent notification
         return {
           originalText: userInput,
           refinedPrompt: userInput,
@@ -784,6 +785,17 @@ OUTPUT REQUIREMENTS:
 
       if (errorCode === 'QUOTA_EXCEEDED') {
         ModernTriggerUI.showNotification("You've used all your prompts for this month. Upgrade to continue.", 'error');
+        
+        // Extract usage details if available
+        try {
+          const errorData = JSON.parse(errorMessage);
+          const used = errorData.details?.used || 0;
+          const limit = errorData.details?.limit || 50;
+          NotificationHelper.notifyQuotaExceeded(used, limit); // Persistent notification
+        } catch {
+          NotificationHelper.notifyQuotaExceeded(0, 50); // Fallback
+        }
+        
         return {
           originalText: userInput,
           refinedPrompt: userInput,
@@ -798,6 +810,7 @@ OUTPUT REQUIREMENTS:
       if (errorMessage.includes('Not authenticated') || errorMessage.includes('please sign in') || errorMessage.includes('Invalid or expired token')) {
         console.error('❌ Authentication required - user must sign in first');
         ModernTriggerUI.showNotification('Please sign in to use prompt refinement', 'error');
+        NotificationHelper.notifyAuthError(); // Persistent notification
         return {
           originalText: userInput,
           refinedPrompt: userInput,

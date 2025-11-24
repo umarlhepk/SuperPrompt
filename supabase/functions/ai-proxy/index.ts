@@ -19,7 +19,7 @@ const PLAN_CONFIG = {
   Trial: {
     maxTokens: 1000,
     provider: 'groq',
-    model: 'llama-3.1-70b-versatile',
+    model: 'openai/gpt-oss-120b',
     maxRequestsPerMinute: 3,
   },
   Starter: {

@@ -322,17 +322,17 @@ serve(async (req) => {
     // The virtual key slug IS the API key for the client!
     // NEVER send portkeyApiKey or provider API key to client!
     const responsePayload = {
-      success: true,
-      virtualKey: virtualKeySlug,       // Virtual key slug (this IS the client's API key)
-      provider: provider,
-      expiresAt: expiresAt.toISOString(),
-      expiresIn: expiresInHours * 3600,
-      quota: {
-        planName,
-        currentUsage,
-        promptLimit,
-        remaining,
-      },
+        success: true,
+        virtualKey: virtualKeySlug,       // Virtual key slug (this IS the client's API key)
+        provider: provider,
+        expiresAt: expiresAt.toISOString(),
+        expiresIn: expiresInHours * 3600,
+        quota: {
+          planName,
+          currentUsage,
+          promptLimit,
+          remaining,
+        },
     };
     
     console.log('📤 Sending to client - virtualKey length:', virtualKeySlug?.length);

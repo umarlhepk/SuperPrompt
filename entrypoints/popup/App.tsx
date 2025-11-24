@@ -64,8 +64,9 @@ import { initSupabaseSession, ensureTokenFresh } from "../../lib/init-supabase-s
 import { StorageManager } from "../../lib/storage";
 
 import { ShineBorder } from "../../components/ui/shine-border";
-import { NotificationCenter } from "../../components/ui/notification-center";
+import { ModernNotificationCenter } from "../../components/ui/notification-center-v2";
 import { useNotificationStore } from "../../lib/store/useNotificationStore";
+import { NotificationService } from "../../lib/services/notification-service";
 
 // Animation variants
 const fadeInUp = {
@@ -157,13 +158,12 @@ const Header = () => {
     </div>
     <div className="flex items-center gap-3">
       {isAuthenticated && (
-      <NotificationCenter 
-        variant="popover"
+      <ModernNotificationCenter 
           notifications={notificationStore.notifications}
-        fetchNotifications={notificationStore.fetchNotifications}
-        onMarkAsRead={notificationStore.handleMarkAsRead}
-        onMarkAllAsRead={notificationStore.handleMarkAllAsRead}
-        onDeleteNotification={notificationStore.handleDeleteNotification}
+        fetchNotifications={() => NotificationService.fetchNotifications()}
+        onMarkAsRead={(id) => NotificationService.markAsRead(id)}
+        onMarkAllAsRead={() => NotificationService.markAllAsRead()}
+        onDeleteNotification={(id) => NotificationService.deleteNotification(id)}
         onNotificationClick={(notification) => {
           console.log('Notification clicked:', notification);
             if (notification.actionUrl) {

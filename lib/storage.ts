@@ -80,7 +80,7 @@ export class StorageManager {
     try {
       // Check if chrome.storage API is actually available
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        return true;
+    return true;
       }
       console.warn('⚠️ Chrome storage not available, using fallback');
       return false;

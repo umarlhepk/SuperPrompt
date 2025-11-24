@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useSubscriptionStore, PLANS, PlanName } from "@/lib/store/useSubscriptionStore";
+import { UsageService, UsageStats, UsageHistory } from "@/lib/services/usage-service";
 import {
   Avatar,
   AvatarFallback,
@@ -40,16 +41,46 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } 
 
 export function DashboardTab() {
   // ---------------------------------------------------------------------------
-  // Mocked data – replace with live data hooks when available
+  // Real usage data from backend
   // ---------------------------------------------------------------------------
   const { user } = useAuth();
   const username = user?.full_name || "User";
   const avatarUrl = user?.avatar_url || "/icon.png";
-  const { plan, promptsUsed } = useSubscriptionStore();
+  const { plan } = useSubscriptionStore();
   const currentPlan = PLANS[plan];
-  const currentUsage = promptsUsed;
-  const dailyLimit = currentPlan.promptLimit;
-  const percentUsed = (currentUsage / dailyLimit) * 100;
+  
+  // State for usage data
+  const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
+  const [usageHistory, setUsageHistory] = useState<UsageHistory[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch usage data on mount
+  useEffect(() => {
+    if (user) {
+      loadUsageData();
+    }
+  }, [user]);
+
+  const loadUsageData = async () => {
+    try {
+      setLoading(true);
+      const [stats, history] = await Promise.all([
+        UsageService.getUsageStats(),
+        UsageService.getUsageHistory(10),
+      ]);
+      setUsageStats(stats);
+      setUsageHistory(history);
+    } catch (error) {
+      console.error('Failed to load usage data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Use real data or fallback
+  const currentUsage = usageStats?.promptsUsedThisMonth || 0;
+  const dailyLimit = usageStats?.totalQuota || currentPlan.promptLimit;
+  const percentUsed = usageStats?.percentUsed || 0;
   const indicatorColor =
     percentUsed < 60
       ? "bg-green-600"
@@ -345,6 +376,74 @@ export function DashboardTab() {
           </div>
         )}
       </div>
+
+      {/* ------------------------------------------------------------------- */}
+      {/* Usage Stats (Today & This Month)                                   */}
+      {/* ------------------------------------------------------------------- */}
+      {usageStats && (
+        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">Usage Details</h3>
+            <Badge variant="secondary" className="text-[10px]">
+              {usageStats.lastUsed ? UsageService.formatRelativeTime(usageStats.lastUsed) : 'Never used'}
+            </Badge>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-md border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground mb-1">Today</p>
+              <p className="text-lg font-semibold text-foreground">{usageStats.promptsUsedToday}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {UsageService.formatTokenCount(usageStats.tokensUsedToday)} tokens
+              </p>
+            </div>
+            
+            <div className="rounded-md border border-border bg-card p-3">
+              <p className="text-xs text-muted-foreground mb-1">This Month</p>
+              <p className="text-lg font-semibold text-foreground">{usageStats.promptsUsedThisMonth}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                {UsageService.formatTokenCount(usageStats.tokensUsedThisMonth)} tokens
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------- */}
+      {/* Recent Activity (Last 5-10 prompts)                                */}
+      {/* ------------------------------------------------------------------- */}
+      {usageHistory.length > 0 && (
+        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-foreground">Recent Activity</h3>
+            <Badge variant="secondary" className="text-[10px]">Last {usageHistory.length}</Badge>
+          </div>
+          
+          <div className="space-y-2 max-h-[200px] overflow-y-auto">
+            {usageHistory.map((entry) => (
+              <div 
+                key={entry.id}
+                className="flex items-center justify-between rounded-md border border-border/50 bg-card/50 p-2 text-xs"
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <div className="flex-shrink-0 w-2 h-2 rounded-full bg-primary/60"></div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground truncate">
+                      {entry.model}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {entry.provider} • {UsageService.formatRelativeTime(entry.timestamp)}
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline" className="text-[10px] flex-shrink-0">
+                  {UsageService.formatTokenCount(entry.tokensUsed)}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ------------------------------------------------------------------- */}
       {/* Premium Features & Analytics (only for paid users)                 */}
