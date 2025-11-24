@@ -245,3 +245,4 @@ GROUP BY provider;
 - Test with manual trigger
 - Move to Step 8: Notification System
 
+

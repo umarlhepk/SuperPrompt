@@ -260,3 +260,4 @@ ORDER BY window_start DESC;
 
 **Next:** Test the extension - Global Trigger should work now!
 
+
