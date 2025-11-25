@@ -1,10 +1,8 @@
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useState, useMemo } from "react";
 import { Button } from "./button";
-import { Plus, X, Search, Check, Trash2, Globe, ExternalLink, Loader2, AlertCircle, Settings, Power, PowerOff } from "lucide-react";
+import { Plus, X, Search, Check, Trash2, Globe, ExternalLink, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "./switch";
-import { Badge } from "./badge";
-import { Card, CardContent, CardHeader } from "./card";
 import {
   Popover,
   PopoverContent,
@@ -13,7 +11,7 @@ import {
 import { useIntegrationsStore } from "../../lib/store/useIntegrationsStore";
 import { useToast } from "./toast-hook";
 
-// Professional Input component for extension popup
+// Clean Input component
 const Input = ({ 
   className, 
   placeholder, 
@@ -31,7 +29,7 @@ const Input = ({
 }) => (
   <input
     type={type}
-    className={`w-full py-2 px-3 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors ${className}`}
+    className={`w-full py-2.5 px-4 text-sm border-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all duration-200 ${className}`}
     placeholder={placeholder}
     value={value}
     onChange={onChange}
@@ -39,13 +37,53 @@ const Input = ({
   />
 );
 
+// Generate consistent color from string
+const getColorFromString = (str: string) => {
+  const colors = [
+    { bg: 'bg-rose-100 dark:bg-rose-900/30', text: 'text-rose-600 dark:text-rose-400', dot: 'bg-rose-500' },
+    { bg: 'bg-amber-100 dark:bg-amber-900/30', text: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500' },
+    { bg: 'bg-emerald-100 dark:bg-emerald-900/30', text: 'text-emerald-600 dark:text-emerald-400', dot: 'bg-emerald-500' },
+    { bg: 'bg-sky-100 dark:bg-sky-900/30', text: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500' },
+    { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', dot: 'bg-blue-500' },
+    { bg: 'bg-pink-100 dark:bg-pink-900/30', text: 'text-pink-600 dark:text-pink-400', dot: 'bg-pink-500' },
+    { bg: 'bg-cyan-100 dark:bg-cyan-900/30', text: 'text-cyan-600 dark:text-cyan-400', dot: 'bg-cyan-500' },
+    { bg: 'bg-teal-100 dark:bg-teal-900/30', text: 'text-teal-600 dark:text-teal-400', dot: 'bg-teal-500' },
+  ];
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
+};
+
+// Integration Avatar
+const IntegrationAvatar = ({ name, enabled }: { name: string; enabled: boolean }) => {
+  const color = useMemo(() => getColorFromString(name), [name]);
+  const initial = name.charAt(0).toUpperCase();
+  
+  return (
+    <div className={`
+      relative w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm
+      ${enabled ? color.bg : 'bg-slate-100 dark:bg-slate-800'}
+      ${enabled ? color.text : 'text-slate-400 dark:text-slate-500'}
+      transition-all duration-300
+    `}>
+      {initial}
+      <div className={`
+        absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900
+        ${enabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}
+        transition-colors duration-300
+      `} />
+    </div>
+  );
+};
+
 export function IntegrationsTab() {
   const { toast } = useToast();
   const [showDropdown, setShowDropdown] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentTab, setCurrentTab] = useState<{url?: string, title?: string} | null>(null);
   
-  // Get all state and actions from our store
   const {
     platforms,
     searchInput,
@@ -53,8 +91,6 @@ export function IntegrationsTab() {
     newWebsiteUrl,
     newWebsiteName,
     showAddWebsiteForm,
-    
-    // Actions
     togglePlatform,
     togglePlatformSelection,
     removeSelected,
@@ -66,8 +102,6 @@ export function IntegrationsTab() {
     addWebsite,
     removePlatform,
     addCurrentWebsite,
-    
-    // Helpers
     getEnabledPlatforms,
     getDisabledPlatforms,
     getFilteredPlatforms,
@@ -75,7 +109,6 @@ export function IntegrationsTab() {
     getEnabledCount
   } = useIntegrationsStore();
   
-  // Get the current tab information
   const fetchCurrentTab = async () => {
     if (!chrome?.runtime?.sendMessage) {
       console.error('Chrome runtime not available');
@@ -106,7 +139,6 @@ export function IntegrationsTab() {
     }
   };
   
-  // Handle adding current website
   const handleAddCurrentWebsite = async () => {
     try {
       setIsLoading(true);
@@ -129,7 +161,6 @@ export function IntegrationsTab() {
     }
   };
   
-  // Handle manual website addition
   const handleAddWebsiteManually = () => {
     if (!newWebsiteName.trim() || !newWebsiteUrl.trim()) return;
     
@@ -150,283 +181,316 @@ export function IntegrationsTab() {
   const enabledPlatforms = getEnabledPlatforms();
   const disabledPlatforms = getDisabledPlatforms();
 
-  // Professional empty state for extension
+  // Empty state
   if (platforms.length === 0) {
     return (
-      <div className="text-center py-12 px-6">
-        <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 rounded-2xl w-fit mx-auto mb-6">
-          <Globe className="w-10 h-10 text-blue-600 dark:text-blue-400 mx-auto" />
-        </div>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No Integrations Yet</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 max-w-[240px] mx-auto leading-relaxed">
-          Connect websites to unlock SuperPrompt's powerful AI features across the web
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col items-center justify-center py-16 px-6"
+      >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-6 shadow-lg shadow-blue-500/25">
+              <Globe className="w-8 h-8 text-white" />
+            </div>
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">No Integrations</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400 text-center mb-8 max-w-[220px]">
+          Connect your favorite AI platforms to enhance your prompts
         </p>
-        <div className="space-y-3">
+        <div className="w-full space-y-3 max-w-[240px]">
           <Button 
             onClick={handleAddCurrentWebsite} 
             disabled={isLoading}
-            className="w-full h-10 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+            className="w-full h-11 text-sm font-medium bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-lg shadow-blue-500/25 transition-all duration-200"
           >
             {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Adding Current Site...
-              </>
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
             ) : (
-              <>
-                <Globe className="w-4 h-4 mr-2" />
-                Add Current Site
-              </>
+              <Globe className="w-4 h-4 mr-2" />
             )}
+            Add Current Site
           </Button>
           <Button 
             variant="outline" 
             onClick={() => setShowAddWebsiteForm(true)}
-            className="w-full h-10 text-sm font-medium border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+            className="w-full h-11 text-sm font-medium border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-200"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Manually
           </Button>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Professional Header */}
-      <div className="space-y-1">
+    <div className="space-y-5">
+      {/* Header Card */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 rounded-xl">
-              <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <Globe className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Integrations</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{enabledCount} active</p>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Integrations</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{enabledCount} active</p>
             </div>
           </div>
           
           {enabledPlatforms.length > 0 && (
-            <Button 
-                              variant={selectionMode ? "destructive" : "ghost"}
-                size="sm"
-                onClick={toggleSelectionMode}
-                className="h-7 px-2 text-xs font-medium transition-colors"
+            <button
+              onClick={toggleSelectionMode}
+              className={`text-sm font-medium px-3 py-1.5 rounded-lg transition-all duration-200 ${
+                selectionMode 
+                  ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20' 
+                  : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+              }`}
             >
               {selectionMode ? "Cancel" : "Select"}
-            </Button>
+            </button>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      {/* Professional Search & Add Section */}
-      <div className="space-y-4">
-        {/* Enhanced Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <Input
-            className="pl-10 pr-10"
-            placeholder="Search integrations..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onFocus={() => setShowDropdown(true)}
-          />
-          {searchInput && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-              onClick={() => {
-                setSearchInput("");
-                setShowDropdown(false);
-              }}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-        
-        {/* Professional Add Buttons */}
-        <div className="flex gap-3">
-          <Button
-            onClick={handleAddCurrentWebsite}
-            disabled={isLoading}
-            className="flex-1 h-10 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+      {/* Search */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="relative"
+      >
+        <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Input
+          className="pl-11 pr-10"
+          placeholder="Search integrations..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onFocus={() => setShowDropdown(true)}
+        />
+        {searchInput && (
+          <button
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+            onClick={() => {
+              setSearchInput("");
+              setShowDropdown(false);
+            }}
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Adding...
-              </>
-            ) : (
-              <>
-                <Globe className="w-4 h-4 mr-2" />
-                Add Current Site
-              </>
+            <X className="h-3.5 w-3.5" />
+          </button>
         )}
-          </Button>
+      </motion.div>
+      
+      {/* Add Buttons */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="flex gap-2"
+      >
+        <Button
+          onClick={handleAddCurrentWebsite}
+          disabled={isLoading}
+          className="flex-1 h-11 text-sm font-medium bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-md shadow-blue-500/20 transition-all duration-200"
+        >
+          {isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          ) : (
+            <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center mr-2">
+              <Globe className="w-3 h-3" />
+            </div>
+          )}
+          Add Current Site
+        </Button>
 
         <Popover open={showAddWebsiteForm} onOpenChange={setShowAddWebsiteForm}>
           <PopoverTrigger asChild>
             <Button
-                variant="outline" 
+              variant="outline" 
               onClick={() => {
                 fetchCurrentTab();
                 setShowAddWebsiteForm(true);
               }}
-                className="h-10 px-4 text-sm font-medium border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+              className="h-11 w-11 p-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all duration-200"
             >
-                <Plus className="w-4 h-4" />
+              <Plus className="w-5 h-5" />
             </Button>
           </PopoverTrigger>
-            <PopoverContent className="w-80 p-6" align="end">
+          <PopoverContent className="w-80 p-5 rounded-2xl border-slate-200 dark:border-slate-700 shadow-xl" align="end">
             <div className="space-y-4">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                  <Plus className="w-5 h-5 text-white" />
+                </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">Add Website</h4>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Website Name</label>
-                <Input
-                        placeholder="Enter website name"
-                  value={newWebsiteName}
-                  onChange={(e) => setNewWebsiteName(e.target.value)}
-                />
-              </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Website URL</label>
-                <Input
-                        placeholder="https://example.com"
-                  value={newWebsiteUrl}
-                  onChange={(e) => setNewWebsiteUrl(e.target.value)}
-                />
-              </div>
-                  </div>
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Add Website</h4>
+                  <p className="text-xs text-slate-500">Connect a new integration</p>
                 </div>
-                <div className="flex gap-3">
-              <Button 
-                    className="flex-1 h-9 text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                onClick={handleAddWebsiteManually}
-                disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
-              >
-                    Add Website
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="h-9 px-4 text-sm font-medium border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
-                    onClick={() => setShowAddWebsiteForm(false)}
-                  >
-                    Cancel
-              </Button>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5 block">Name</label>
+                  <Input
+                    placeholder="e.g. ChatGPT"
+                    value={newWebsiteName}
+                    onChange={(e) => setNewWebsiteName(e.target.value)}
+                  />
                 </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5 block">URL</label>
+                  <Input
+                    placeholder="https://example.com"
+                    value={newWebsiteUrl}
+                    onChange={(e) => setNewWebsiteUrl(e.target.value)}
+                  />
+                </div>
+              </div>
+              
+              <div className="flex gap-2 pt-2">
+                <Button 
+                  className="flex-1 h-10 text-sm font-medium bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl transition-all duration-200"
+                  onClick={handleAddWebsiteManually}
+                  disabled={!newWebsiteName.trim() || !newWebsiteUrl.trim()}
+                >
+                  Add
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="h-10 px-4 text-sm font-medium border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 rounded-xl transition-all duration-200"
+                  onClick={() => setShowAddWebsiteForm(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
           </PopoverContent>
         </Popover>
-        </div>
-      </div>
+      </motion.div>
 
-      {/* Professional Search Dropdown */}
+      {/* Search Dropdown */}
       <AnimatePresence>
         {showDropdown && searchInput && (
           <motion.div 
-            className="absolute z-20 left-0 right-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-40 overflow-y-auto"
+            className="absolute z-20 left-4 right-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl overflow-hidden max-h-48 overflow-y-auto"
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.15 }}
           >
             {filteredPlatforms.length > 0 ? (
               filteredPlatforms.map((platform, index) => (
                 <motion.div 
                   key={platform.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-b border-gray-100 dark:border-gray-800 last:border-b-0 transition-colors"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: index * 0.03 }}
+                  className="flex items-center justify-between px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer border-b border-slate-100 dark:border-slate-800 last:border-b-0 transition-colors"
                   onClick={() => {
                     togglePlatform(platform.id);
                     setShowDropdown(false);
                     setSearchInput("");
                   }}
                 >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <div className={`w-1.5 h-1.5 rounded-full ${platform.enabled ? 'bg-green-500' : 'bg-gray-300'}`} />
-                    <span className="truncate text-xs font-medium text-gray-900 dark:text-gray-100">{platform.name}</span>
+                  <div className="flex items-center gap-3">
+                    <IntegrationAvatar name={platform.name} enabled={platform.enabled} />
+                    <div>
+                      <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{platform.name}</span>
+                      <p className="text-xs text-slate-500">{platform.url.replace(/^https?:\/\//, '')}</p>
+                    </div>
                   </div>
                   <Switch checked={platform.enabled} />
                 </motion.div>
               ))
             ) : (
-              <div className="p-4 text-sm text-gray-500 dark:text-gray-400 text-center">
-                No results found
+              <div className="p-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+                No integrations found
               </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Professional Selection Actions */}
-      {selectionMode && selectedCount > 0 && (
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800"
-        >
-          <span className="text-xs font-medium text-blue-900 dark:text-blue-100">
-            {selectedCount} integration{selectedCount > 1 ? 's' : ''} selected
-          </span>
-        <Button
-            variant="destructive" 
-            onClick={removeSelected}
-            className="h-7 px-3 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+      {/* Selection Bar */}
+      <AnimatePresence>
+        {selectionMode && selectedCount > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-blue-50 to-blue-50 dark:from-blue-900/20 dark:to-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800/50"
           >
-            Disable Selected
-        </Button>
-      </motion.div>
-      )}
+            <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
+              {selectedCount} selected
+            </span>
+            <Button
+              onClick={removeSelected}
+              className="h-8 px-3 text-xs font-medium bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-all duration-200"
+            >
+              Disable
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Professional Active List */}
+      {/* Active Integrations */}
       {enabledPlatforms.length > 0 && (
-        <div className="space-y-4">
-          <h4 className="text-xs font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-            Active Integrations
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-full">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.15 }}
+          className="space-y-3"
+        >
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-2 h-2 rounded-full bg-emerald-500" />
+            <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              Active Integrations
+            </h4>
+            <span className="text-xs font-medium text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
               {enabledPlatforms.length}
             </span>
-          </h4>
+          </div>
+          
           <div className="space-y-2">
             {enabledPlatforms.map((platform, index) => (
               <motion.div 
                 key={platform.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+                className="group flex items-center justify-between p-3 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl hover:shadow-md hover:border-slate-200 dark:hover:border-slate-700 transition-all duration-200"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {selectionMode && (
-                    <div 
-                      className={`w-4 h-4 rounded border cursor-pointer flex items-center justify-center transition-all ${
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className={`w-5 h-5 rounded-md border-2 cursor-pointer flex items-center justify-center transition-all duration-200 ${
                         platform.selected 
                           ? "bg-blue-600 border-blue-600" 
-                          : "border-gray-300 dark:border-gray-600 hover:border-blue-400"
+                          : "border-slate-300 dark:border-slate-600 hover:border-blue-400"
                       }`}
                       onClick={() => togglePlatformSelection(platform.id)}
                     >
-                      {platform.selected && <Check className="w-2.5 h-2.5 text-white" />}
-                    </div>
+                      {platform.selected && <Check className="w-3 h-3 text-white" />}
+                    </motion.div>
                   )}
+                  
+                  <IntegrationAvatar name={platform.name} enabled={platform.enabled} />
                   
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                      <span className="font-medium text-gray-900 dark:text-gray-100 text-xs truncate">{platform.name}</span>
+                      <span className="font-medium text-sm text-slate-900 dark:text-slate-100 truncate">
+                        {platform.name}
+                      </span>
                     </div>
                     {platform.url && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400 truncate pl-3.5 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                         {platform.url.replace(/^https?:\/\//, '')}
-                      </div>
+                      </p>
                     )}
                   </div>
                   
@@ -435,7 +499,7 @@ export function IntegrationsTab() {
                       href={platform.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all"
+                      className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all duration-200"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -443,48 +507,57 @@ export function IntegrationsTab() {
                   )}
                 </div>
                 
-                  {!selectionMode && (
-                    <Switch 
-                      checked={platform.enabled} 
-                      onCheckedChange={() => togglePlatform(platform.id)}
-                      className="data-[state=checked]:bg-blue-600"
-                    />
-                  )}
+                {!selectionMode && (
+                  <Switch 
+                    checked={platform.enabled} 
+                    onCheckedChange={() => togglePlatform(platform.id)}
+                    className="data-[state=checked]:bg-blue-600"
+                  />
+                )}
               </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* Professional Available List */}
+      {/* Disabled Integrations */}
       {disabledPlatforms.length > 0 && (
-        <div className="space-y-4">
-          <h4 className="text-xs font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-            Available Integrations
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-full">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="space-y-3"
+        >
+          <div className="flex items-center gap-2 px-1">
+            <div className="w-2 h-2 rounded-full bg-slate-400" />
+            <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Available
+            </h4>
+            <span className="text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
               {disabledPlatforms.length}
             </span>
-          </h4>
+          </div>
+          
           <div className="space-y-2">
             {disabledPlatforms.map((platform, index) => (
               <motion.div 
                 key={platform.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group opacity-75"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 + index * 0.05 }}
+                className="group flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-xl hover:bg-white dark:hover:bg-slate-900 hover:border-slate-200 dark:hover:border-slate-700 transition-all duration-200"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <IntegrationAvatar name={platform.name} enabled={platform.enabled} />
+                  
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
-                      <span className="font-medium text-gray-600 dark:text-gray-400 text-xs truncate">{platform.name}</span>
-                    </div>
+                    <span className="font-medium text-sm text-slate-500 dark:text-slate-400 truncate block">
+                      {platform.name}
+                    </span>
                     {platform.url && (
-                      <div className="text-xs text-gray-400 dark:text-gray-500 truncate pl-3.5 mt-0.5">
+                      <p className="text-xs text-slate-400 dark:text-slate-500 truncate">
                         {platform.url.replace(/^https?:\/\//, '')}
-                      </div>
+                      </p>
                     )}
                   </div>
                   
@@ -493,7 +566,7 @@ export function IntegrationsTab() {
                       href={platform.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all"
+                      className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 opacity-0 group-hover:opacity-100 transition-all duration-200"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -501,15 +574,13 @@ export function IntegrationsTab() {
                   )}
                 </div>
                 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-gray-400 hover:text-red-600 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
+                <div className="flex items-center gap-1">
+                  <button
+                    className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 opacity-0 group-hover:opacity-100 transition-all duration-200"
                     onClick={() => removePlatform(platform.id)}
                   >
                     <Trash2 className="w-4 h-4" />
-                  </Button>
+                  </button>
                   <Switch 
                     checked={platform.enabled} 
                     onCheckedChange={() => togglePlatform(platform.id)}
@@ -519,7 +590,7 @@ export function IntegrationsTab() {
               </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );
