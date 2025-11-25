@@ -54,7 +54,7 @@ export function DashboardTab() {
   const [usageHistory, setUsageHistory] = useState<UsageHistory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch usage data on mount
+  // Fetch usage data on mount and when user changes
   useEffect(() => {
     if (user) {
       loadUsageData();
@@ -64,14 +64,22 @@ export function DashboardTab() {
   const loadUsageData = async () => {
     try {
       setLoading(true);
-      const [stats, history] = await Promise.all([
-        UsageService.getUsageStats(),
-        UsageService.getUsageHistory(10),
-      ]);
+      console.log('📊 Loading usage data...');
+      const stats = await UsageService.getUsageStats();
+      console.log('📊 Usage stats loaded:', stats);
       setUsageStats(stats);
-      setUsageHistory(history);
     } catch (error) {
       console.error('Failed to load usage data:', error);
+      // Set default values on error
+      setUsageStats({
+        promptsUsedToday: 0,
+        promptsUsedThisMonth: 0,
+        remainingQuota: currentPlan.promptLimit,
+        totalQuota: currentPlan.promptLimit,
+        percentUsed: 0,
+        tokensUsedToday: 0,
+        tokensUsedThisMonth: 0,
+      });
     } finally {
       setLoading(false);
     }

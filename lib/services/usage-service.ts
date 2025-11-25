@@ -59,30 +59,46 @@ export class UsageService {
     try {
       const userId = await this.getCurrentUserId();
       
-      const today = new Date().toISOString().split('T')[0];
-      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+      // Get today's start in ISO format
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      
+      // Get month start - use first day of current month
+      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-      // Get today's usage
-      const { data: todayLogs } = await supabase
+      console.log('📊 Fetching usage stats for user:', userId);
+      console.log('   Today start:', todayStart.toISOString());
+      console.log('   Month start:', monthStart.toISOString());
+
+      // Get today's usage from usage_logs
+      const { data: todayLogs, error: todayError } = await supabase
         .from('usage_logs')
         .select('tokens_used')
         .eq('user_id', userId)
-        .gte('created_at', today);
+        .gte('created_at', todayStart.toISOString());
 
-      // Get this month's usage
-      const { data: monthUsage } = await supabase
+      if (todayError) console.error('Today logs error:', todayError);
+
+      // Get this month's usage from prompt_usage table
+      // Use gte/lte to handle timezone issues
+      const { data: monthUsageData, error: monthError } = await supabase
         .from('prompt_usage')
-        .select('used')
+        .select('used, cycle_start')
         .eq('user_id', userId)
-        .eq('cycle_start', monthStart)
-        .single();
+        .gte('cycle_start', monthStart.toISOString().split('T')[0])
+        .order('cycle_start', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (monthError) console.error('Month usage error:', monthError);
+      console.log('   Month usage data:', monthUsageData);
 
       // Get user's plan
       const { data: subscription } = await supabase
         .from('subscriptions')
         .select('plan_name')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       const planName = subscription?.plan_name || 'Trial';
 
@@ -91,21 +107,22 @@ export class UsageService {
         .from('plans')
         .select('prompt_limit')
         .eq('name', planName)
-        .single();
+        .maybeSingle();
 
       const totalQuota = plan?.prompt_limit || 50;
-      const promptsUsedThisMonth = monthUsage?.used || 0;
+      const promptsUsedThisMonth = monthUsageData?.used || 0;
       const remainingQuota = Math.max(0, totalQuota - promptsUsedThisMonth);
-      const percentUsed = (promptsUsedThisMonth / totalQuota) * 100;
+      const percentUsed = totalQuota > 0 ? (promptsUsedThisMonth / totalQuota) * 100 : 0;
 
       const tokensUsedToday = todayLogs?.reduce((sum, log) => sum + (log.tokens_used || 0), 0) || 0;
+      const promptsUsedToday = todayLogs?.length || 0;
 
       // Get monthly tokens
       const { data: monthLogs } = await supabase
         .from('usage_logs')
         .select('tokens_used')
         .eq('user_id', userId)
-        .gte('created_at', monthStart);
+        .gte('created_at', monthStart.toISOString());
 
       const tokensUsedThisMonth = monthLogs?.reduce((sum, log) => sum + (log.tokens_used || 0), 0) || 0;
 
@@ -118,8 +135,16 @@ export class UsageService {
         .limit(1)
         .maybeSingle();
 
+      console.log('📊 Usage stats result:', {
+        promptsUsedToday,
+        promptsUsedThisMonth,
+        remainingQuota,
+        totalQuota,
+        percentUsed
+      });
+
       return {
-        promptsUsedToday: todayLogs?.length || 0,
+        promptsUsedToday,
         promptsUsedThisMonth,
         remainingQuota,
         totalQuota,
@@ -130,7 +155,16 @@ export class UsageService {
       };
     } catch (error) {
       console.error('Failed to fetch usage stats:', error);
-      throw error;
+      // Return defaults instead of throwing
+      return {
+        promptsUsedToday: 0,
+        promptsUsedThisMonth: 0,
+        remainingQuota: 50,
+        totalQuota: 50,
+        percentUsed: 0,
+        tokensUsedToday: 0,
+        tokensUsedThisMonth: 0,
+      };
     }
   }
 

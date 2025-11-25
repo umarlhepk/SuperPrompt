@@ -1,5 +1,4 @@
 import { NotificationService } from './notification-service';
-import { StorageManager } from '../storage';
 import { BrowserNotificationService } from './browser-notification-service';
 import { useSettingsStore } from '../store/useSettingsStore';
 
@@ -201,18 +200,21 @@ export class NotificationHelper {
    */
   static async notifyRefinementSuccess(tokensUsed?: number) {
     try {
-      // Only notify if user has enabled success notifications (optional feature)
-      const settings = await StorageManager.getSettings();
-      if (!settings?.notifyOnSuccess) {
-        return; // Silent by default
-      }
+      // Silent by default - success notifications are disabled to avoid noise
+      // Can be enabled in the future by adding notifyOnSuccess to settings store
+      return;
       
-      await NotificationService.createSystemNotification({
-        title: '✅ Prompt refined',
-        description: `Your prompt has been successfully enhanced${tokensUsed ? ` (${tokensUsed} tokens)` : ''}.`,
-        priority: 'low',
-        category: 'success',
-      });
+      // Future implementation when notifyOnSuccess setting is added:
+      // const settings = useSettingsStore.getState();
+      // if (!settings.notifyOnSuccess) {
+      //   return;
+      // }
+      // await NotificationService.createSystemNotification({
+      //   title: '✅ Prompt refined',
+      //   description: `Your prompt has been successfully enhanced${tokensUsed ? ` (${tokensUsed} tokens)` : ''}.`,
+      //   priority: 'low',
+      //   category: 'success',
+      // });
     } catch (error) {
       console.error('Failed to create success notification:', error);
     }
