@@ -1,4 +1,6 @@
+// @ts-ignore - Deno runtime types
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+// @ts-ignore - Deno runtime types
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 
 const corsHeaders = {
@@ -14,9 +16,16 @@ interface ProxyRequest {
   stream?: boolean;
 }
 
-// Plan-based configuration
+// Deno global type declaration for TypeScript linter
+declare const Deno: {
+  env: {
+    get(key: string): string | undefined;
+  };
+};
+
+// Plan-based configuration: Free (was Trial), Starter, Plus, Pro
 const PLAN_CONFIG = {
-  Trial: {
+  Free: {
     maxTokens: 1000,
     provider: 'groq',
     model: 'openai/gpt-oss-120b',
@@ -42,10 +51,27 @@ const PLAN_CONFIG = {
   },
 };
 
+// Normalize plan name from database - maps "Trial" to "Free"
+function normalizePlanName(planFromDb: string | null | undefined): keyof typeof PLAN_CONFIG {
+  if (!planFromDb) return 'Free';
+  
+  const normalized = planFromDb.toLowerCase();
+  
+  // Map old "trial" to "free"
+  if (normalized === 'trial') return 'Free';
+  if (normalized === 'free') return 'Free';
+  if (normalized === 'starter') return 'Starter';
+  if (normalized === 'plus') return 'Plus';
+  if (normalized === 'pro') return 'Pro';
+  
+  // Default to Free for unknown plans
+  return 'Free';
+}
+
 const MAX_VK_ERRORS = 3; // Auto-disable VK after 3 consecutive errors
 
-serve(async (req) => {
-  console.log('=== AI-PROXY v2 (Safe VK + Rate Limits + Model Scoping) ===');
+serve(async (req: Request) => {
+  console.log('=== AI-PROXY v3 (Free/Starter/Plus/Pro Plans) ===');
   
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -136,15 +162,15 @@ serve(async (req) => {
       );
     }
 
-    // 4. GET USER'S PLAN
+    // 4. GET USER'S PLAN (normalize Trial → Free)
     const { data: subscription } = await supabaseClient
       .from('subscriptions')
       .select('plan_name')
       .eq('user_id', user.id)
       .single();
 
-    const planName = subscription?.plan_name || 'Trial';
-    const planConfig = PLAN_CONFIG[planName as keyof typeof PLAN_CONFIG] || PLAN_CONFIG.Trial;
+    const planName = normalizePlanName(subscription?.plan_name);
+    const planConfig = PLAN_CONFIG[planName];
     
     console.log('📋 User plan:', planName, '| Provider:', planConfig.provider);
 
@@ -181,6 +207,36 @@ serve(async (req) => {
     }
 
     console.log('📊 Usage:', usedPrompts, '/', promptLimit, `(${promptLimit - usedPrompts} remaining)`);
+
+    // Send quota warning notification if approaching limit
+    const percentUsed = (usedPrompts / promptLimit) * 100;
+    if (percentUsed >= 75 && percentUsed < 100) {
+      // Create notification asynchronously (don't block request)
+      supabaseClient
+        .from('notifications')
+        .insert({
+          user_id: user.id,
+          title: percentUsed >= 90 ? 'Almost out of prompts!' : 'Quota reminder',
+          description: percentUsed >= 90
+            ? `You've used ${usedPrompts} of ${promptLimit} prompts this month. Only ${promptLimit - usedPrompts} left!`
+            : `You've used ${usedPrompts} of ${promptLimit} prompts this month. ${promptLimit - usedPrompts} remaining.`,
+          priority: percentUsed >= 90 ? 'high' : 'medium',
+          category: 'quota',
+          action_url: '#',
+          action_label: 'Upgrade Plan',
+          metadata: {
+            used: usedPrompts,
+            limit: promptLimit,
+            remaining: promptLimit - usedPrompts,
+          },
+        })
+        .then(() => {
+          console.log('✅ Quota warning notification sent');
+        })
+        .catch((err: unknown) => {
+          console.error('Failed to send quota notification:', err);
+        });
+    }
 
     // 6. PARSE REQUEST
     const body: ProxyRequest = await req.json();

@@ -52,7 +52,7 @@ export class UsageTracker {
         .eq('user_id', userId)
         .maybeSingle();
 
-      const planName = subscription?.plan_name || 'Trial';
+      const planName = subscription?.plan_name || 'Free';
 
       // Get plan limits
       const { data: plan } = await supabase

@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { 
   Bell, 
+  CheckCheck,
   Check,
   X,
-  CheckCheck,
 } from "lucide-react";
 import { Button } from "./button";
 import { Badge } from "./badge";
@@ -52,7 +51,7 @@ const formatRelativeTime = (date: Date): string => {
   return date.toLocaleDateString();
 };
 
-// Simple notification item
+// Expandable notification item
 const NotificationItem = ({
   notification,
   onMarkAsRead,
@@ -61,49 +60,85 @@ const NotificationItem = ({
   notification: Notification;
   onMarkAsRead: (id: string) => void;
   onDelete: (id: string) => void;
-}) => (
-  <div
-    className={cn(
-      "flex items-start gap-2 p-2 rounded-md text-xs",
-      notification.isRead ? "opacity-60" : "bg-primary/5"
-    )}
-  >
-    {/* Unread dot */}
-    {!notification.isRead && (
-      <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-    )}
-    
-    <div className="flex-1 min-w-0">
-      <p className="font-medium text-foreground truncate">{notification.title}</p>
-      <p className="text-muted-foreground line-clamp-1">{notification.description}</p>
-      <span className="text-[10px] text-muted-foreground/60">
-        {formatRelativeTime(notification.timestamp)}
-      </span>
-    </div>
-    
-    {/* Actions */}
-    <div className="flex gap-0.5 flex-shrink-0">
-      {!notification.isRead && (
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-5 w-5"
-          onClick={() => onMarkAsRead(notification.id)}
-        >
-          <Check className="h-3 w-3" />
-        </Button>
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isLongDescription = notification.description.length > 50;
+
+  const handleClick = () => {
+    if (isLongDescription) {
+      setIsExpanded(!isExpanded);
+    }
+    // Mark as read when clicked
+    if (!notification.isRead) {
+      onMarkAsRead(notification.id);
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "p-2 rounded-md text-xs cursor-pointer transition-colors",
+        notification.isRead ? "opacity-60 hover:bg-muted/30" : "bg-primary/5 hover:bg-primary/10"
       )}
-      <Button
-        size="icon"
-        variant="ghost"
-        className="h-5 w-5 text-muted-foreground hover:text-red-500"
-        onClick={() => onDelete(notification.id)}
-      >
-        <X className="h-3 w-3" />
-      </Button>
+      onClick={handleClick}
+    >
+      {/* Unread dot */}
+      {!notification.isRead && (
+        <div className="w-1.5 h-1.5 rounded-full bg-primary mb-1.5" />
+      )}
+      
+      <div className="space-y-1">
+        <p className="font-medium text-foreground">{notification.title}</p>
+        <p className={cn(
+          "text-muted-foreground",
+          isExpanded ? "" : "line-clamp-2"
+        )}>
+          {notification.description}
+        </p>
+        {isLongDescription && (
+          <button
+            className="text-[10px] text-primary hover:underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsExpanded(!isExpanded);
+            }}
+          >
+            {isExpanded ? "Show less" : "Read more"}
+          </button>
+        )}
+        <div className="flex items-center justify-between mt-1">
+          <span className="text-[10px] text-muted-foreground/60">
+            {formatRelativeTime(notification.timestamp)}
+          </span>
+          <div className="flex gap-1">
+            {!notification.isRead && (
+              <button
+                className="h-5 w-5 flex items-center justify-center rounded hover:bg-emerald-100 hover:text-emerald-600 dark:hover:bg-emerald-950 transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkAsRead(notification.id);
+                }}
+                title="Mark as read"
+              >
+                <Check className="h-3 w-3" />
+              </button>
+            )}
+            <button
+              className="h-5 w-5 flex items-center justify-center rounded hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-950 transition-colors"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(notification.id);
+              }}
+              title="Delete"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Main notification center - Minimal version
 export function ModernNotificationCenter({

@@ -107,8 +107,8 @@ serve(async (req) => {
       );
     }
 
-    // Default to Trial plan if no subscription found
-    const planName = subscription?.plan_name || 'Trial';
+    // Default to Free plan if no subscription found
+    const planName = subscription?.plan_name || 'Free';
 
     // Check if subscription is expired
     if (subscription?.expires_at) {

@@ -149,7 +149,7 @@ serve(async (req) => {
       .eq('user_id', user.id)
       .maybeSingle();
 
-    const planName = subscription?.plan_name || 'Trial';
+    const planName = subscription?.plan_name || 'Free';
 
     const { data: plan } = await supabaseClient
       .from('plans')

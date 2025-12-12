@@ -100,7 +100,7 @@ export class UsageService {
         .eq('user_id', userId)
         .maybeSingle();
 
-      const planName = subscription?.plan_name || 'Trial';
+      const planName = subscription?.plan_name || 'Free';
 
       // Get plan limit
       const { data: plan } = await supabase

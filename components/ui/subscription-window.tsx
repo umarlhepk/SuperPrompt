@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Button } from "./button";
 import { Switch } from "./switch";
 import { PLANS, PlanName } from "@/lib/store/useSubscriptionStore";
-import { Rocket, Crown, Sparkles, Star, Check, TrendingUp, CheckCircle } from "lucide-react";
+import { Rocket, Crown, Sparkles, Star, Check } from "lucide-react";
 
 interface SubscriptionWindowProps {
   currentPlan: PlanName;
@@ -48,6 +48,13 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
     return price.toFixed(2);
   };
 
+  const planIcons: Record<PlanName, React.ReactNode> = {
+    Free: <Rocket className="h-3 w-3" />,
+    Starter: <Sparkles className="h-3 w-3 text-primary" />,
+    Plus: <Rocket className="h-3 w-3 text-primary" />,
+    Pro: <Crown className="h-3 w-3 text-primary" />,
+  };
+
   return (
     <div className="h-full max-h-full w-full max-w-full flex flex-col gap-1 bg-background overflow-hidden">
       {/* Billing toggle */}
@@ -73,13 +80,7 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
         {planOrder.map((p) => {
           const plan = PLANS[p];
           const active = currentPlan === p;
-          const planIcons: Record<PlanName, React.ReactNode> = {
-            Starter: <Sparkles className="h-3 w-3 text-primary" />,
-            Plus: <Rocket className="h-3 w-3 text-primary" />,
-            Pro: <Crown className="h-3 w-3 text-primary" />,
-            Trial: <Rocket className="h-3 w-3" />, // unused
-            Free: <Rocket className="h-3 w-3" />, // unused
-          };
+          
           return (
             <div
               key={p}
@@ -113,8 +114,32 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                     <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
                       <Check className="h-2.5 w-2.5 text-primary" />
                     </div>
-                    <span className="text-foreground font-medium">Priority support & updates</span>
+                    <span className="text-foreground font-medium">Unlimited integrations</span>
                   </li>
+                  {p === "Plus" && (
+                    <li className="flex items-start gap-1.5">
+                      <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                        <Check className="h-2.5 w-2.5 text-primary" />
+                      </div>
+                      <span className="text-foreground font-medium">Advanced AI Models</span>
+                    </li>
+                  )}
+                  {p === "Pro" && (
+                    <>
+                      <li className="flex items-start gap-1.5">
+                        <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                          <Check className="h-2.5 w-2.5 text-primary" />
+                        </div>
+                        <span className="text-foreground font-medium">Advanced AI Models</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <div className="rounded-full bg-primary/10 p-0.5 mt-0.5">
+                          <Check className="h-2.5 w-2.5 text-primary" />
+                        </div>
+                        <span className="text-foreground font-medium">White-label options</span>
+                      </li>
+                    </>
+                  )}
                 </ul>
                 <div className="flex items-center justify-between p-2 bg-card/50 rounded-lg border border-border/50">
                   <div>
@@ -126,14 +151,23 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                       <span className="text-[10px] font-medium text-primary">Save 20%</span>
                     )}
                   </div>
-                  <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold px-2 text-[10px] h-7" onClick={() => onSelect(p)}>
+                  <Button 
+                    size="sm" 
+                    className="bg-blue-600 text-white hover:bg-blue-700 font-semibold px-2 text-[10px] h-7" 
+                    onClick={() => {
+                      // Always redirect to pricing page
+                      window.open("https://app.nueprompt.com/pricing", "_blank");
+                      onSelect(p);
+                    }}
+                    disabled={active}
+                  >
                     {active ? "Current" : `Choose ${plan.name}`}
                   </Button>
                 </div>
               </div>
               
               {p === "Plus" && (
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-gradient-to-r from-primary to-primary/80 px-2 py-1 text-[9px] font-bold text-primary-foreground shadow-lg border border-primary/20">
+                <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 px-2 py-1 text-[9px] font-bold text-white shadow-lg border border-blue-400/20">
                   <Star className="h-2.5 w-2.5 fill-current" /> 
                   <span className="tracking-wide">POPULAR</span>
                 </div>
@@ -142,6 +176,16 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
           );
         })}
       </div>
+
+      {/* Current plan reference for Free users */}
+      {currentPlan === "Free" && (
+        <div className="text-center pt-2">
+          <p className="text-xs text-muted-foreground">
+            Currently on <span className="font-medium text-foreground">Free Plan</span>
+            {" "}• {PLANS.Free.promptLimit} prompts/month • 1 integration
+          </p>
+        </div>
+      )}
     </div>
   );
-} 
+}

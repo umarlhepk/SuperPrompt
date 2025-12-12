@@ -982,14 +982,33 @@ const App = () => {
     console.log('✅ Using new secure auth system (auth-manager + useAuth)');
     
     // Make testNotifications available globally for easy testing
-    (window as any).testNotifications = testNotifications;
+    (window as any).testNotifications = async () => {
+      try {
+        await testNotifications();
+      } catch (error) {
+        console.error('Error running testNotifications:', error);
+      }
+    };
     console.log('✅ testNotifications() is now available in console');
+    console.log('   Type: testNotifications() to test notification system');
   }, []);
 
   // Separate effect for subscription sync - only when auth state changes
+  // The subscription service now gets auth user ID directly from Supabase
   useEffect(() => {
     if (isAuthenticated && user && !isLoading) {
-      SubscriptionService.syncForUser(user.id).catch(console.error);
+      console.log('🚀 App: User authenticated, forcing subscription sync...');
+      console.log('🔍 App: Session user.id:', user.id?.slice(0, 8), 'google_id:', user.google_id?.slice(0, 8));
+      
+      // Clear any stale persisted data and force fresh sync from Supabase
+      // The subscription service will get the correct auth.users.id directly from Supabase
+      SubscriptionService.forceSyncForUser()
+        .then((plan) => {
+          console.log('✅ App: Subscription sync complete, plan:', plan);
+        })
+        .catch((err) => {
+          console.error('❌ App: Subscription sync failed:', err);
+        });
     }
   }, [isAuthenticated, user, isLoading]);
 

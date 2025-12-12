@@ -34,12 +34,12 @@ export class NotificationHelper {
       if (percentUsed >= 90) {
         priority = 'high';
         browserPriority = 2;
-        title = '⚠️ Almost out of prompts!';
+        title = 'Almost out of prompts!';
         description = `You've used ${used} of ${limit} prompts this month. Only ${remaining} left!`;
       } else if (percentUsed >= 75) {
         priority = 'medium';
         browserPriority = 1;
-        title = '📊 Quota reminder';
+        title = 'Quota reminder';
         description = `You've used ${used} of ${limit} prompts this month. ${remaining} remaining.`;
       } else {
         return; // Don't notify below 75%
@@ -74,7 +74,7 @@ export class NotificationHelper {
    */
   static async notifyRateLimit() {
     try {
-      const title = '⏱️ Slow down!';
+      const title = 'Slow down!';
       const description = 'Too many requests. Please wait a few seconds and try again.';
       
       await NotificationService.createSystemNotification({
@@ -101,7 +101,7 @@ export class NotificationHelper {
    */
   static async notifyQuotaExceeded(used: number, limit: number) {
     try {
-      const title = '🚫 Monthly limit reached';
+      const title = 'Monthly limit reached';
       const description = `You've used all ${limit} prompts for this month. Upgrade your plan to continue.`;
       
       await NotificationService.createSystemNotification({
@@ -133,7 +133,7 @@ export class NotificationHelper {
   static async notifyAuthError() {
     try {
       await NotificationService.createSystemNotification({
-        title: '🔐 Sign in required',
+        title: 'Sign in required',
         description: 'Please sign in to use prompt refinement.',
         priority: 'high',
         category: 'auth',
@@ -151,7 +151,7 @@ export class NotificationHelper {
   static async notifyMaintenance() {
     try {
       await NotificationService.createSystemNotification({
-        title: '🛠️ Maintenance in progress',
+        title: 'Maintenance in progress',
         description: "We're doing maintenance. Please try again later.",
         priority: 'medium',
         category: 'system',
@@ -167,7 +167,7 @@ export class NotificationHelper {
   static async notifyApiError(errorMessage?: string) {
     try {
       await NotificationService.createSystemNotification({
-        title: '⚠️ AI service error',
+        title: 'AI service error',
         description: errorMessage || 'AI request failed. Please try again.',
         priority: 'medium',
         category: 'error',
@@ -183,7 +183,7 @@ export class NotificationHelper {
   static async notifyWelcome(userName?: string) {
     try {
       await NotificationService.createSystemNotification({
-        title: `👋 Welcome${userName ? `, ${userName}` : ''}!`,
+        title: `Welcome${userName ? `, ${userName}` : ''}!`,
         description: 'Get started by selecting text and pressing Ctrl+Shift+Space to refine your prompts.',
         priority: 'low',
         category: 'welcome',
@@ -225,7 +225,7 @@ export class NotificationHelper {
    */
   static async notifyBudgetAlert(type: 'warning' | 'critical', dailyCost?: number, monthlyCost?: number) {
     try {
-      const title = type === 'critical' ? '🚨 Budget alert!' : '⚠️ Budget warning';
+      const title = type === 'critical' ? 'Budget alert!' : 'Budget warning';
       const description = type === 'critical'
         ? `Critical spending threshold reached${dailyCost ? ` ($${dailyCost.toFixed(2)} today)` : ''}.`
         : `Approaching spending limit${dailyCost ? ` ($${dailyCost.toFixed(2)} today)` : ''}.`;
