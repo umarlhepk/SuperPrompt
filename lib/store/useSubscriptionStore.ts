@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { createChromeStorage } from "./chromeStorage";
 
 // Plan types: Free, Starter, Plus, Pro
 export type PlanName = "Free" | "Starter" | "Plus" | "Pro";
@@ -77,6 +78,8 @@ interface SubscriptionState {
   isStale: () => boolean;
   // Clear all persisted data
   clearPersistedData: () => void;
+  isLoading: boolean;
+  setLoading: (loading: boolean) => void;
 }
 
 export const useSubscriptionStore = create<SubscriptionState>()(
@@ -87,6 +90,7 @@ export const useSubscriptionStore = create<SubscriptionState>()(
       stripeCustomerId: undefined,
       stripeSubscriptionId: undefined,
       lastSyncedAt: undefined,
+      isLoading: true,
       setPlan: (plan) => {
         console.log("🔄 STORE: Setting plan to:", plan, "(was:", get().plan, ")");
         set({ plan, lastSyncedAt: Date.now() });
@@ -112,7 +116,13 @@ export const useSubscriptionStore = create<SubscriptionState>()(
       },
       clearPersistedData: () => {
         console.log("🧹 STORE: Clearing all persisted subscription data");
-        // Clear localStorage
+        // Clear from Chrome storage (async, but we don't need to wait)
+        if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+          chrome.storage.local.remove('subscription-store').catch(() => {
+            // Ignore errors during cleanup
+          });
+        }
+        // Also try localStorage as fallback for development
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem('subscription-store');
         }
@@ -123,15 +133,26 @@ export const useSubscriptionStore = create<SubscriptionState>()(
           stripeCustomerId: undefined,
           stripeSubscriptionId: undefined,
           lastSyncedAt: undefined,
+          isLoading: true,
         });
       },
+      setLoading: (loading) => set({ isLoading: loading }),
     }),
     {
       name: "subscription-store",
-      // Add onRehydrateStorage to log when persisted data is loaded
+      storage: createJSONStorage(() => createChromeStorage('local')),
+      // Exclude isLoading from persistence
+      partialize: (state) => ({
+        plan: state.plan,
+        promptsUsed: state.promptsUsed,
+        stripeCustomerId: state.stripeCustomerId,
+        stripeSubscriptionId: state.stripeSubscriptionId,
+        lastSyncedAt: state.lastSyncedAt
+      }),
       onRehydrateStorage: () => (state) => {
         console.log("💾 STORE: Rehydrated subscription store:", state?.plan);
+        // Do NOT stop loading here. We wait for App.tsx to verify with backend.
       },
     },
   ),
-);
+); 

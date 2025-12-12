@@ -13,27 +13,27 @@ import { NotificationAutomation } from '../lib/services/notification-automation'
 // Helper function to check if a URL is from an enabled platform
 async function isEnabledPlatform(url: string): Promise<boolean> {
   if (!url) return false;
-  
+
   try {
     // Get platforms from storage
     const result = await chrome.storage.local.get('integrations-storage');
     if (!result || !result['integrations-storage']) {
       return false;
     }
-    
+
     // Parse the stored state
     const state = JSON.parse(result['integrations-storage'] || '{}');
     if (!state || !state.state || !state.state.platforms) {
       return false;
     }
-    
+
     // Get the hostname from the URL
     const hostname = new URL(url).hostname;
-    
+
     // Check if any platform with this hostname is enabled
     return state.state.platforms.some((platform: any) => {
       if (!platform.enabled) return false;
-      
+
       try {
         const platformHostname = new URL(platform.url).hostname;
         return hostname.includes(platformHostname) || platformHostname.includes(hostname);
@@ -51,9 +51,9 @@ async function isEnabledPlatform(url: string): Promise<boolean> {
 async function updateExtensionIcon(tabId: number, url: string) {
   try {
     if (!url || !url.startsWith('http')) return;
-    
+
     const isEnabled = await isEnabledPlatform(url);
-    
+
     // Set the icon based on whether the site is enabled
     await chrome.action.setIcon({
       tabId,
@@ -71,19 +71,19 @@ async function updateExtensionIcon(tabId: number, url: string) {
 
 export default defineBackground(() => {
   console.log('Background script loaded');
-  
+
   // Initialize services
   const syncService = new SyncService();
   syncService.init();
-  
+
   // Setup notification automation
   NotificationAutomation.setupAutomation();
-  
+
   // Listen for installation
   chrome.runtime.onInstalled.addListener((details) => {
     if (details.reason === 'install') {
       console.log('Extension installed');
-      
+
       // Open the welcome page
       chrome.tabs.create({
         url: chrome.runtime.getURL('entrypoints/popup/index.html')
@@ -97,10 +97,10 @@ export default defineBackground(() => {
   chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     if (changeInfo.status === 'complete' && tab.url) {
       await updateExtensionIcon(tabId, tab.url);
-      
+
       // Let the content script know if this platform is enabled
       try {
-        await chrome.tabs.sendMessage(tabId, { 
+        await chrome.tabs.sendMessage(tabId, {
           type: 'PLATFORM_STATUS_UPDATE',
           enabled: await isEnabledPlatform(tab.url)
         }, () => {
@@ -145,7 +145,7 @@ export default defineBackground(() => {
       }
       return true; // Keep the message channel open for async response
     }
-    
+
     // Handle OPEN_PROMPT_REFINEMENT message
     if (message.type === 'OPEN_PROMPT_REFINEMENT') {
       // Forward the message to the active tab's content script
@@ -164,7 +164,7 @@ export default defineBackground(() => {
               // Script might already be injected, which is fine
               console.log('Content script might already be injected:', err);
             }
-            
+
             // Now send the message to open the refinement UI
             chrome.tabs.sendMessage(tabs[0].id, {
               type: 'OPEN_PROMPT_REFINEMENT',
@@ -184,19 +184,19 @@ export default defineBackground(() => {
       sendResponse({ success: true });
       return true;
     }
-    
+
     // Handle REFINE_PROMPT message
     if (message.type === 'REFINE_PROMPT') {
       handleRefinePrompt(message.prompt, sendResponse);
       return true; // Keep the message channel open for async response
     }
-    
+
     // Handle SUPERPROMPT_OPTIMIZE message - NEW SuperPrompt Engine
     if (message.type === 'SUPERPROMPT_OPTIMIZE') {
       handleSuperPromptOptimize(message.prompt, message.options || {}, sendResponse);
       return true; // Keep the message channel open for async response
     }
-    
+
     // Handle SUBMIT_PROMPT message
     if (message.type === 'SUBMIT_PROMPT') {
       console.log('Final prompt submitted:', message.prompt);
@@ -205,44 +205,56 @@ export default defineBackground(() => {
       sendResponse({ success: true });
       return true;
     }
-    
+
     // Get current tab's URL
     else if (message.type === 'GET_CURRENT_TAB_INFO') {
       handleGetCurrentTabInfo(sendResponse);
       return true; // Keep the message channel open for the async response
     }
-    
+
     // Handle Supabase sign in
     else if (message.type === 'SUPABASE_SIGN_IN') {
       handleSupabaseSignIn(sendResponse);
       return true;
     }
-    
+
     // Handle Supabase get session
     else if (message.type === 'SUPABASE_GET_SESSION' || message.type === 'GET_SESSION') {
       handleSupabaseGetSession(sendResponse);
       return true;
     }
-    
+
     // Handle Supabase sign out
     else if (message.type === 'SUPABASE_SIGN_OUT') {
       handleSupabaseSignOut(sendResponse);
       return true;
     }
-    
+
     // Handle session recovery
     else if (message.type === 'RECOVER_SESSION') {
       handleSessionRecovery(sendResponse);
       return true;
     }
-    
+
     // Handle token refresh request
     else if (message.type === 'SUPABASE_REFRESH_TOKEN') {
       handleTokenRefresh(sendResponse);
       return true;
     }
+
+    // Handle session sync from website (cross-platform sync)
+    else if (message.type === 'SYNC_SESSION_FROM_WEBSITE') {
+      handleSyncSessionFromWebsite(message.session, sendResponse);
+      return true;
+    }
+
+    // Handle session request for website (extension → website sync)
+    else if (message.type === 'GET_SESSION_FOR_WEBSITE') {
+      handleGetSessionForWebsite(sendResponse);
+      return true;
+    }
   });
-  
+
   // Handle platform status check
   async function handleCheckPlatformStatus(url: string, sendResponse: (response: any) => void) {
     try {
@@ -253,39 +265,43 @@ export default defineBackground(() => {
       sendResponse({ enabled: false, error: 'Error checking platform status' });
     }
   }
-  
+
   // Handle getting current tab info
   async function handleGetCurrentTabInfo(sendResponse: (response: any) => void) {
     try {
       const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
       if (tabs.length > 0 && tabs[0].id) {
         const tab = tabs[0];
-        sendResponse({ 
-          success: true, 
+        sendResponse({
+          success: true,
           tab: {
             id: tab.id,
             url: tab.url,
             title: tab.title,
             favIconUrl: tab.favIconUrl
-          } 
+          }
         });
       } else {
         sendResponse({ success: false, error: 'No active tab found' });
       }
     } catch (error) {
       console.error('Error getting current tab:', error);
-      sendResponse({ 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error getting tab info' 
+      sendResponse({
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error getting tab info'
       });
     }
   }
 
   // ---------- Supabase Auth bootstrap ----------
 
+  // Track when a session operation is in progress to prevent race conditions
+  let sessionOperationInProgress = false;
+
   // Restore session (if any) into Supabase client, then listen for changes
   (async () => {
     try {
+      sessionOperationInProgress = true;
       const stored = await StorageManager.getAuthSession();
       if (stored && stored.accessToken) {
         await supabase.auth.setSession({
@@ -293,10 +309,11 @@ export default defineBackground(() => {
           refresh_token: stored.refreshToken || ''
         });
       }
+      sessionOperationInProgress = false;
 
       supabase.auth.onAuthStateChange(async (event, session) => {
         console.log('🔄 Supabase auth state changed:', event, !!session);
-        
+
         if (session) {
           // Get existing customer record if we have one
           let customerId = '';
@@ -335,10 +352,16 @@ export default defineBackground(() => {
 
       // Set up automatic token refresh check every 60 seconds (more frequent)
       const refreshInterval = setInterval(async () => {
+        // Skip if a session operation is already in progress to avoid race conditions
+        if (sessionOperationInProgress) {
+          console.log('⏳ Skipping refresh check - session operation in progress');
+          return;
+        }
+
         try {
           const stored = await StorageManager.getAuthSession();
           const { data: { session: supaSession } } = await supabase.auth.getSession();
-          
+
           // Check for session desync first
           if (stored && !supaSession) {
             console.warn('⚠️ Storage has session but Supabase doesn\'t - attempting restoration...');
@@ -372,30 +395,30 @@ export default defineBackground(() => {
             await StorageManager.setAuthSession(newSession);
             console.log('✅ Synced session from Supabase to storage');
           }
-          
+
           // Now check for token refresh needs
           if (stored && stored.expiresAt) {
             const timeUntilExpiry = stored.expiresAt - Date.now();
             // Refresh if expiring within 15 minutes (increased buffer)
             if (timeUntilExpiry < 15 * 60 * 1000 && timeUntilExpiry > 0) {
               console.log('🔄 Token expiring in', Math.round(timeUntilExpiry / 60000), 'minutes, refreshing...');
-              
+
               const { data, error } = await supabase.auth.refreshSession(
                 stored.refreshToken ? { refresh_token: stored.refreshToken } : undefined
               );
-              
+
               if (error) {
                 console.error('❌ Token refresh failed:', error);
-                
+
                 // ✅ FIX: Only clear session if refresh token is actually invalid
                 // Don't clear on network errors or temporary issues
-                const isRefreshTokenInvalid = 
+                const isRefreshTokenInvalid =
                   error.message?.includes('refresh_token') ||
                   error.message?.includes('invalid') ||
                   error.message?.includes('expired') ||
-                  error.status === 401 || 
+                  error.status === 401 ||
                   error.status === 403;
-                
+
                 if (isRefreshTokenInvalid) {
                   console.log('🚪 Refresh token invalid, clearing session');
                   await StorageManager.clearAuthSession();
@@ -423,12 +446,12 @@ export default defineBackground(() => {
                 );
                 if (error || !data.session) {
                   // ✅ FIX: Only clear if refresh token is invalid, not on network errors
-                  const isRefreshTokenInvalid = 
+                  const isRefreshTokenInvalid =
                     error?.message?.includes('refresh_token') ||
                     error?.message?.includes('invalid') ||
-                    error?.status === 401 || 
+                    error?.status === 401 ||
                     error?.status === 403;
-                  
+
                   if (isRefreshTokenInvalid) {
                     console.log('🚪 Refresh token invalid, clearing session');
                     await StorageManager.clearAuthSession();
@@ -465,7 +488,7 @@ export default defineBackground(() => {
   })();
 
   // ---------- PKCE helpers for OAuth ----------
-  
+
   function generateRandomString(length: number): string {
     const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
     const values = crypto.getRandomValues(new Uint8Array(length));
@@ -488,16 +511,16 @@ export default defineBackground(() => {
 
   async function performSupabaseGoogleOAuth() {
     console.log('🔐 Starting Direct Google OAuth for Chrome Extension...');
-    
+
     const manifest = chrome.runtime.getManifest() as any;
-    
+
     if (!manifest.oauth2 || !manifest.oauth2.client_id) {
       throw new Error('OAuth2 not configured in manifest.json');
     }
 
     const googleClientId = manifest.oauth2.client_id;
     const redirectUri = `https://${chrome.runtime.id}.chromiumapp.org`;
-    
+
     console.log('📋 Using Direct Google OAuth (bypassing Supabase URL generation)');
     console.log('📍 Extension ID:', chrome.runtime.id);
     console.log('📍 Redirect URI:', redirectUri);
@@ -511,7 +534,7 @@ export default defineBackground(() => {
     googleAuthUrl.searchParams.set('scope', 'openid email profile');
     googleAuthUrl.searchParams.set('access_type', 'offline');
     googleAuthUrl.searchParams.set('prompt', 'consent');
-    
+
     // Generate PKCE challenge for security
     const codeVerifier = generateRandomString(128);
     const codeChallenge = await generateCodeChallenge(codeVerifier);
@@ -520,12 +543,12 @@ export default defineBackground(() => {
 
     console.log('🔗 Direct Google OAuth URL:', googleAuthUrl.toString());
     console.log('🌐 Launching Chrome web auth flow...');
-    
+
     // ✅ FIX: Use abortOnLoadForNonInteractive: false to ensure popup closes properly
     const redirectUrl: string = await new Promise((resolve, reject) => {
       chrome.identity.launchWebAuthFlow(
-        { 
-          url: googleAuthUrl.toString(), 
+        {
+          url: googleAuthUrl.toString(),
           interactive: true
         },
         (responseUrl) => {
@@ -550,7 +573,7 @@ export default defineBackground(() => {
     // Extract the code from the redirect URL
     console.log('🔍 Processing OAuth callback...');
     const url = new URL(redirectUrl);
-    
+
     // Check for error in callback
     const error = url.searchParams.get('error');
     if (error) {
@@ -663,14 +686,14 @@ export default defineBackground(() => {
     try {
       // First check Supabase client session
       const { data: { session: supaSession }, error } = await supabase.auth.getSession();
-      
+
       if (error) {
         console.error('❌ Error getting Supabase session:', error);
         await StorageManager.clearAuthSession();
         sendResponse({ success: false, error: error.message });
         return;
       }
-      
+
       if (supaSession) {
         // Supabase has valid session, sync with storage
         const stored = await StorageManager.getAuthSession();
@@ -694,7 +717,7 @@ export default defineBackground(() => {
             refreshToken: supaSession.refresh_token,
             expiresAt: (supaSession.expires_at || 0) * 1000
           } as any;
-          
+
           await StorageManager.setAuthSession(sessionObj);
           sendResponse({ success: true, session: sessionObj });
         }
@@ -722,11 +745,11 @@ export default defineBackground(() => {
   async function handleSessionRecovery(sendResponse: (resp: any) => void) {
     try {
       console.log('🔄 Attempting session recovery...');
-      
+
       // Try multiple recovery strategies
       let recovered = false;
       let session = null;
-      
+
       // Strategy 1: Check if Supabase client has a session we missed
       const { data: { session: supaSession } } = await supabase.auth.getSession();
       if (supaSession) {
@@ -746,24 +769,24 @@ export default defineBackground(() => {
           refreshToken: supaSession.refresh_token,
           expiresAt: (supaSession.expires_at || 0) * 1000
         };
-        
+
         await StorageManager.setAuthSession(session);
         recovered = true;
       }
-      
+
       // Strategy 2: Try refresh if we have tokens in Chrome storage
       if (!recovered) {
         const chromeData = await new Promise<any>((resolve) => {
           chrome.storage.local.get('auth_session', resolve);
         });
-        
+
         if (chromeData.auth_session?.refreshToken) {
           console.log('🔄 Found refresh token, attempting refresh...');
           try {
             const { data, error } = await supabase.auth.refreshSession({
               refresh_token: chromeData.auth_session.refreshToken
             });
-            
+
             if (!error && data.session) {
               console.log('✅ Session refresh successful');
               session = {
@@ -781,7 +804,7 @@ export default defineBackground(() => {
                 refreshToken: data.session.refresh_token,
                 expiresAt: (data.session.expires_at || 0) * 1000
               };
-              
+
               await StorageManager.setAuthSession(session);
               recovered = true;
             }
@@ -790,14 +813,14 @@ export default defineBackground(() => {
           }
         }
       }
-      
+
       if (recovered && session) {
         sendResponse({ success: true, session });
       } else {
         console.log('❌ No recovery strategies succeeded');
         sendResponse({ success: false, error: 'No valid session found for recovery' });
       }
-      
+
     } catch (err: any) {
       console.error('❌ Session recovery failed:', err);
       sendResponse({ success: false, error: err?.message || 'Recovery failed' });
@@ -807,20 +830,20 @@ export default defineBackground(() => {
   async function handleTokenRefresh(sendResponse: (resp: any) => void) {
     try {
       console.log('🔄 Token refresh requested...');
-      
+
       const stored = await StorageManager.getAuthSession();
-      
+
       if (!stored || !stored.refreshToken) {
         console.error('❌ No refresh token available');
         sendResponse({ success: false, error: 'No refresh token available' });
         return;
       }
-      
+
       console.log('🔄 Refreshing token with Supabase...');
       const { data, error } = await supabase.auth.refreshSession({
         refresh_token: stored.refreshToken
       });
-      
+
       if (error || !data.session) {
         console.error('❌ Token refresh failed:', error);
         // Clear session on refresh failure
@@ -828,9 +851,9 @@ export default defineBackground(() => {
         sendResponse({ success: false, error: 'Token refresh failed' });
         return;
       }
-      
+
       console.log('✅ Token refreshed successfully');
-      
+
       // Update stored session with new tokens
       const updatedSession = {
         ...stored,
@@ -838,15 +861,15 @@ export default defineBackground(() => {
         refreshToken: data.session.refresh_token,
         expiresAt: (data.session.expires_at || 0) * 1000
       };
-      
+
       await StorageManager.setAuthSession(updatedSession);
-      
+
       // Update Supabase client session
       await supabase.auth.setSession({
         access_token: data.session.access_token,
         refresh_token: data.session.refresh_token
       });
-      
+
       sendResponse({ success: true, session: updatedSession });
     } catch (err: any) {
       console.error('❌ Token refresh error:', err);
@@ -854,20 +877,102 @@ export default defineBackground(() => {
     }
   }
 
+  /**
+   * Handle session sync from website to extension
+   * Called when the content script on nueprompt.com detects a logged-in user
+   */
+  async function handleSyncSessionFromWebsite(sessionData: any, sendResponse: (resp: any) => void) {
+    try {
+      console.log('🔄 Syncing session from website to extension...');
+
+      if (!sessionData || !sessionData.accessToken) {
+        sendResponse({ success: false, error: 'No valid session data provided' });
+        return;
+      }
+
+      // Check if we already have a session
+      const existing = await StorageManager.getAuthSession();
+      if (existing && existing.accessToken === sessionData.accessToken) {
+        console.log('ℹ️ Session already synced, no update needed');
+        sendResponse({ success: true, message: 'Already synced' });
+        return;
+      }
+
+      // Build session object
+      const session = {
+        user: sessionData.user || {
+          id: '',
+          customer_id: '',
+          email: '',
+          full_name: '',
+          avatar_url: null,
+          google_id: '',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        accessToken: sessionData.accessToken,
+        refreshToken: sessionData.refreshToken,
+        expiresAt: sessionData.expiresAt
+      };
+
+      // Store in Chrome storage
+      await StorageManager.setAuthSession(session);
+
+      // Also set in Supabase client
+      sessionOperationInProgress = true;
+      try {
+        await supabase.auth.setSession({
+          access_token: sessionData.accessToken,
+          refresh_token: sessionData.refreshToken || ''
+        });
+      } finally {
+        sessionOperationInProgress = false;
+      }
+
+      console.log('✅ Session from website synced successfully');
+      sendResponse({ success: true });
+    } catch (err: any) {
+      console.error('❌ Error syncing session from website:', err);
+      sendResponse({ success: false, error: err?.message || 'Sync failed' });
+    }
+  }
+
+  /**
+   * Handle request to get extension session for website
+   * Called when website needs the extension's session (extension → website sync)
+   */
+  async function handleGetSessionForWebsite(sendResponse: (resp: any) => void) {
+    try {
+      console.log('🔄 Getting session for website...');
+
+      const session = await StorageManager.getAuthSession();
+
+      if (!session || !session.accessToken) {
+        sendResponse({ success: false, error: 'No session in extension' });
+        return;
+      }
+
+      sendResponse({ success: true, session });
+    } catch (err: any) {
+      console.error('❌ Error getting session for website:', err);
+      sendResponse({ success: false, error: err?.message || 'Failed to get session' });
+    }
+  }
+
   // Function to handle SuperPrompt optimization
   async function handleSuperPromptOptimize(
-    prompt: string, 
-    options: any, 
+    prompt: string,
+    options: any,
     sendResponse: (response: any) => void
   ) {
     try {
       console.log('Background: Handling SuperPrompt optimization for:', prompt);
-      
+
       // Dynamic import of SuperPrompt integration to avoid service worker issues
       const { optimizeWithSuperPrompt } = await import('../lib/superprompt-integration-simple');
-      
+
       const result = await optimizeWithSuperPrompt(prompt, options);
-      
+
       if (result.success) {
         console.log('Background: SuperPrompt optimization successful');
         sendResponse({
@@ -878,7 +983,7 @@ export default defineBackground(() => {
         });
       } else {
         console.log('Background: SuperPrompt optimization failed, using fallback');
-        
+
         // Fallback to basic refinement
         const fallbackPrompt = createBasicRefinement(prompt);
         sendResponse({
@@ -890,7 +995,7 @@ export default defineBackground(() => {
       }
     } catch (error) {
       console.error('Background: Error in SuperPrompt optimization:', error);
-      
+
       // Final fallback to basic enhancement
       const fallbackPrompt = createBasicRefinement(prompt);
       sendResponse({
@@ -906,52 +1011,52 @@ export default defineBackground(() => {
   async function handleRefinePrompt(prompt: string, sendResponse: (response: any) => void) {
     try {
       console.log('Background: Handling prompt refinement fallback for:', prompt);
-      
+
       // Since PortkeyAI doesn't work well in service worker context,
       // we'll provide a basic enhancement and recommend using the content script directly
       const basicRefinement = createBasicRefinement(prompt);
-      
-      sendResponse({ 
-        success: true, 
+
+      sendResponse({
+        success: true,
         refinedPrompt: basicRefinement,
         note: 'Basic enhancement applied - for advanced AI refinement, use the global trigger icon directly'
       });
     } catch (error) {
       console.error('Background: Error in prompt refinement:', error);
-      
+
       // Fallback to minimal enhancement
       const fallbackRefinement = prompt.trim() || 'Please provide a clear description of what you want to accomplish.';
-      sendResponse({ 
-        success: true, 
+      sendResponse({
+        success: true,
         refinedPrompt: fallbackRefinement,
         error: 'Minimal enhancement applied due to service limitations'
       });
     }
   }
-  
+
   // Basic refinement fallback function
   function createBasicRefinement(prompt: string): string {
     if (!prompt || prompt.trim() === '') {
       return 'Please provide a clear description of what you want to accomplish, including any specific requirements or context.';
     }
-    
+
     const trimmed = prompt.trim();
     let enhanced = trimmed;
-    
+
     // Add basic enhancements
     if (enhanced.length < 30) {
       enhanced += '. Please provide detailed explanations with examples.';
     }
-    
+
     if (/\b(code|function|script)\b/i.test(enhanced) && !enhanced.includes('comment')) {
       enhanced += ' Include code comments and documentation.';
     }
-    
+
     if (enhanced.endsWith('?') && !enhanced.includes('example')) {
       enhanced = enhanced.slice(0, -1) + ', with relevant examples?';
     }
-    
+
     return enhanced;
   }
-  
+
 });

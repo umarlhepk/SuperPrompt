@@ -1,5 +1,6 @@
 import { AuthState, AuthSession, AuthEvent, AuthEventType } from './types';
 import { StorageManager } from './storage';
+import { supabase } from './supabase';
 
 /**
  * Main Authentication Manager
@@ -74,7 +75,7 @@ export class AuthManager {
    * Initialize authentication system
    */
   async initialize(): Promise<void> {
-    // ✅ FIX: Prevent concurrent initializations (race condition fix)
+    // Prevent concurrent initializations (race condition fix)
     if (this.initializationPromise) {
       console.log('🔄 Auth initialization already in progress, waiting...');
       return this.initializationPromise;
@@ -87,7 +88,7 @@ export class AuthManager {
 
     // Create initialization promise to prevent race conditions
     this.initializationPromise = this._doInitialize();
-    
+
     try {
       await this.initializationPromise;
     } finally {
@@ -128,16 +129,29 @@ export class AuthManager {
 
           if (response?.success && response?.session) {
             console.log('✅ Found valid existing session, user authenticated');
-            console.log('👤 Existing user:', { 
-              email: response.session.user.email, 
-              name: response.session.user.full_name 
+
+            // CRITICAL FIX: Hydrate Supabase client
+            const { error: setSessionError } = await supabase.auth.setSession({
+              access_token: response.session.accessToken,
+              refresh_token: response.session.refreshToken,
+            });
+
+            if (setSessionError) {
+              console.error('❌ Failed to hydrate Supabase client:', setSessionError);
+            } else {
+              console.log('✅ Supabase client hydrated with session');
+            }
+
+            console.log('👤 Existing user:', {
+              email: response.session.user.email,
+              name: response.session.user.full_name
             });
             this.setState({
               user: response.session.user,
               isAuthenticated: true,
               isLoading: false
             });
-            
+
             this.emitEvent({
               type: 'SIGNED_IN',
               session: response.session
@@ -153,7 +167,7 @@ export class AuthManager {
           }
         } catch (error) {
           console.warn('⚠️ Failed to verify session, attempting recovery:', error);
-          
+
           // Try to recover session from local storage before giving up
           try {
             const recovery = await new Promise<any>((resolve, reject) => {
@@ -165,15 +179,25 @@ export class AuthManager {
                 }
               });
             });
-            
+
             if (recovery?.success && recovery?.session) {
               console.log('✅ Session recovery successful');
+
+              const { error: recoveryError } = await supabase.auth.setSession({
+                access_token: recovery.session.accessToken,
+                refresh_token: recovery.session.refreshToken,
+              });
+
+              if (recoveryError) {
+                console.error('❌ Failed to hydrate Supabase client after recovery:', recoveryError);
+              }
+
               this.setState({
                 user: recovery.session.user,
                 isAuthenticated: true,
                 isLoading: false
               });
-              
+
               this.emitEvent({
                 type: 'SIGNED_IN',
                 session: recovery.session
@@ -183,7 +207,7 @@ export class AuthManager {
           } catch (recoveryError) {
             console.warn('⚠️ Session recovery also failed:', recoveryError);
           }
-          
+
           // If all recovery attempts fail, clear session
           await StorageManager.clearAuthSession();
           this.setState({
@@ -210,12 +234,12 @@ export class AuthManager {
         stack: error instanceof Error ? error.stack : undefined,
         name: error instanceof Error ? error.name : 'UnknownError'
       });
-      
+
       this.setState({
         error: error instanceof Error ? error.message : 'Failed to initialize authentication',
         isLoading: false
       });
-      
+
       this.emitEvent({
         type: 'ERROR',
         error: error instanceof Error ? error.message : 'Initialization failed'
@@ -228,7 +252,7 @@ export class AuthManager {
    */
   async signIn(): Promise<void> {
     console.log('🔑 Starting Supabase sign-in…');
-      this.setState({ isLoading: true, error: null });
+    this.setState({ isLoading: true, error: null });
 
     try {
       const response = await new Promise<any>((resolve, reject) => {
@@ -249,6 +273,18 @@ export class AuthManager {
 
       // Ensure local storage & state updated (background already stored but we keep in sync)
       await StorageManager.setAuthSession(session);
+
+      // CRITICAL FIX: Hydrate Supabase client
+      const { error: setSessionError } = await supabase.auth.setSession({
+        access_token: session.accessToken,
+        refresh_token: session.refreshToken,
+      });
+
+      if (setSessionError) {
+        console.error('❌ Failed to hydrate Supabase client after sign-in:', setSessionError);
+      } else {
+        console.log('✅ Supabase client hydrated after sign-in');
+      }
 
       this.setState({
         user: session.user,
@@ -272,7 +308,7 @@ export class AuthManager {
    */
   async signOut(): Promise<void> {
     console.log('🚪 Supabase sign-out…');
-      this.setState({ isLoading: true, error: null });
+    this.setState({ isLoading: true, error: null });
 
     try {
       const response = await new Promise<any>((resolve, reject) => {
@@ -290,6 +326,8 @@ export class AuthManager {
       }
 
       await StorageManager.clearAuthSession();
+      // CRITICAL FIX: Sign out of local Supabase client too
+      await supabase.auth.signOut();
 
       this.setState({ user: null, isAuthenticated: false, isLoading: false });
       this.emitEvent({ type: 'SIGNED_OUT' });
@@ -314,14 +352,14 @@ export class AuthManager {
   private isExtensionEnvironment(): boolean {
     const hasChrome = typeof chrome !== 'undefined';
     const hasStorage = StorageManager.isAvailable();
-    
+
     if (!hasChrome) {
       console.error('❌ Chrome API not available');
     }
     if (!hasStorage) {
       console.error('❌ Chrome storage not available, using fallback');
     }
-    
+
     return hasChrome && hasStorage;
   }
 
@@ -355,4 +393,4 @@ export class AuthManager {
 }
 
 // Export singleton instance
-export const authManager = AuthManager.getInstance(); 
+export const authManager = AuthManager.getInstance();

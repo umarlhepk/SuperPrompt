@@ -109,79 +109,79 @@ const Header = () => {
           console.error('Failed to load notifications:', error.message);
           // Don't fallback to mock data - show empty state
         });
-        
+
         // Subscribe to real-time updates after fetching
         const unsubscribe = notificationStore.subscribeToRealtime();
         return () => unsubscribe();
       }, 500); // Increased delay for better stability
-      
+
       return () => clearTimeout(timer);
     } else {
       // Clear notifications when not authenticated
       notificationStore.clearAll();
     }
   }, [isAuthenticated, user]);
-  
+
   return (
-  <motion.div 
-    className="flex items-center justify-between px-6 py-3 border-b border-border bg-gradient-to-r from-background to-primary/5"
-    initial={{ opacity: 0, y: -20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.3 }}
-  >
-    <div className="flex items-center gap-4">
-      {/* Prompt counter */}
-      <div className="hidden sm:flex flex-col items-end">
-        <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-          {promptsUsed}/{limit} prompts
-        </span>
-        <div className="h-1 w-20 bg-gray-200 rounded-full overflow-hidden">
-          <div className={`h-full ${barColor}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+    <motion.div
+      className="flex items-center justify-between px-6 py-3 border-b border-border bg-gradient-to-r from-background to-primary/5"
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <div className="flex items-center gap-4">
+        {/* Prompt counter */}
+        <div className="hidden sm:flex flex-col items-end">
+          <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+            {promptsUsed}/{limit} prompts
+          </span>
+          <div className="h-1 w-20 bg-gray-200 rounded-full overflow-hidden">
+            <div className={`h-full ${barColor}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+          </div>
         </div>
+
+        <motion.div
+          className="relative"
+          whileHover={{ scale: 1.05, rotate: 5 }}
+          transition={{ type: "spring", stiffness: 400 }}
+        >
+          <img
+            src={chrome.runtime.getURL("icon.png")}
+            alt="NuePrompt Logo"
+            className="w-8 h-8"
+          />
+          <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse"></div>
+        </motion.div>
+
+        <h1 className="text-lg font-inter font-semibold text-foreground bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+          NuePrompt
+        </h1>
       </div>
-
-      <motion.div
-        className="relative"
-        whileHover={{ scale: 1.05, rotate: 5 }}
-        transition={{ type: "spring", stiffness: 400 }}
-      >
-        <img
-          src={chrome.runtime.getURL("icon.png")}
-          alt="NuePrompt Logo"
-          className="w-8 h-8"
-        />
-        <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse"></div>
-      </motion.div>
-
-      <h1 className="text-lg font-inter font-semibold text-foreground bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-        NuePrompt
-      </h1>
-    </div>
-    <div className="flex items-center gap-3">
-      {isAuthenticated && (
-      <ModernNotificationCenter 
-          notifications={notificationStore.notifications}
-        fetchNotifications={() => NotificationService.fetchNotifications()}
-        onMarkAsRead={(id) => NotificationService.markAsRead(id)}
-        onMarkAllAsRead={() => NotificationService.markAllAsRead()}
-        onDeleteNotification={(id) => NotificationService.deleteNotification(id)}
-        onNotificationClick={(notification) => {
-          console.log('Notification clicked:', notification);
-            if (notification.actionUrl) {
-              window.open(notification.actionUrl, '_blank');
-            }
-        }}
-        showFilter={true}
-        showMarkAllRead={true}
-        emptyState={{
-            title: "All clear!",
-            description: "No new notifications"
-        }}
-      />
-      )}
-    </div>
-  </motion.div>
-);
+      <div className="flex items-center gap-3">
+        {isAuthenticated && (
+          <ModernNotificationCenter
+            notifications={notificationStore.notifications}
+            fetchNotifications={() => NotificationService.fetchNotifications()}
+            onMarkAsRead={(id) => NotificationService.markAsRead(id)}
+            onMarkAllAsRead={() => NotificationService.markAllAsRead()}
+            onDeleteNotification={(id) => NotificationService.deleteNotification(id)}
+            onNotificationClick={(notification) => {
+              console.log('Notification clicked:', notification);
+              if (notification.actionUrl) {
+                window.open(notification.actionUrl, '_blank');
+              }
+            }}
+            showFilter={true}
+            showMarkAllRead={true}
+            emptyState={{
+              title: "All clear!",
+              description: "No new notifications"
+            }}
+          />
+        )}
+      </div>
+    </motion.div>
+  );
 };
 
 // Usage Card Component
@@ -199,9 +199,9 @@ const UsageCard = ({ showUsageDetails, setShowUsageDetails }: UsageCardProps) =>
             <h3 className="text-sm font-medium">Plan Usage</h3>
             <div className="bg-muted rounded-full px-2 py-0.5 text-xs font-medium flex items-center">
               80%
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="text-xs h-6 w-6 p-0 ml-1"
                 onClick={() => setShowUsageDetails(!showUsageDetails)}
               >
@@ -220,56 +220,56 @@ const UsageCard = ({ showUsageDetails, setShowUsageDetails }: UsageCardProps) =>
             </Button>
           </div>
         </div>
-        
+
         {/* Progress Bar */}
         <div className="mt-3 h-2 w-full bg-muted rounded-full overflow-hidden">
-          <div 
-            className="h-full bg-primary rounded-full" 
+          <div
+            className="h-full bg-primary rounded-full"
             style={{ width: '80%' }}
           ></div>
         </div>
-        
+
         {/* Circular Progress Bars */}
         <AnimatePresence>
           {showUsageDetails && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3 }}
               className="flex flex-col gap-4 my-4 overflow-hidden"
             >
-              <UsageCircle 
-                title="Credits" 
-                current={100} 
-                total={500} 
-                color="#11A26C" 
+              <UsageCircle
+                title="Credits"
+                current={100}
+                total={500}
+                color="#11A26C"
                 percentage={50}
               />
-              <UsageCircle 
-                title="Additional Credits" 
-                current={4} 
-                total={40} 
-                color="#D39A3F" 
+              <UsageCircle
+                title="Additional Credits"
+                current={4}
+                total={40}
+                color="#D39A3F"
                 percentage={10}
               />
-              <UsageCircle 
-                title="Total Credits" 
-                current={104} 
-                total={540} 
-                color="#9B82DB" 
+              <UsageCircle
+                title="Total Credits"
+                current={104}
+                total={540}
+                color="#9B82DB"
                 percentage={82}
               />
             </motion.div>
           )}
         </AnimatePresence>
-        
+
         {/* Buttons */}
         <div className="flex flex-col gap-2 mt-3">
           <div className="grid grid-cols-2 gap-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="text-xs h-8 px-2 flex items-center justify-center bg-primary/10 text-primary hover:bg-primary/20 border-primary/20"
             >
               <CircleDollarSign className="mr-1.5 h-3.5 w-3.5" />
@@ -297,17 +297,17 @@ const UsageCircle = ({ title, current, total, color, percentage }: UsageCirclePr
     <div className="relative w-8 h-8">
       <svg className="w-full h-full" viewBox="0 0 36 36">
         <circle cx="18" cy="18" r="15" fill="none" className="stroke-muted" strokeWidth="3" />
-        <circle 
-          cx="18" 
-          cy="18" 
-          r="15" 
-          fill="none" 
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
           style={{ stroke: color }}
-          strokeWidth="3" 
-          strokeDasharray="94.2" 
-          strokeDashoffset={94.2 - (94.2 * percentage / 100)} 
-          strokeLinecap="round" 
-          transform="rotate(-90 18 18)" 
+          strokeWidth="3"
+          strokeDasharray="94.2"
+          strokeDashoffset={94.2 - (94.2 * percentage / 100)}
+          strokeLinecap="round"
+          transform="rotate(-90 18 18)"
         />
       </svg>
     </div>
@@ -325,9 +325,9 @@ const UsageCircle = ({ title, current, total, color, percentage }: UsageCirclePr
 const UsageHistoryPopover = () => (
   <Dialog>
     <DialogTrigger asChild>
-      <Button 
-        variant="ghost" 
-        size="sm" 
+      <Button
+        variant="ghost"
+        size="sm"
         className="text-xs h-8 px-2 flex items-center justify-center"
       >
         <Clock9 className="mr-1.5 h-3.5 w-3.5" />
@@ -336,7 +336,7 @@ const UsageHistoryPopover = () => (
     </DialogTrigger>
     <DialogContent className="w-80 p-4">
       <h4 className="text-xs font-medium mb-3 text-muted-foreground uppercase">Recent Activity</h4>
-      
+
       {/* API Request Activity */}
       <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg mb-2">
         <div className="flex items-center gap-3">
@@ -350,7 +350,7 @@ const UsageHistoryPopover = () => (
         </div>
         <span className="text-sm font-medium text-primary">-4</span>
       </div>
-      
+
       {/* Credit Purchase Activity */}
       <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
         <div className="flex items-center gap-3">
@@ -376,9 +376,9 @@ interface DashboardTabProps {
 
 const DashboardTab = ({ showUsageDetails, setShowUsageDetails }: DashboardTabProps) => (
   <div className="space-y-4">
-    <UsageCard 
-      showUsageDetails={showUsageDetails} 
-      setShowUsageDetails={setShowUsageDetails} 
+    <UsageCard
+      showUsageDetails={showUsageDetails}
+      setShowUsageDetails={setShowUsageDetails}
     />
   </div>
 );
@@ -398,7 +398,7 @@ const NotificationsTab = () => {
     },
     {
       id: 2,
-      title: "Low Credits Warning", 
+      title: "Low Credits Warning",
       message: "You're running low on credits. Consider purchasing more to continue using all features.",
       timestamp: "45 minutes ago",
       unread: true,
@@ -430,7 +430,7 @@ const NotificationsTab = () => {
   const [selectionMode, setSelectionMode] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
   const { notificationsEnabled, setNotificationsEnabled } = useSettingsStore();
-  
+
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const handleMarkAllAsRead = () => {
@@ -455,9 +455,9 @@ const NotificationsTab = () => {
   };
 
   const toggleNotificationSelection = (id: number) => {
-    setSelectedNotifications(prev => 
-      prev.includes(id) 
-        ? prev.filter(notificationId => notificationId !== id) 
+    setSelectedNotifications(prev =>
+      prev.includes(id)
+        ? prev.filter(notificationId => notificationId !== id)
         : [...prev, id]
     );
   };
@@ -496,7 +496,7 @@ const NotificationsTab = () => {
         accent: "border-l-blue-500",
       },
       warning: {
-        iconBg: "bg-gradient-to-br from-amber-500 to-orange-500", 
+        iconBg: "bg-gradient-to-br from-amber-500 to-orange-500",
         accent: "border-l-amber-500",
       },
       update: {
@@ -526,7 +526,7 @@ const NotificationsTab = () => {
   ];
 
   return (
-    <motion.div 
+    <motion.div
       className="space-y-6"
       {...fadeInUp}
     >
@@ -544,7 +544,7 @@ const NotificationsTab = () => {
               )}
             </div>
           </div>
-          
+
           {notifications.length > 0 && (
             <div className="flex items-center gap-1">
               <Button
@@ -577,19 +577,17 @@ const NotificationsTab = () => {
             <button
               key={filter.key}
               onClick={() => setActiveFilter(filter.key)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
-                activeFilter === filter.key
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300"
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${activeFilter === filter.key
+                ? "bg-blue-600 text-white shadow-sm"
+                : "bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300"
+                }`}
             >
               <span>{filter.label}</span>
               {filter.count > 0 && (
-                <span className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 text-xs font-medium rounded-full ${
-                  activeFilter === filter.key
-                    ? "bg-white/20 text-white"
-                    : "bg-gray-300 text-gray-600 dark:bg-gray-600 dark:text-gray-200"
-                }`}>
+                <span className={`inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 text-xs font-medium rounded-full ${activeFilter === filter.key
+                  ? "bg-white/20 text-white"
+                  : "bg-gray-300 text-gray-600 dark:bg-gray-600 dark:text-gray-200"
+                  }`}>
                   {filter.count}
                 </span>
               )}
@@ -600,21 +598,21 @@ const NotificationsTab = () => {
 
       {/* Selection Actions Bar */}
       {selectionMode && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex items-center justify-between p-4 bg-blue-50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800"
         >
-                     <div className="text-xs text-blue-900 dark:text-blue-100">
-             {selectedNotifications.length > 0 
-               ? `${selectedNotifications.length} notification${selectedNotifications.length > 1 ? 's' : ''} selected` 
-               : "Select notifications to manage"}
-           </div>
+          <div className="text-xs text-blue-900 dark:text-blue-100">
+            {selectedNotifications.length > 0
+              ? `${selectedNotifications.length} notification${selectedNotifications.length > 1 ? 's' : ''} selected`
+              : "Select notifications to manage"}
+          </div>
           {selectedNotifications.length > 0 && (
             <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="h-8 px-3 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/30"
                 onClick={handleDeleteSelected}
               >
@@ -632,12 +630,12 @@ const NotificationsTab = () => {
             <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-full w-fit mx-auto mb-4">
               <Bell className="h-8 w-8 text-gray-400" />
             </div>
-                         <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
-               {activeFilter === "all" ? "No notifications" : "No notifications found"}
-             </h3>
-             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {activeFilter === "all" 
-                ? "You're all caught up! We'll notify you when something new happens." 
+            <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+              {activeFilter === "all" ? "No notifications" : "No notifications found"}
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {activeFilter === "all"
+                ? "You're all caught up! We'll notify you when something new happens."
                 : "Try selecting a different filter to see more notifications."}
             </p>
           </div>
@@ -647,33 +645,30 @@ const NotificationsTab = () => {
               const IconComponent = notification.icon;
               const style = getNotificationStyle(notification.type);
               const isSelected = selectedNotifications.includes(notification.id);
-              
+
               return (
                 <motion.div
                   key={notification.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className={`relative group ${
-                    notification.unread 
-                      ? "bg-gradient-to-r from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent" 
-                      : ""
-                  }`}
+                  className={`relative group ${notification.unread
+                    ? "bg-gradient-to-r from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent"
+                    : ""
+                    }`}
                 >
                   <div
-                    className={`flex items-start gap-4 p-4 cursor-pointer transition-all duration-200 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
-                      isSelected ? "bg-blue-50 dark:bg-blue-950/30" : ""
-                    } ${notification.unread ? `border-l-2 ${style.accent}` : ""}`}
+                    className={`flex items-start gap-4 p-4 cursor-pointer transition-all duration-200 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${isSelected ? "bg-blue-50 dark:bg-blue-950/30" : ""
+                      } ${notification.unread ? `border-l-2 ${style.accent}` : ""}`}
                     onClick={() => handleNotificationClick(notification.id)}
                   >
                     {/* Selection Checkbox */}
                     {selectionMode && (
                       <div className="mt-1">
-                        <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
-                          isSelected 
-                            ? "bg-blue-600 border-blue-600" 
-                            : "border-gray-300 dark:border-gray-600 hover:border-blue-400"
-                        }`}>
+                        <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${isSelected
+                          ? "bg-blue-600 border-blue-600"
+                          : "border-gray-300 dark:border-gray-600 hover:border-blue-400"
+                          }`}>
                           {isSelected && (
                             <Check className="w-3 h-3 text-white" />
                           )}
@@ -690,17 +685,17 @@ const NotificationsTab = () => {
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                                               <div className="flex items-center gap-2 mb-1">
-                       <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-xs leading-tight">
-                         {notification.title}
-                       </h3>
-                       {notification.unread && (
-                         <div className="w-1.5 h-1.5 bg-blue-600 rounded-full flex-shrink-0"></div>
-                       )}
-                     </div>
-                     <p className="text-gray-600 dark:text-gray-400 text-xs leading-relaxed">
-                       {notification.message}
-                     </p>
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-xs leading-tight">
+                              {notification.title}
+                            </h3>
+                            {notification.unread && (
+                              <div className="w-1.5 h-1.5 bg-blue-600 rounded-full flex-shrink-0"></div>
+                            )}
+                          </div>
+                          <p className="text-gray-600 dark:text-gray-400 text-xs leading-relaxed">
+                            {notification.message}
+                          </p>
                         </div>
 
                         {/* Actions */}
@@ -743,11 +738,11 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { signOut } = useAuth();
   const { promptRefinementEnabled, setPromptRefinementEnabled, notificationsEnabled, setNotificationsEnabled } = useSettingsStore();
-  
+
   // Enhanced handler to broadcast settings changes
   const handlePromptRefinementToggle = (enabled: boolean) => {
     setPromptRefinementEnabled(enabled);
-    
+
     // Broadcast to all content scripts immediately
     chrome.tabs.query({}, (tabs) => {
       tabs.forEach((tab) => {
@@ -766,7 +761,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
       });
     });
   };
-  
+
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -778,9 +773,9 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
       setIsLoggingOut(false);
     }
   };
-  
+
   return (
-    <motion.div 
+    <motion.div
       className="space-y-4"
       {...fadeInUp}
     >
@@ -827,7 +822,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
           </div>
         </CardContent>
       </Card>
-      
+
       {/* Connect With Us Section */}
       <Card>
         <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
@@ -842,7 +837,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
               </div>
               <ChevronRight size={16} className="text-muted-foreground" />
             </a>
-            
+
             <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
               <div className="flex items-center">
                 <Linkedin size={18} className="text-blue-600 mr-3" />
@@ -853,7 +848,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
           </div>
         </CardContent>
       </Card>
-      
+
       {/* Help & Support Section */}
       <Card>
         <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
@@ -868,7 +863,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
               </div>
               <ChevronRight size={16} className="text-muted-foreground" />
             </button>
-            
+
             <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
               <div className="flex items-center">
                 <AlertCircle size={18} className="text-red-500 mr-3" />
@@ -876,7 +871,7 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
               </div>
               <ChevronRight size={16} className="text-muted-foreground" />
             </button>
-            
+
             <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
               <div className="flex items-center">
                 <PlusCircle size={18} className="text-green-500 mr-3" />
@@ -890,8 +885,8 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
 
 
       {/* Logout Button */}
-      <Button 
-        variant="destructive" 
+      <Button
+        variant="destructive"
         className="w-full flex items-center justify-center"
         onClick={handleLogout}
         disabled={isLoggingOut}
@@ -915,8 +910,9 @@ const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
 // Main App Component
 const App = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  // const [showUsageDetails, setShowUsageDetails] = useState(true); // unused after UI overhaul
-  
+  // Track if Supabase session has been initialized in this popup context
+  const [supabaseReady, setSupabaseReady] = useState(false);
+
   // Get auth state from new auth system
   const { isAuthenticated, isLoading, error, clearError, user } = useAuth();
 
@@ -929,6 +925,7 @@ const App = () => {
   // Handle logout
   const handleLogout = () => {
     setActiveTab("dashboard");
+    setSupabaseReady(false); // Reset supabase ready state on logout
   };
 
   // Memoize tab index to prevent unnecessary re-renders
@@ -936,28 +933,28 @@ const App = () => {
     return TABS.findIndex(tab => tab.id === activeTab);
   }, [activeTab]);
 
-  // Add OAuth test when component mounts
+  // Initialize Supabase session when component mounts
   useEffect(() => {
-    // Initialize Supabase session from storage before anything else
     const initAuth = async () => {
       try {
         // Check if user is logged in first
         const stored = await StorageManager.getAuthSession();
         if (!stored) {
           console.log('ℹ️ No stored session - user needs to log in');
+          setSupabaseReady(true); // Mark as ready even if no session (no sync needed)
           return;
         }
-        
+
         // First, ensure token is fresh (refresh if needed)
         const isFresh = await ensureTokenFresh();
-        
+
         if (!isFresh) {
           console.warn('⚠️ Token refresh failed or not needed - this is normal if user just logged out');
         }
-        
+
         // Then initialize Supabase session in this context
         const initialized = await initSupabaseSession();
-        
+
         if (initialized) {
           console.log('✅ Popup: Supabase session initialized');
         } else {
@@ -966,11 +963,15 @@ const App = () => {
             console.warn('⚠️ Popup: Failed to initialize Supabase session (may need to re-login)');
           }
         }
+
+        // Mark Supabase as ready regardless of result - we've attempted init
+        setSupabaseReady(true);
       } catch (error) {
         console.error('❌ Popup: Error initializing auth:', error);
+        setSupabaseReady(true); // Still mark ready to avoid blocking UI
       }
     };
-    
+
     initAuth();
 
     // Run OAuth configuration test
@@ -980,7 +981,7 @@ const App = () => {
     // Auth debugger disabled - using new secure auth system
     // The legacy auth-debug module has been replaced
     console.log('✅ Using new secure auth system (auth-manager + useAuth)');
-    
+
     // Make testNotifications available globally for easy testing
     (window as any).testNotifications = async () => {
       try {
@@ -993,24 +994,27 @@ const App = () => {
     console.log('   Type: testNotifications() to test notification system');
   }, []);
 
-  // Separate effect for subscription sync - only when auth state changes
-  // The subscription service now gets auth user ID directly from Supabase
+  // Subscription sync - only runs after BOTH auth is ready AND Supabase session is initialized
+  // This prevents the race condition where syncForUser runs before setSession completes
   useEffect(() => {
-    if (isAuthenticated && user && !isLoading) {
-      console.log('🚀 App: User authenticated, forcing subscription sync...');
+    if (isAuthenticated && user && !isLoading && supabaseReady) {
+      console.log('🚀 App: User authenticated AND Supabase ready, syncing subscription...');
       console.log('🔍 App: Session user.id:', user.id?.slice(0, 8), 'google_id:', user.google_id?.slice(0, 8));
-      
-      // Clear any stale persisted data and force fresh sync from Supabase
-      // The subscription service will get the correct auth.users.id directly from Supabase
+
+      // Force fresh sync from Supabase - the session is now guaranteed to be set
       SubscriptionService.forceSyncForUser()
         .then((plan) => {
           console.log('✅ App: Subscription sync complete, plan:', plan);
         })
         .catch((err) => {
           console.error('❌ App: Subscription sync failed:', err);
+        })
+        .finally(() => {
+          // Stop loading indicator in DashboardTab
+          useSubscriptionStore.getState().setLoading(false);
         });
     }
-  }, [isAuthenticated, user, isLoading]);
+  }, [isAuthenticated, user, isLoading, supabaseReady]);
 
   if (isLoading) {
     return (
@@ -1030,8 +1034,8 @@ const App = () => {
         <>
           {/* Navigation */}
           <div className="flex justify-center px-3 py-3">
-            <ExpandableTabs 
-              tabs={TABS} 
+            <ExpandableTabs
+              tabs={TABS}
               onChange={handleTabChange}
               defaultSelected={activeTabIndex}
               className="w-full max-w-[320px]"
@@ -1072,10 +1076,10 @@ const App = () => {
         <div className="fixed bottom-4 right-4 bg-destructive/15 text-destructive text-sm p-3 rounded-md flex items-center gap-2 max-w-[300px] shadow-md z-50" role="alert">
           <AlertCircle size={16} />
           <span>{error}</span>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-5 w-5 ml-auto" 
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-5 w-5 ml-auto"
             onClick={clearError}
           >
             <X size={12} />

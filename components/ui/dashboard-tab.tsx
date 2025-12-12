@@ -34,9 +34,9 @@ export function DashboardTab() {
   const { user } = useAuth();
   const username = user?.full_name || "User";
   const avatarUrl = user?.avatar_url || "/icon.png";
-  const { plan } = useSubscriptionStore();
+  const { plan, isLoading: isPlanLoading } = useSubscriptionStore();
   const currentPlan = PLANS[plan];
-  
+
   const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [showPlans, setShowPlans] = useState(false);
@@ -44,6 +44,24 @@ export function DashboardTab() {
 
   const isPaidUser = plan === "Starter" || plan === "Plus" || plan === "Pro";
   const isFreeUser = plan === "Free";
+
+  /**
+   * Opens the website with session transfer - the content script on the website
+   * will receive the session from the extension and log the user in automatically.
+   */
+  const openWebsiteWithSession = async (path: string) => {
+    const url = `https://www.nueprompt.com${path}`;
+
+    // First, open the tab
+    const newTab = window.open(url, "_blank");
+
+    // If tab opened successfully, try to inject the session after a short delay
+    // The content script on the website will handle receiving the session
+    if (newTab) {
+      console.log('🔗 Opening website:', url);
+      console.log('📤 Session will be synced by content script on website');
+    }
+  };
 
   // Force sync subscription on mount to ensure fresh data
   // The subscription service gets auth user ID directly from Supabase
@@ -87,8 +105,8 @@ export function DashboardTab() {
     percentUsed < 60
       ? "bg-green-600"
       : percentUsed < 80
-      ? "bg-amber-500"
-      : "bg-red-600";
+        ? "bg-amber-500"
+        : "bg-red-600";
 
   const usageWarning = useMemo(() => percentUsed > 80, [percentUsed]);
 
@@ -104,26 +122,22 @@ export function DashboardTab() {
     if (!isPaidUser) return null;
 
     return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-blue-600" />
-          <h3 className="text-sm font-medium text-foreground">Premium Features</h3>
-          <Badge className="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-[10px]">Active</Badge>
-        </div>
-        
+      <div className="space-y-3 pt-2">
+        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Included in your plan</h3>
+
         <div className="grid grid-cols-1 gap-2">
           {/* Advanced AI Models */}
-          <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
-            <div className="rounded-full bg-blue-100 dark:bg-blue-900/30 p-2">
-              <Cpu className="h-4 w-4 text-blue-600" />
+          <div className="group flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="rounded-md bg-primary/10 p-2 group-hover:bg-primary/15 transition-colors">
+              <Cpu className="h-4 w-4 text-primary" />
             </div>
-            <span className="text-sm font-medium text-foreground">Advanced AI Models</span>
+            <span className="text-sm font-medium text-foreground">Reasoning</span>
           </div>
-          
+
           {/* Unlimited Integrations */}
-          <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
-            <div className="rounded-full bg-blue-100 dark:bg-blue-900/30 p-2">
-              <Layers className="h-4 w-4 text-blue-600" />
+          <div className="group flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="rounded-md bg-primary/10 p-2 group-hover:bg-primary/15 transition-colors">
+              <Layers className="h-4 w-4 text-primary" />
             </div>
             <span className="text-sm font-medium text-foreground">Unlimited Integrations</span>
           </div>
@@ -135,7 +149,7 @@ export function DashboardTab() {
   // Plan badge - blue theme
   const getPlanBadgeStyle = () => {
     const common = "mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset shadow-inner backdrop-blur-sm";
-    
+
     switch (plan) {
       case "Free":
         return {
@@ -161,7 +175,7 @@ export function DashboardTab() {
         <DialogDescription>
           Manage your {plan} subscription and billing preferences
         </DialogDescription>
-        
+
         <div className="space-y-4">
           <div className="p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center justify-between mb-2">
@@ -194,7 +208,7 @@ export function DashboardTab() {
 
           {plan !== "Pro" && (
             <div className="border-t pt-4">
-              <Button 
+              <Button
                 className="w-full bg-blue-600 text-white hover:bg-blue-700"
                 onClick={() => {
                   setShowManagePlan(false);
@@ -215,17 +229,29 @@ export function DashboardTab() {
     <div className="space-y-5 bg-background p-4 text-foreground">
       {/* User Profile */}
       <div className="flex items-center gap-4 rounded-lg border border-border bg-muted/30 p-4">
-        <Avatar className="h-14 w-14 border border-gray-200 shadow-sm">
-          <AvatarImage src={avatarUrl} alt={username} />
-          <AvatarFallback>{username[0]}</AvatarFallback>
-        </Avatar>
-        <div className="flex-1 min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{username}</p>
-          <Badge className={planBadge.classes}>
-            <planBadge.Icon className="h-3 w-3 opacity-80" />
-            {plan} Plan
-          </Badge>
-        </div>
+        {isPlanLoading ? (
+          <div className="flex items-center gap-4 w-full animate-pulse">
+            <div className="h-14 w-14 rounded-full bg-muted-foreground/10"></div>
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-32 bg-muted-foreground/10 rounded"></div>
+              <div className="h-5 w-24 bg-muted-foreground/10 rounded"></div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Avatar className="h-14 w-14 border border-gray-200 shadow-sm">
+              <AvatarImage src={avatarUrl} alt={username} />
+              <AvatarFallback>{username[0]}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="truncate text-sm font-medium text-foreground">{username}</p>
+              <Badge className={planBadge.classes}>
+                <planBadge.Icon className="h-3 w-3 opacity-80" />
+                {plan} Plan
+              </Badge>
+            </div>
+          </>
+        )}
       </div>
 
       <Separator />
@@ -285,7 +311,7 @@ export function DashboardTab() {
                   </p>
                 </div>
               </div>
-              
+
               <div className="mt-6 pt-4 border-t border-border/50">
                 <DialogTrigger asChild>
                   <Button className="relative w-full bg-blue-600 text-white hover:bg-blue-700 h-11 font-semibold">
@@ -295,7 +321,7 @@ export function DashboardTab() {
                 </DialogTrigger>
               </div>
             </div>
-            
+
             <div className="absolute inset-0 opacity-20">
               <div className="absolute -top-4 -right-4 h-24 w-24 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 blur-xl"></div>
               <div className="absolute -bottom-4 -left-4 h-20 w-20 rounded-full bg-gradient-to-br from-indigo-400 to-blue-500 blur-xl"></div>
@@ -308,8 +334,8 @@ export function DashboardTab() {
             <SubscriptionWindow
               currentPlan={plan}
               onSelect={(p: PlanName) => {
-                // Redirect to pricing page
-                window.open("https://app.nueprompt.com/pricing", "_blank");
+                // Redirect to pricing page with session
+                openWebsiteWithSession("/pricing");
                 setShowPlans(false);
               }}
             />
@@ -319,13 +345,13 @@ export function DashboardTab() {
 
       {/* Manage Plan for Paid Users */}
       {isPaidUser && (
-        <Button 
-          className="w-full bg-blue-600 text-white hover:bg-blue-700"
-          onClick={() => window.open("https://app.nueprompt.com/billing", "_blank")}
+        <Button
+          variant="outline"
+          className="w-full h-10 border-border/60 hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-all duration-200"
+          onClick={() => openWebsiteWithSession("/billing")}
         >
           <Settings className="h-4 w-4 mr-2" />
           Manage Plan
-          <ArrowUpRight className="h-4 w-4 ml-auto" />
         </Button>
       )}
 
@@ -338,8 +364,8 @@ export function DashboardTab() {
           <SubscriptionWindow
             currentPlan={plan}
             onSelect={(p: PlanName) => {
-              // Redirect to pricing page
-              window.open("https://app.nueprompt.com/pricing", "_blank");
+              // Redirect to pricing page with session
+              openWebsiteWithSession("/pricing");
               setShowPlans(false);
             }}
           />

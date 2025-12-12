@@ -67,9 +67,8 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
         <span className="flex items-center gap-1 text-xs font-medium text-foreground">
           Annual billing
           <span
-            className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold transition-colors ${
-              yearly ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            }`}
+            className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold transition-colors ${yearly ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              }`}
           >
             Save 20%
           </span>
@@ -80,19 +79,18 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
         {planOrder.map((p) => {
           const plan = PLANS[p];
           const active = currentPlan === p;
-          
+
           return (
             <div
               key={p}
-              className={`relative rounded-lg border p-2 transition-all duration-300 box-border w-full ${
-                active 
-                  ? "border-primary bg-primary/5 dark:bg-primary/10" 
+              className={`relative rounded-lg border p-2 transition-all duration-300 box-border w-full ${active
+                  ? "border-primary bg-primary/5 dark:bg-primary/10"
                   : "border-border/60 bg-card hover:bg-accent/10 dark:border-border/40 dark:bg-card"
-              } ${p === "Plus" ? "border-primary/50 bg-gradient-to-br from-primary/5 via-background to-primary/10" : ""}`}
+                } ${p === "Plus" ? "border-primary/50 bg-gradient-to-br from-primary/5 via-background to-primary/10" : ""}`}
               style={{ width: "100%" }}
             >
               {p === "Plus" && (
-                <div 
+                <div
                   className="absolute inset-0 rounded-lg"
                   style={{
                     animation: 'subtleGlow 4s ease-in-out infinite'
@@ -151,12 +149,11 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                       <span className="text-[10px] font-medium text-primary">Save 20%</span>
                     )}
                   </div>
-                  <Button 
-                    size="sm" 
-                    className="bg-blue-600 text-white hover:bg-blue-700 font-semibold px-2 text-[10px] h-7" 
+                  <Button
+                    size="sm"
+                    className="bg-blue-600 text-white hover:bg-blue-700 font-semibold px-2 text-[10px] h-7"
                     onClick={() => {
-                      // Always redirect to pricing page
-                      window.open("https://app.nueprompt.com/pricing", "_blank");
+                      // Parent component handles redirect with session transfer
                       onSelect(p);
                     }}
                     disabled={active}
@@ -165,10 +162,10 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
                   </Button>
                 </div>
               </div>
-              
+
               {p === "Plus" && (
                 <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 px-2 py-1 text-[9px] font-bold text-white shadow-lg border border-blue-400/20">
-                  <Star className="h-2.5 w-2.5 fill-current" /> 
+                  <Star className="h-2.5 w-2.5 fill-current" />
                   <span className="tracking-wide">POPULAR</span>
                 </div>
               )}
@@ -188,4 +185,4 @@ export function SubscriptionWindow({ currentPlan, onSelect }: SubscriptionWindow
       )}
     </div>
   );
-}
+} 

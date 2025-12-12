@@ -70,11 +70,11 @@ export class SubscriptionService {
       console.log("🔄 Syncing subscription for user:", userId.slice(0, 8), authUserId ? "(from Supabase auth)" : "(from fallback)");
       
       // STEP 2: Fetch subscription from database
-      const { data: sub, error } = await supabase
-        .from("subscriptions")
+    const { data: sub, error } = await supabase
+      .from("subscriptions")
         .select("plan_name, stripe_customer_id, stripe_subscription_id, status")
-        .eq("user_id", userId)
-        .single();
+      .eq("user_id", userId)
+      .single();
 
       if (error) {
         if (error.code === "PGRST116") {
@@ -86,7 +86,7 @@ export class SubscriptionService {
         console.error("❌ Subscription fetch error:", error.message, error.code);
         useSubscriptionStore.getState().setPlan("Free");
         return "Free";
-      }
+    }
 
       // STEP 3: Normalize and store the plan
       const plan = normalizePlanName(sub?.plan_name);
@@ -110,17 +110,17 @@ export class SubscriptionService {
 
       // STEP 4: Fetch current cycle usage
       try {
-        const { data: usage } = await supabase
-          .from("prompt_usage")
-          .select("used")
-          .eq("user_id", userId)
-          .order("cycle_start", { ascending: false })
-          .limit(1)
-          .single();
+    const { data: usage } = await supabase
+      .from("prompt_usage")
+      .select("used")
+      .eq("user_id", userId)
+      .order("cycle_start", { ascending: false })
+      .limit(1)
+      .single();
 
-        if (usage) {
-          useSubscriptionStore.setState({ promptsUsed: usage.used });
-        }
+    if (usage) {
+      useSubscriptionStore.setState({ promptsUsed: usage.used });
+    }
       } catch (usageErr) {
         // Usage fetch is not critical, don't fail the whole sync
         console.warn("⚠️ Could not fetch usage data:", usageErr);
