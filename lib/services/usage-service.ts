@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { StorageManager } from '../storage';
+import { NotificationSender } from './notification-sender';
 
 /**
  * Usage Service
@@ -43,12 +44,12 @@ export class UsageService {
     if (user?.id) {
       return user.id;
     }
-    
+
     const session = await StorageManager.getAuthSession();
     if (!session || !session.user) {
       throw new Error('User not authenticated');
     }
-    
+
     return session.user.google_id;
   }
 
@@ -58,11 +59,11 @@ export class UsageService {
   static async getUsageStats(): Promise<UsageStats> {
     try {
       const userId = await this.getCurrentUserId();
-      
+
       // Get today's start in ISO format
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
-      
+
       // Get month start - use first day of current month
       const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
@@ -101,6 +102,10 @@ export class UsageService {
         .maybeSingle();
 
       const planName = subscription?.plan_name || 'Free';
+
+      // Get user email for notifications
+      const { data: userData } = await supabase.auth.getUser();
+      const usersEmail = userData.user?.email;
 
       // Get plan limit
       const { data: plan } = await supabase
@@ -142,6 +147,46 @@ export class UsageService {
         totalQuota,
         percentUsed
       });
+
+      // TRIGGER: Quota Warning Notifications (with local debounce)
+      // Check if we should send a warning
+      if (userId && usersEmail) {
+        // Define levels we care about
+        const level = percentUsed >= 100 ? 100 : (percentUsed >= 95 ? 95 : (percentUsed >= 80 ? 80 : 0));
+
+        if (level > 0) {
+          try {
+            // Check storage to see if we already sent this level's warning for this month
+            // Key format: quota_warn_{userId}_{month_start_iso}_{level}
+            const monthKey = monthStart.toISOString().split('T')[0];
+            const warningKey = `quota_warn_${userId}_${monthKey}_${level}`;
+            const alreadySent = await StorageManager.get(warningKey);
+
+            if (!alreadySent) {
+              console.log(`⚠️ Triggering ${level}% quota warning notification for ${userId}`);
+
+              // Send the notification via our new router
+              const result = await NotificationSender.quotaWarning(
+                userId,
+                usersEmail,
+                percentUsed,
+                planName,
+                remainingQuota
+              );
+
+              if (result.success) {
+                // Mark as sent in storage
+                await StorageManager.set(warningKey, true);
+                console.log(`✅ Quota warning sent and marked in storage: ${warningKey}`);
+              }
+            } else {
+              console.log(`ℹ️ Quota warning for ${level}% already sent this month`);
+            }
+          } catch (triggerError) {
+            console.error('❌ Failed to trigger quota warning:', triggerError);
+          }
+        }
+      }
 
       return {
         promptsUsedToday,
@@ -224,7 +269,7 @@ export class UsageService {
 
       // Group by date
       const usageByDate: Record<string, { prompts: number; tokens: number }> = {};
-      
+
       for (const log of data || []) {
         const date = log.created_at.split('T')[0];
         if (!usageByDate[date]) {
@@ -240,7 +285,7 @@ export class UsageService {
         const date = new Date();
         date.setDate(date.getDate() - (days - 1 - i));
         const dateStr = date.toISOString().split('T')[0];
-        
+
         result.push({
           date: dateStr,
           prompts: usageByDate[dateStr]?.prompts || 0,
@@ -276,7 +321,7 @@ export class UsageService {
 
       // Group by model + provider
       const breakdown: Record<string, { count: number; tokens: number; provider: string }> = {};
-      
+
       for (const log of data || []) {
         const key = log.model || 'unknown';
         if (!breakdown[key]) {

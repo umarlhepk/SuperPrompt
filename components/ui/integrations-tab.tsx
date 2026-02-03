@@ -306,8 +306,8 @@ export function IntegrationsTab() {
           <button
             onClick={toggleSelectionMode}
             className={`text-sm font-semibold transition-colors ${selectionMode
-                ? 'text-rose-600 hover:text-rose-700'
-                : 'text-blue-600 hover:text-blue-700'
+              ? 'text-rose-600 hover:text-rose-700'
+              : 'text-blue-600 hover:text-blue-700'
               }`}
           >
             {selectionMode ? "Cancel" : "Select"}
@@ -344,10 +344,13 @@ export function IntegrationsTab() {
               <Button
                 onClick={handleAddCurrentWebsite}
                 disabled={isLoading}
-                className="flex-1 h-11 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all"
+                className="flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-lg shadow-sm border border-transparent transition-all active:scale-[0.98]"
               >
-                {isLoading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                <div className="w-2 h-2 rounded-full bg-white/30 mr-2" />
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Globe className="w-4 h-4 mr-2" />
+                )}
                 Add Current Site
               </Button>
 

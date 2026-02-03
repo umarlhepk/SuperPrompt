@@ -28,6 +28,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import { SettingsTab } from "./components/SettingsTab";
 import { Switch } from "../../components/ui/switch";
 import { Button } from "../../components/ui/button";
 import {
@@ -162,20 +163,14 @@ const Header = () => {
           <ModernNotificationCenter
             notifications={notificationStore.notifications}
             fetchNotifications={() => NotificationService.fetchNotifications()}
-            onMarkAsRead={(id) => NotificationService.markAsRead(id)}
-            onMarkAllAsRead={() => NotificationService.markAllAsRead()}
-            onDeleteNotification={(id) => NotificationService.deleteNotification(id)}
+            onMarkAsRead={async (id) => { await NotificationService.markAsRead(id); }}
+            onMarkAllAsRead={async () => { await NotificationService.markAllAsRead(); }}
+            onDeleteNotification={async (id) => { await NotificationService.deleteNotification(id); }}
             onNotificationClick={(notification) => {
               console.log('Notification clicked:', notification);
               if (notification.actionUrl) {
                 window.open(notification.actionUrl, '_blank');
               }
-            }}
-            showFilter={true}
-            showMarkAllRead={true}
-            emptyState={{
-              title: "All clear!",
-              description: "No new notifications"
             }}
           />
         )}
@@ -733,179 +728,7 @@ const NotificationsTab = () => {
   );
 };
 
-// Settings Tab Content
-const SettingsTab = ({ onLogout }: { onLogout: () => void }) => {
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const { signOut } = useAuth();
-  const { promptRefinementEnabled, setPromptRefinementEnabled, notificationsEnabled, setNotificationsEnabled } = useSettingsStore();
 
-  // Enhanced handler to broadcast settings changes
-  const handlePromptRefinementToggle = (enabled: boolean) => {
-    setPromptRefinementEnabled(enabled);
-
-    // Broadcast to all content scripts immediately
-    chrome.tabs.query({}, (tabs) => {
-      tabs.forEach((tab) => {
-        if (tab.id) {
-          chrome.tabs.sendMessage(tab.id, {
-            type: 'SETTINGS_CHANGED',
-            setting: 'promptRefinementEnabled',
-            value: enabled
-          }, () => {
-            // Silently ignore errors (tab might be closed or content script not loaded)
-            if (chrome.runtime.lastError) {
-              // Suppress unchecked runtime.lastError warnings
-            }
-          });
-        }
-      });
-    });
-  };
-
-  const handleLogout = async () => {
-    try {
-      setIsLoggingOut(true);
-      await signOut();
-      onLogout();
-    } catch (error) {
-      console.error('Error logging out:', error);
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
-  return (
-    <motion.div
-      className="space-y-4"
-      {...fadeInUp}
-    >
-      {/* AI Features Section */}
-      <Card>
-        <CardHeader className="px-4 py-3 bg-primary/10 border-b border-primary/20">
-          <h3 className="font-medium text-primary text-sm">AI Features</h3>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-border">
-            {/* Prompt Refinement Toggle */}
-            <div className="p-4 flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-medium">Prompt Refinement</h4>
-                <p className="text-xs text-muted-foreground mt-1">Enable selecting text on the integrated website for prompt-enhanced functionality</p>
-              </div>
-              <Switch
-                checked={promptRefinementEnabled}
-                onCheckedChange={handlePromptRefinementToggle}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Notification Preferences Section */}
-      <Card>
-        <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
-          <h3 className="font-medium text-foreground text-sm">Notification Preferences</h3>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-border">
-            {/* Browser Notifications Toggle */}
-            <div className="p-4 flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-medium">Browser Notifications</h4>
-                <p className="text-xs text-muted-foreground mt-1">Receive real-time notifications about important updates and activities</p>
-              </div>
-              <Switch
-                checked={notificationsEnabled}
-                onCheckedChange={setNotificationsEnabled}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Connect With Us Section */}
-      <Card>
-        <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
-          <h3 className="font-medium text-foreground text-sm">Connect With Us</h3>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-border">
-            <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
-              <div className="flex items-center">
-                <X size={18} className="text-foreground mr-3" />
-                <span className="text-sm font-medium">Follow us on X</span>
-              </div>
-              <ChevronRight size={16} className="text-muted-foreground" />
-            </a>
-
-            <a href="#" className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
-              <div className="flex items-center">
-                <Linkedin size={18} className="text-blue-600 mr-3" />
-                <span className="text-sm font-medium">Connect on LinkedIn</span>
-              </div>
-              <ChevronRight size={16} className="text-muted-foreground" />
-            </a>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Help & Support Section */}
-      <Card>
-        <CardHeader className="px-4 py-3 bg-muted/50 border-b border-border">
-          <h3 className="font-medium text-foreground text-sm">Help & Support</h3>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="divide-y divide-border">
-            <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
-              <div className="flex items-center">
-                <PlayCircle size={18} className="text-blue-500 mr-3" />
-                <span className="text-sm font-medium">View Tutorial</span>
-              </div>
-              <ChevronRight size={16} className="text-muted-foreground" />
-            </button>
-
-            <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
-              <div className="flex items-center">
-                <AlertCircle size={18} className="text-red-500 mr-3" />
-                <span className="text-sm font-medium">Report an Issue</span>
-              </div>
-              <ChevronRight size={16} className="text-muted-foreground" />
-            </button>
-
-            <button className="w-full p-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors">
-              <div className="flex items-center">
-                <PlusCircle size={18} className="text-green-500 mr-3" />
-                <span className="text-sm font-medium">Submit Feature Request</span>
-              </div>
-              <ChevronRight size={16} className="text-muted-foreground" />
-            </button>
-          </div>
-        </CardContent>
-      </Card>
-
-
-      {/* Logout Button */}
-      <Button
-        variant="destructive"
-        className="w-full flex items-center justify-center"
-        onClick={handleLogout}
-        disabled={isLoggingOut}
-      >
-        {isLoggingOut ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Logging out...
-          </>
-        ) : (
-          <>
-            <LogOut className="mr-2 h-4 w-4" />
-            Log Out
-          </>
-        )}
-      </Button>
-    </motion.div>
-  );
-};
 
 // Main App Component
 const App = () => {

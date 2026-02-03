@@ -16,8 +16,8 @@ export class StorageManager {
   static async setAuthSession(session: AuthSession): Promise<void> {
     try {
       await this.storage.set(this.KEY_AUTH_SESSION, {
-          ...session,
-          timestamp: Date.now()
+        ...session,
+        timestamp: Date.now()
       });
       console.log('✅ Auth session stored via Plasmo storage');
     } catch (err) {
@@ -74,13 +74,27 @@ export class StorageManager {
   }
 
   /**
+   * Generic get method for arbitrary keys
+   */
+  static async get<T>(key: string): Promise<T | undefined> {
+    return this.storage.get<T>(key);
+  }
+
+  /**
+   * Generic set method for arbitrary keys
+   */
+  static async set(key: string, value: any): Promise<void> {
+    return this.storage.set(key, value);
+  }
+
+  /**
    * Check if Chrome storage is available
    */
   static isAvailable(): boolean {
     try {
       // Check if chrome.storage API is actually available
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    return true;
+        return true;
       }
       console.warn('⚠️ Chrome storage not available, using fallback');
       return false;

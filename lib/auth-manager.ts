@@ -1,6 +1,7 @@
 import { AuthState, AuthSession, AuthEvent, AuthEventType } from './types';
 import { StorageManager } from './storage';
 import { supabase } from './supabase';
+import { NotificationSender } from './services/notification-sender';
 
 /**
  * Main Authentication Manager
@@ -133,7 +134,7 @@ export class AuthManager {
             // CRITICAL FIX: Hydrate Supabase client
             const { error: setSessionError } = await supabase.auth.setSession({
               access_token: response.session.accessToken,
-              refresh_token: response.session.refreshToken,
+              refresh_token: response.session.refreshToken || '',
             });
 
             if (setSessionError) {
@@ -185,7 +186,7 @@ export class AuthManager {
 
               const { error: recoveryError } = await supabase.auth.setSession({
                 access_token: recovery.session.accessToken,
-                refresh_token: recovery.session.refreshToken,
+                refresh_token: recovery.session.refreshToken || '',
               });
 
               if (recoveryError) {
@@ -277,7 +278,7 @@ export class AuthManager {
       // CRITICAL FIX: Hydrate Supabase client
       const { error: setSessionError } = await supabase.auth.setSession({
         access_token: session.accessToken,
-        refresh_token: session.refreshToken,
+        refresh_token: session.refreshToken || '',
       });
 
       if (setSessionError) {
@@ -295,6 +296,42 @@ export class AuthManager {
       this.emitEvent({ type: 'SIGNED_IN', session });
 
       console.log('🎉 Supabase sign-in completed');
+
+      // TRIGGER: Security Alert (New Login)
+      // In a real app, we'd check device ID or IP changes. 
+      // For now, we'll strip this down to only trigger if we haven't seen this user locally before.
+      try {
+        const lastLoginKey = `last_login_${session.user.id}`;
+        const lastLogin = await StorageManager.get(lastLoginKey);
+
+        if (!lastLogin) {
+          // First time seeing this user on this device -> New Login Alert
+          console.log('🔒 New login detected, sending alert...');
+          await NotificationSender.securityAlert(
+            session.user.id,
+            session.user.email || '',
+            'new_login',
+            { device: 'Chrome Extension' }
+          );
+
+          // Check if it's a brand new user (created within last 5 minutes) -> Welcome Message
+          const createdAt = new Date(session.user.created_at).getTime();
+          const now = Date.now();
+          if (now - createdAt < 5 * 60 * 1000) {
+            console.log('🎉 New user detected, sending welcome notification...');
+            await NotificationSender.welcome(
+              session.user.id,
+              session.user.email || '',
+              (session.user as any).user_metadata?.full_name
+            );
+          }
+        }
+
+        // Update last login
+        await StorageManager.set(lastLoginKey, Date.now());
+      } catch (notifyErr) {
+        console.error('❌ Failed to send login notifications:', notifyErr);
+      }
     } catch (err: any) {
       console.error('❌ Supabase sign-in failed:', err);
       this.setState({ error: err?.message || 'Sign-in failed', isLoading: false });
